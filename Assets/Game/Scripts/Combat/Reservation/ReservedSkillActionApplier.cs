@@ -43,7 +43,7 @@ namespace Frontier.Battle
 
             if( attacker.BattleLogic.RegistSelfBuffSequences() )
             {
-                attacker.RefreshUseableSkillFlags( SituationType.ATTACK, Methods.ToBit( ActionType.BUFF ) );
+                attacker.RefreshUseableSkillFlags( SituationType.OWN_PHASE, Methods.ToBit( ActionType.BUFF ) );
             }
 
             return target;

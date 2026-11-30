@@ -42,12 +42,12 @@ namespace Frontier.Battle
         public static readonly int SkillAttackDefenceActionTypeBit = Methods.ToBit( ActionType.BUFF );
 
         /// <summary>
-        /// 防御側のスキルの使用可否を、防御シチュエーションで更新します
+        /// 防御側のスキルの使用可否を、その他のフェーズ(防御時)の場面で更新します
         /// </summary>
         /// <param name="useableActionTypeBit">使用可能なスキルの種類のビットフラグ(省略時は通常攻撃を受ける場合)</param>
         static public void RefreshDefenceUseableSkillFlags( Character defender, int useableActionTypeBit = -1 )
         {
-            defender.RefreshUseableSkillFlags( SituationType.DEFENCE, ( useableActionTypeBit < 0 ) ? NormalAttackDefenceActionTypeBit : useableActionTypeBit );
+            defender.RefreshUseableSkillFlags( SituationType.OTHER_PHASE, ( useableActionTypeBit < 0 ) ? NormalAttackDefenceActionTypeBit : useableActionTypeBit );
         }
 
         /// <summary>

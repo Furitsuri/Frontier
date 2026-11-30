@@ -52,7 +52,7 @@ namespace Frontier.Battle
         {
             if( _plOwner.BattleLogic.RegistSelfBuffSequences() )
             {
-                _plOwner.RefreshUseableSkillFlags( SituationType.ATTACK, Methods.ToBit( ActionType.BUFF ) );
+                _plOwner.RefreshUseableSkillFlags( SituationType.OWN_PHASE, Methods.ToBit( ActionType.BUFF ) );
             }
         }
 

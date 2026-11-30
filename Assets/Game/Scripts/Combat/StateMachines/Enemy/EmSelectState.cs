@@ -115,7 +115,8 @@ namespace Frontier.Battle
 
             // 行動中として表示していた敵の行動が終わっていれば(次に行動する敵が別の敵、または行動する敵がもういない)表示を閉じる。
             // 子ステートからはシーケンス(攻撃・スキル)の完全終了後に戻ってくるため、カメラ演出によるウィンドウの再表示より後になる
-            if( null != _actingEnemy && ( shouldExit || _actingEnemy != _currentEnemy ) )
+            // MEMO : 行動中に倒れた敵(罠等)は破棄済みであり、Unityのnull判定ではnullと等しくなるため、参照の有無で判定する
+            if( !ReferenceEquals( _actingEnemy, null ) && ( shouldExit || _actingEnemy != _currentEnemy ) )
             {
                 EndActingDisplay();
             }

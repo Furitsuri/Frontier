@@ -84,13 +84,13 @@ namespace Frontier.Battle
             // (攻撃する敵自身(右)の表示と、行動終了後に左右を閉じる処理はEmSelectStateが行う)
             ShowParameterWindow( ParameterWindowType.Left, _targetCharacter );
 
-            // 防御側のスキルの使用可否を、防御シチュエーションで更新する
-            // (プレイヤーフェーズ中の攻撃シチュエーションでの判定結果が残ったままだと、防御スキルが使用不可のままになるため)
+            // 防御側のスキルの使用可否を、その他のフェーズ(防御時)の場面で更新する
+            // (プレイヤーフェーズ中の自フェーズの場面での判定結果が残ったままだと、防御スキルが使用不可のままになるため)
             EmDefenceSkillSelectState.RefreshDefenceUseableSkillFlags( _targetCharacter );
 
             // 使用スキルを選択する(プレイヤー以外はAIが選択。プレイヤーは防御スキル選択ステートで選択する)
-            _attackCharacter.BattleLogic.SelectUseSkills( SituationType.ATTACK );
-            _targetCharacter.BattleLogic.SelectUseSkills( SituationType.DEFENCE );
+            _attackCharacter.BattleLogic.SelectUseSkills( SituationType.OWN_PHASE );
+            _targetCharacter.BattleLogic.SelectUseSkills( SituationType.OTHER_PHASE );
 
             // 予測ダメージを適応し、HPゲージに予測ダメージ分の点滅を反映する
             RefreshNormalAttackDamageExpect( _attackCharacter, _targetCharacter );

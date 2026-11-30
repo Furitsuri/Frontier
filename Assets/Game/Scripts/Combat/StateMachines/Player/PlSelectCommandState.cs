@@ -36,7 +36,7 @@ namespace Frontier.Battle
                 return;
             }
             // 使用可能スキルを更新
-            _plOwner.RefreshUseableSkillFlags( SituationType.ATTACK, 0xff );
+            _plOwner.RefreshUseableSkillFlags( SituationType.OWN_PHASE, 0xff );
             // 実行可能なコマンドを設定
             SetupExecutableCommands();
 

@@ -63,7 +63,7 @@ namespace Frontier.Battle
             // アタッカーキャラクターの設定
             _stageCtrl.BindGridCursor( GridCursorState.ATTACK, _plOwner );
             // 使用可能スキルの更新
-            _plOwner.RefreshUseableSkillFlags( Combat.SituationType.ATTACK, Methods.ToBit( ActionType.BUFF ) );
+            _plOwner.RefreshUseableSkillFlags( Combat.SituationType.OWN_PHASE, Methods.ToBit( ActionType.BUFF ) );
 
             // 対象選択中はカメラを少しだけ近づける(対象の有無によらず、この場面に入った時点でON)
             _btlRtnCtrl.GetBtlCameraCtrl.SetTargetSelectZoomActive( true );
@@ -367,7 +367,7 @@ namespace Frontier.Battle
 
             _plOwner.BattleLogic.ToggleEquipSkill( index );
             // 使用可能スキルの更新
-            _plOwner.RefreshUseableSkillFlags( SituationType.ATTACK, Methods.ToBit( ActionType.BUFF ) );
+            _plOwner.RefreshUseableSkillFlags( SituationType.OWN_PHASE, Methods.ToBit( ActionType.BUFF ) );
 
             return true;
         }
