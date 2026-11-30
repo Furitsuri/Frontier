@@ -36,6 +36,9 @@ namespace Frontier
             Container.Bind<Frontier.Entities.Ai.TroopActionCoordinator>().AsSingle();
             Container.Bind<Frontier.Entities.Ai.AttackTelegraphRegistry>().AsSingle();
             Container.Bind<Frontier.Entities.Ai.AttackTelegraphPlanner>().AsSingle();
+            Container.Bind<Frontier.Battle.GroundworkRegistry>().AsSingle();
+            Container.Bind<Frontier.Battle.GroundworkDisplay>().AsSingle();
+            Container.Bind<Frontier.Battle.TrapTrigger>().AsTransient();
             Container.Bind<CharacterPortraitRegistry>().AsSingle();
             Container.Bind<AttackForecastIconPresenter>().AsSingle();
             Container.Bind<TutorialFacade>().AsSingle();

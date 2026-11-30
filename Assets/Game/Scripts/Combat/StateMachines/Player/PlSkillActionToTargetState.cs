@@ -10,7 +10,7 @@ using static InputCode;
 
 namespace Frontier.Battle
 {
-    public class PlSkillActionToTargetState : PlPhaseStateBase
+    public class PlSkillActionToTargetState : PlSkillUseStateBase
     {
         private enum TransitTag
         {
@@ -43,7 +43,6 @@ namespace Frontier.Battle
         private SkillUseAction _pendingSkillUseAction;      // 移動前の位置へ戻せなくなる旨の確認中に保留している使用方法
         private bool _isSkillQueued;
         private bool _isCooperativeSkill;
-        private ActiveSkillID _useSkillID;
         private PlSkillActionPhase _phase;
 
         [Inject] private ProvisionalMoveOriginDisplay _provisionalOriginDisplay = null;
@@ -81,12 +80,6 @@ namespace Frontier.Battle
             _isWaitingForBlockUndoConfirmResult = false;
             _isSkillQueued            = false;
             _isCooperativeSkill       = false;
-
-            ReceiveContext( ref _useSkillID, context );
-            _stageCtrl.BindGridCursor( GridCursorState.ATTACK, _plOwner );
-
-            // 対象選択中はカメラを少しだけ近づける(対象の有無によらず、この場面に入った時点でON)
-            _btlRtnCtrl.GetBtlCameraCtrl.SetTargetSelectZoomActive( true );
 
             // 使用するスキルの攻撃範囲を設定する(前Stateのプレビュー用の範囲データは流用しない)
             _plOwner.BattleLogic.ActionRangeCtrl.SetupAttackableRangeData( _plOwner.BattleParams.TmpParam.CurrentTileIndex, _useSkillID );
@@ -192,13 +185,6 @@ namespace Frontier.Battle
                 (new GuideIcon[] { GuideIcon.SUB1, GuideIcon.SUB2 }, "CHANGE\nCHARACTER", new EnableCallback[] { CanAcceptSub1, CanAcceptSub2 }, new IAcceptInputBase[] { new AcceptContextInput( AcceptSub1 ), new AcceptContextInput( AcceptSub2 ) }, 0.0f, hashCode),
                 (new GuideIcon[] { GuideIcon.SUB3, GuideIcon.SUB4 }, "ADJUST\nPOWER",    new EnableCallback[] { CanAcceptSub3, CanAcceptSub4 }, new IAcceptInputBase[] { new AcceptContextInput( AcceptSub3 ), new AcceptContextInput( AcceptSub4 ) }, 0.0f, hashCode)
             );
-        }
-
-        protected override void AdaptSelectPlayer()
-        {
-            var selectCharacter = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetPlayer( selectCharacter.GetCharacterKey() );
-            NullCheck.AssertNotNull( _plOwner, nameof( _plOwner ) );
         }
 
         protected override void OnActivated()
@@ -523,16 +509,8 @@ namespace Frontier.Battle
 
         private void ExecuteSkill()
         {
-            // スキルの実行が確定した時点で移動前へは戻せなくなるため、演出の完了(FinalizeCommand)を待たずに行動履歴をクリアする
-            // (暫定移動の表示がスキル演出中も残り続けないようにするため)
-            _plOwner.ClearCommandHistory();
+            CommitSkillUse();
 
-            // 連携攻撃ではない通常攻撃・非連携スキルは、キル確認を挟む場合も含めここが実行確定のタイミングとなるため、SkillBoxUIを元の位置に戻す
-            _presenter.RevertSkillBoxesFromSelection( ParameterWindowType.Left );
-            // カーソルハイライト(黄色の外枠フレーム)を解除する(元の位置に戻った後も枠が残ったままにならないようにするため)
-            _presenter.SetSkillBoxCursorIndex( ParameterWindowType.Left, -1 );
-
-            _plOwner.BattleLogic.ConsumeSkillGaugeForSkill();
             _plOwner.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.ATTACKABLE | TileMapType.TARGETABLE | TileMapType.QUEUED );
             _targetSelector.TargetCharacter?.BattleLogic.ConsumeSkillGauge();
 
