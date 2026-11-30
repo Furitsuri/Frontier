@@ -13,6 +13,9 @@
         DASH_SLASH,
         JUMP_SLASH,
         HEAL,
+        HOLD_LINE,
+        TAUNT,
+        TRAP,
 
         NUM,
     }

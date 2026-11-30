@@ -15,7 +15,7 @@ namespace Frontier.Combat
         {
             public string Name;                     // スキル名
             public int Cost;                        // 使用コスト
-            public SituationType SituationType;     // 使用シチュエーションタイプ
+            public SituationType SituationType;     // 使用出来る場面(自フェーズ・その他のフェーズ)
             public ActionType ActionType;           // スキルタイプ
             public SkillBitFlag Flags;              // スキルフラグ
             public int Duration;                    // 効果時間（ターン数）
@@ -39,6 +39,11 @@ namespace Frontier.Combat
             /// 回復系のスキル(ActionType.HEAL)の回復量。汎用パラメータ1を用います
             /// </summary>
             public int HealAmount => ( int ) Param1;
+
+            /// <summary>
+            /// 布石のスキル(ActionType.GROUNDWORK)の効果量(防衛線は加算する移動コスト、罠はダメージ)。汎用パラメータ1を用います
+            /// </summary>
+            public int GroundworkPower => ( int ) Param1;
         }
 
         // JsonUtility.FromJson()によるJSONデシリアライズでのみ値が設定されるフィールドのため、
@@ -225,6 +230,14 @@ namespace Frontier.Combat
             if( ActionType.ATTACK != skillData.ActionType ) { return false; }
 
             return skillData.IsMovingSkill || TargetingMode.PART_OF_RANGE == skillData.TargetingMode;
+        }
+
+        /// <summary>
+        /// 布石のスキルであるかを判定します
+        /// </summary>
+        static public bool IsGroundworkSkill( ActiveSkillID skillID )
+        {
+            return IsValidSkill( skillID ) && ActionType.GROUNDWORK == data[( int ) skillID].ActionType;
         }
 
         static public bool IsTransitionSkillActionType( ActionType actType )
