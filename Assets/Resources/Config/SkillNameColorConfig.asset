@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88ac342b97cda07458457c8936f96662, type: 3}
   m_Name: SkillNameColorConfig
   m_EditorClassIdentifier: 
-  _attackColor: {r: 1, g: 0, b: 0, a: 1}
-  _defenceColor: {r: 0.1, g: 0.6, b: 1, a: 1}
+  _ownPhaseColor: {r: 1, g: 0, b: 0, a: 1}
+  _otherPhaseColor: {r: 0.1, g: 0.6, b: 1, a: 1}
   _passiveColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   _healColor: {r: 0, g: 1, b: 0, a: 1}
+  _groundworkColor: {r: 0.75, g: 0.4, b: 1, a: 1}

@@ -127,4 +127,9 @@ public enum LocKey
     // {0}に、使用出来ない(出来なくなる)アクティブスキル名(複数の場合は区切り文字で連結)が入る書式文字列です
     UI_SKILL_EQUIP_WARNING_BECOME_UNUSABLE,
     UI_SKILL_EQUIP_WARNING_UNUSABLE,
+
+    // 布石スキル説明文
+    EXPL_SKILL_HOLD_LINE,
+    EXPL_SKILL_TAUNT,
+    EXPL_SKILL_TRAP,
 }

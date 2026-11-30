@@ -180,6 +180,8 @@ static public class Constants
     // 攻撃・スキルで倒した対象の死亡アニメーションの完了を待つ時間の上限(秒)。
     // 死亡アニメーションが別のアニメーションに上書きされる等で完了を検知出来ない場合に、シーケンスが終わらなくなることを防ぐ
     public const float DIE_ANIMATION_WAIT_TIMEOUT = 5.0f;
+    // 防衛線が重なって敵が進入出来ないタイルの、経路探索上のコスト(1ターンの移動では越えられない大きさとする)
+    public const int GROUNDWORK_BLOCKED_TILE_PATH_COST = 1000;
     // 連携スキルシーケンスにおける各スキル発動の間隔
     public const float COOPERATIVE_SKILL_STAGGER_INTERVAL = 0.3f;
     // 連携演出(渦巻きエフェクト)の1キャラクターあたりの表示時間

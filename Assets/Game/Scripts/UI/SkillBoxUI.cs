@@ -140,7 +140,7 @@ namespace Frontier
             // 再利用されるため、ここを省略すると直後のEnableRefreshText()が古い_textKeyを読み直し、
             // 前に表示していたスキルの説明文でツールチップを上書きしてしまう。
             _textKey = LocKey.None;
-            SetSkillName( "", GetSkillNameColorConfig()?.GetColor( SituationType.ATTACK ) ?? Color.white );
+            SetSkillName( "", GetSkillNameColorConfig()?.GetColor( SituationType.OWN_PHASE ) ?? Color.white );
             SetTooltipText( LocKey.None );
             ShowSkillCostImage( 0 );
             EnableRefreshText();
