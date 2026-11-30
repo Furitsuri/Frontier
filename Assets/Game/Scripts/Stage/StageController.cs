@@ -324,7 +324,8 @@ namespace Frontier.Stage
         /// </summary>
         /// <param name="departGridIndex">出発地グリッドのインデックス</param>
         /// <param name="destGridIndex">目的地グリッドのインデックス</param>
-        public List<WaypointInformation> ExtractShortestPath( int departGridIndex, int destGridIndex, int ownerJumpForce, in int[] ownerTileCosts, Dictionary<int, TileDynamicData> movaableTileMap )
+        /// <param name="moverTag">移動を行うキャラクターの勢力</param>
+        public List<WaypointInformation> ExtractShortestPath( int departGridIndex, int destGridIndex, int ownerJumpForce, in int[] ownerTileCosts, Dictionary<int, TileDynamicData> movaableTileMap, CHARACTER_TAG moverTag )
         {
             if( departGridIndex == destGridIndex ) { return null; } // 出発地と目的地が同じ場合は経路なし
 
@@ -338,8 +339,8 @@ namespace Frontier.Stage
             {
                 for( int j = i + 1; j < candidataPathIndices.Count; ++j )
                 {
-                    (int i2jCost, bool passablei2j ) = _tileDataHdlr.CalcurateTileCost( candidataPathIndices[i], candidataPathIndices[j], ownerJumpForce, in ownerTileCosts );
-                    (int j2iCost, bool passablej2i ) = _tileDataHdlr.CalcurateTileCost( candidataPathIndices[j], candidataPathIndices[i], ownerJumpForce, in ownerTileCosts );
+                    (int i2jCost, bool passablei2j ) = _tileDataHdlr.CalcurateTileCost( candidataPathIndices[i], candidataPathIndices[j], ownerJumpForce, in ownerTileCosts, moverTag );
+                    (int j2iCost, bool passablej2i ) = _tileDataHdlr.CalcurateTileCost( candidataPathIndices[j], candidataPathIndices[i], ownerJumpForce, in ownerTileCosts, moverTag );
 
                     // 移動可能な隣接タイル情報をダイクストラに入れる
                     if( passablei2j )

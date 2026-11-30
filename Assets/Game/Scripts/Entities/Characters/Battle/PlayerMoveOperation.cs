@@ -358,7 +358,7 @@ namespace Frontier.Entities
             var moveableTileMap = _ownerLogic.ActionRangeCtrl.ActionableTileData.MoveableTileMap;
             if( moveableTileMap.Count <= 0 || destinationTileIndex == _originTileIndex ) { return null; }
 
-            return _stageCtrl.ExtractShortestPath( _originTileIndex, destinationTileIndex, _owner.GetStatusRef.jumpForce, _ownerLogic.TileCostTable, moveableTileMap );
+            return _stageCtrl.ExtractShortestPath( _originTileIndex, destinationTileIndex, _owner.GetStatusRef.jumpForce, _ownerLogic.TileCostTable, moveableTileMap, _owner.GetCharacterKey().CharacterTag );
         }
     }
 }

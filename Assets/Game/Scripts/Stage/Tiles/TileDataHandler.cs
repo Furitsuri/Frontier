@@ -17,6 +17,7 @@ namespace Frontier.Stage
     {
         [Inject] private IStageDataProvider _stageDataProvider  = null;
         [Inject] private BattleRoutineController _btlRtnCtrl    = null;
+        [Inject] private GroundworkRegistry _groundworkReg      = null;
 
         // 移動を伴うスキルの着地予定地として予約されているタイルインデックスと、予約したキャラクター(無効なキーの場合は特定しない)。
         // UpdateTileDynamicDatas() の毎フレーム再構築時に、この内容を RESERVED フラグとして反映し直す。
@@ -373,8 +374,9 @@ namespace Frontier.Stage
         /// <param name="destIndex">移動目標となるタイルインデックス</param>
         /// <param name="jumpForce">ジャンプ力</param>
         /// <param name="ownerTileCosts">移動を行うキャラクターのタイルコスト</param>
+        /// <param name="moverTag">移動を行うキャラクターの勢力</param>
         /// <returns>タイル間のコスト及び移動可否</returns>
-        public ( int cost, bool passable ) CalcurateTileCost( int dprtIndex, int destIndex, int jumpForce, in int[] ownerTileCosts )
+        public ( int cost, bool passable ) CalcurateTileCost( int dprtIndex, int destIndex, int jumpForce, in int[] ownerTileCosts, CHARACTER_TAG moverTag )
         {
             // 隣接していないタイル間の移動は不可
             if( !IsTileNextToEacheOther( dprtIndex, destIndex ) ) { return ( short.MaxValue, false ); }
@@ -390,7 +392,12 @@ namespace Frontier.Stage
             // 高低差がジャンプ力を超過している場合は移動不可(ジャンプ力以内であればコストには影響しない)
             if( !IsWithinJumpHeight( dprtIndex, destIndex, jumpForce ) ) { return ( short.MaxValue, false ); }
 
-            return ( tileCost, true );
+            // 敵対する防衛線によって進入出来ないタイルは、1ターンでは越えられない大きさのコストとする
+            // (通行不可とすると、防衛線で道が塞がれた場合に遠方の目標への経路が失われ、敵が近づくことも止めてしまうため。
+            //  移動可能範囲(RegisterMoveableTiles)には含まれないため、実際に進入することはない)
+            if( _groundworkReg.IsMoveBlocked( destIndex, moverTag ) ) { return ( GROUNDWORK_BLOCKED_TILE_PATH_COST, true ); }
+
+            return ( tileCost + _groundworkReg.GetExtraMoveCost( destIndex, moverTag ), true );
         }
 
         /// <summary>
@@ -539,6 +546,9 @@ namespace Frontier.Stage
             // 自身における敵対勢力キャラクターが存在すれば終了
             if( BattleLogicBase.IsOpponentFaction[Convert.ToInt32( charaKey.CharacterTag )]( tileDynamicData.CharaKey.CharacterTag ) ) { return; }
 
+            // 敵対する防衛線によって進入出来ないタイルであれば終了
+            if( _groundworkReg.IsMoveBlocked( tileIdx, charaKey.CharacterTag ) ) { return; }
+
             // 直前のタイルとの高さの差分を求め、ジャンプ値と比較して移動可能かを判定する(高低差は移動コストには影響しない)
             var staticData  = _stageDataProvider.CurrentData.GetTileStaticData( tileIdx );
             float curHeight = staticData.Height;
@@ -546,7 +556,7 @@ namespace Frontier.Stage
 
             // 現在グリッドの移動抵抗値を更新( 出発グリッドではmoveRangeの値をそのまま適応する )
             int tileTypeIndex           = Convert.ToInt32( staticData.TileType );
-            int currentMoveRange        = mvRng - tileCosts[tileTypeIndex] * staticData.MoveResist;
+            int currentMoveRange        = mvRng - tileCosts[tileTypeIndex] * staticData.MoveResist - _groundworkReg.GetExtraMoveCost( tileIdx, charaKey.CharacterTag );
             tileDynamicData             = overlay.GetWritable( tileIdx );
             tileDynamicData.EstimatedMoveRange = currentMoveRange;
 

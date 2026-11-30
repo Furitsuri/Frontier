@@ -59,8 +59,8 @@ namespace Frontier.Entities
                 context.Owner.RotateToPosition( targetTileData.CharaStandPos );
                 targetCharacter.RotateToPosition( attackerTileData.CharaStandPos );
 
-                targetCharacter.RefreshUseableSkillFlags( SituationType.DEFENCE, Methods.ToBit( ActionType.BUFF ) | Methods.ToBit( ActionType.SPECIAL ) );
-                targetCharacter.BattleLogic.SelectUseSkills( SituationType.DEFENCE );
+                targetCharacter.RefreshUseableSkillFlags( SituationType.OTHER_PHASE, Methods.ToBit( ActionType.BUFF ) | Methods.ToBit( ActionType.SPECIAL ) );
+                targetCharacter.BattleLogic.SelectUseSkills( SituationType.OTHER_PHASE );
 
                 context.BtlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( context.Owner, targetCharacter );
             }
