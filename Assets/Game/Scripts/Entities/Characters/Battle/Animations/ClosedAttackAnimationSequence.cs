@@ -1,7 +1,4 @@
 ﻿using Frontier.Combat;
-using System;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
 using UnityEngine;
 using Frontier.Combat.Skill;
 
@@ -12,7 +9,6 @@ namespace Frontier.Entities
         private CLOSED_ATTACK_PHASE _closingAttackPhase;
         private Character _character;
         private BattleAnimationEventReceiver _animReceiver;
-        private ReadOnlyCollection<AnimDatas.AnimeConditionsTag> AttackAnimTags;
 
         /// <summary>
         /// 攻撃アニメーションの終了判定を返します
@@ -24,11 +20,10 @@ namespace Frontier.Entities
                 (_character.BattleLogic.GetOpponent().BattleLogic.IsDeclaredDead && _character.AnimCtrl.IsEndCurrentAnimation());  // 複数回攻撃時でも、途中で相手が死亡することが確約される場合は攻撃を終了する
         }
 
-        public void Init( Character character, AnimDatas.AnimeConditionsTag[] consitionTags)
+        public void Init( Character character )
         {
             _character          = character;
             _animReceiver       = character.BtlAnimReceiver;
-            AttackAnimTags      = Array.AsReadOnly(consitionTags);
             _closingAttackPhase = CLOSED_ATTACK_PHASE.NONE;
         }
 
@@ -52,8 +47,6 @@ namespace Frontier.Entities
         /// <returns>終了判定</returns>
         public bool UpdateSequence( in Vector3 departure, in Vector3 destination )
         {
-            var attackAnimtag = AttackAnimTags[_character.BattleParams.SkillModifiedParam.AddAtkNum];
-
             if ( _character.GetBullet() != null ) return false;
 
             float t = 0f;
@@ -70,7 +63,7 @@ namespace Frontier.Entities
                     {
                         _character.ResetElapsedTime();
                         _character.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.MOVE, false );
-                        _character.AnimCtrl.SetAnimator( attackAnimtag );
+                        _character.AnimCtrl.SetAnimator( AnimDatas.GetAttackTag( _character.BattleParams.SkillModifiedParam.AddAtkNum ) );
 
                         _closingAttackPhase = CLOSED_ATTACK_PHASE.ATTACK;
                     }

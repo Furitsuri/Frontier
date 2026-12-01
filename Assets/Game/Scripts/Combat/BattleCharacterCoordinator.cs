@@ -380,7 +380,7 @@ namespace Frontier.Battle
         /// <summary>
         /// 指定キーのキャラクターが、既に死亡通知・破棄済み、またはHPが0になっているかを判定します
         /// </summary>
-        private bool IsCharacterDeadOrGone( in CharacterKey key )
+        public bool IsCharacterDeadOrGone( in CharacterKey key )
         {
             if ( !_characterDict.IsContains( key ) ) { return true; } // 死亡通知済みで既にリストから除去されている
 

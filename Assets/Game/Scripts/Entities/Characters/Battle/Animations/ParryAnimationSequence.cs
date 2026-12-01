@@ -11,7 +11,7 @@ namespace Frontier.Entities
         private Character _character;
         private PARRY_PHASE _parryPhase = PARRY_PHASE.NONE;
 
-        public void Init(Character character, AnimDatas.AnimeConditionsTag[] consitionTags)
+        public void Init( Character character )
         {
             _character = character;
         }

@@ -70,6 +70,14 @@ namespace Frontier
             AnimeConditionsTag.NONE,            // TELEGRAPH (合図のモーションを持たないキャラクターは再生しない。予兆の範囲表示のみとなる)
         };
 
+        // 攻撃アニメーションのタグ。添字は、その攻撃の後に残っている追加の攻撃回数を表す
+        static private readonly AnimeConditionsTag[] ATTACK_TAGS =
+        {
+            AnimeConditionsTag.SINGLE_ATTACK,
+            AnimeConditionsTag.DOUBLE_ATTACK,
+            AnimeConditionsTag.TRIPLE_ATTACK,
+        };
+
         // アニメーション名ハッシュリスト
         static public List<int> AnimNameHashList;
         // 攻撃遷移終了判定に用いる名称
@@ -92,6 +100,17 @@ namespace Frontier
             {
                 AnimNameHashList.Add( Animator.StringToHash(elem) );
             }
+        }
+
+        /// <summary>
+        /// 残りの攻撃回数に応じた攻撃アニメーションのタグを取得します。
+        /// 複数回攻撃では、最後の攻撃が必ずSINGLE_ATTACKとなります(例 : 2回攻撃であればDOUBLE_ATTACK→SINGLE_ATTACK)
+        /// </summary>
+        /// <param name="remainingAddAtkNum">その攻撃の後に残っている追加の攻撃回数(1回のみの攻撃、または最後の攻撃であれば0)</param>
+        /// <returns>攻撃アニメーションのタグ</returns>
+        static public AnimeConditionsTag GetAttackTag( int remainingAddAtkNum )
+        {
+            return ATTACK_TAGS[Mathf.Clamp( remainingAddAtkNum, 0, ATTACK_TAGS.Length - 1 )];
         }
     }
 }

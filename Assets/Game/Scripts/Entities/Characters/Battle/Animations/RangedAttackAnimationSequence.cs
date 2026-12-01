@@ -1,7 +1,5 @@
 ﻿using Frontier.Battle;
 using Frontier.Combat;
-using System;
-using System.Collections.ObjectModel;
 using UnityEngine;
 using Zenject;
 
@@ -11,7 +9,6 @@ namespace Frontier.Entities
     {
         private Character _character;
         private BattleAnimationEventReceiver _animReceiver;
-        private ReadOnlyCollection<AnimDatas.AnimeConditionsTag> AttackAnimTags;
 
         /// <summary>
         /// 攻撃アニメーションの終了判定を返します
@@ -23,11 +20,10 @@ namespace Frontier.Entities
                 (_character.BattleLogic.GetOpponent().BattleLogic.IsDeclaredDead && _character.AnimCtrl.IsEndCurrentAnimation());  // 複数回攻撃時でも、途中で相手が死亡することが確約される場合は攻撃を終了する
         }
 
-        public void Init( Character character, AnimDatas.AnimeConditionsTag[] consitionTags )
+        public void Init( Character character )
         {
             _character      = character;
             _animReceiver   = character.BtlAnimReceiver;
-            AttackAnimTags  = Array.AsReadOnly( consitionTags );
         }
 
         /// <summary>
@@ -37,7 +33,7 @@ namespace Frontier.Entities
         {
             _animReceiver.IsAttacked        = false;
             _animReceiver.AtkRemainingNum   = _character.BattleParams.SkillModifiedParam.AddAtkNum;
-            var attackAnimtag               = AttackAnimTags[_animReceiver.AtkRemainingNum];
+            var attackAnimtag               = AnimDatas.GetAttackTag( _animReceiver.AtkRemainingNum );
 
             _character.AnimCtrl.SetAnimator( attackAnimtag );
         }

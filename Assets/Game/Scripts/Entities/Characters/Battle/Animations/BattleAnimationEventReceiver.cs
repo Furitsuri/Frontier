@@ -14,14 +14,6 @@ namespace Frontier.Entities
         [Inject] private CombatSkillEventController _combatSkillEventCtrl   = null;
         [Inject] private BattleRoutineController _btlRtnCtrl                = null;
 
-        // 攻撃用アニメーションタグ
-        static public AnimDatas.AnimeConditionsTag[] AttackAnimTags = new AnimDatas.AnimeConditionsTag[]
-        {
-            AnimDatas.AnimeConditionsTag.SINGLE_ATTACK,
-            AnimDatas.AnimeConditionsTag.DOUBLE_ATTACK,
-            AnimDatas.AnimeConditionsTag.TRIPLE_ATTACK
-        };
-
         private ReadOnlyReference<Character> _readOnlyOwner                         = null;
         private ReadOnlyReference<Bullet> _readOnlyBullet                           = null;
         private ReadOnlyReference<BattleLogicBase> _readOnlyBattleLogic             = null;
@@ -94,7 +86,7 @@ namespace Frontier.Entities
             if( !_readOnlyBattleLogic.Value.GetOpponent().BattleLogic.IsDeclaredDead && 0 < AtkRemainingNum )
             {
                 --AtkRemainingNum;
-                _readOnlyOwner.Value.AnimCtrl.SetAnimator( AttackAnimTags[AtkRemainingNum] );
+                _readOnlyOwner.Value.AnimCtrl.SetAnimator( AnimDatas.GetAttackTag( AtkRemainingNum ) );
             }
         }
 

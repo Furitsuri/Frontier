@@ -222,7 +222,7 @@ protected Character _opponent                                       = null;
 
             if( _combatAnimSeq != null )
             {
-                _combatAnimSeq.Init( _readOnlyOwner.Value, BattleAnimationEventReceiver.AttackAnimTags );
+                _combatAnimSeq.Init( _readOnlyOwner.Value );
             }
         }
 

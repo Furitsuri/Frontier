@@ -122,6 +122,26 @@ namespace Frontier
         }
 
         /// <summary>
+        /// 指定のアニメーションを、現在のステートからの遷移の有無によらず先頭から再生します。
+        /// 同じアニメーションを続けて再生し直すことも出来ます(連続攻撃等)。
+        /// MEMO : 終了を判定する際は、直前のアニメーションの状態を参照しないよう、IsInTransitionがfalseである(ブレンドを終えている)ことを併せて確認してください
+        /// </summary>
+        /// <param name="animTag">アニメーションタグ</param>
+        /// <param name="blendTime">直前のアニメーションとのブレンド時間(秒)</param>
+        public void PlayFromStart( AnimDatas.AnimeConditionsTag animTag, float blendTime )
+        {
+            var resolvedTag = ResolveAnimTag( animTag );
+            if( resolvedTag == AnimDatas.AnimeConditionsTag.NONE ) { return; }
+
+            _readOnlyAnimator.Value.CrossFadeInFixedTime( AnimDatas.AnimNameHashList[( int ) resolvedTag], blendTime, 0, 0f );
+        }
+
+        /// <summary>
+        /// 別のアニメーションへの遷移(ブレンド)の途中であるかを判定します
+        /// </summary>
+        public bool IsInTransition() => _readOnlyAnimator.Value.IsInTransition( 0 );
+
+        /// <summary>
         /// 指定のアニメーションの再生時間(秒)を取得します。
         /// 再生時間は AnimStateLengthTable にエディタ上で自動収集されたものを用います。
         /// </summary>
