@@ -137,8 +137,7 @@ namespace Frontier.Sequences
                         _btlRtnCtrl.BtlPresenter.HideDamageOnCharacter( _targetCharacter );
 
                         // ガードスキルを使用時はガードモーションを戻す
-                        int guardSkillIdx = _targetCharacter.BattleLogic.GetUsingSkillSlotIndexById( ActiveSkillID.GUARD );
-                        if( 0 <= guardSkillIdx ) { _targetCharacter.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.GUARD, false ); }
+                        _targetCharacter.BattleLogic.SetGuardMotion( false );
 
                         // 対象が死亡している場合は死亡処理へ
                         if( _targetCharacter.GetStatusRef.IsDead() )
@@ -321,7 +320,7 @@ namespace Frontier.Sequences
             target.BattleLogic.SetReceiveAttackSetting();
 
             // ターゲットがガードスキル使用時はガードモーションを再生
-            if( 0 <= target.BattleLogic.GetUsingSkillSlotIndexById( ActiveSkillID.GUARD ) ) target.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.GUARD, true );
+            target.BattleLogic.SetGuardMotion( true );
         }
 
         /// <summary>

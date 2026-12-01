@@ -9,6 +9,15 @@ namespace Frontier
     /// </summary>
     public class AnimationController
     {
+        // 攻撃・待機アニメーションの間の遷移に用いるトリガー。PlayFromStartでの再生時に、消費されずに残っているものを取り除く対象
+        static readonly AnimDatas.AnimeConditionsTag[] ATTACK_TRANSITION_TAGS =
+        {
+            AnimDatas.AnimeConditionsTag.WAIT,
+            AnimDatas.AnimeConditionsTag.SINGLE_ATTACK,
+            AnimDatas.AnimeConditionsTag.DOUBLE_ATTACK,
+            AnimDatas.AnimeConditionsTag.TRIPLE_ATTACK,
+        };
+
         ReadOnlyReference<Animator> _readOnlyAnimator = null;
         // 各アニメーションがAnimatorに存在するか(初回参照時に求める。nullの場合は未取得)
         bool[] _hasAnimations = null;
@@ -132,6 +141,12 @@ namespace Frontier
         {
             var resolvedTag = ResolveAnimTag( animTag );
             if( resolvedTag == AnimDatas.AnimeConditionsTag.NONE ) { return; }
+
+            // 以前の攻撃で設定され、消費されずに残っているトリガーがあると、再生の終了と同時に別のステートへ遷移し終了を検知出来なくなるため、取り除いておく
+            foreach( var tag in ATTACK_TRANSITION_TAGS )
+            {
+                if( HasAnimation( tag ) ) { _readOnlyAnimator.Value.ResetTrigger( AnimDatas.AnimNameHashList[( int ) tag] ); }
+            }
 
             _readOnlyAnimator.Value.CrossFadeInFixedTime( AnimDatas.AnimNameHashList[( int ) resolvedTag], blendTime, 0, 0f );
         }

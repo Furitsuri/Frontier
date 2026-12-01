@@ -14,6 +14,8 @@ namespace Frontier.Combat
         private const float DEFAULT_CAMERA_HEIGHT      = 4.0f;
         private const float DEFAULT_CAMERA_DURATION    = 0.5f;
 
+        protected const float DAMAGE_DISPLAY_TIME = 1f;     // スキルによるダメージの表示時間(秒)
+
         protected Character              _owner        = null;
         protected BattleRoutinePresenter _presenter    = null;
         protected BattleCameraController _btlCamCtrl   = null;
@@ -35,6 +37,11 @@ namespace Frontier.Combat
         private readonly DeathAnimationWaiter _deathWaiter = new DeathAnimationWaiter();
         // スキル自体の処理(UpdateAction)を終え、倒した対象の死亡アニメーションの完了を待っているか
         private bool _isWaitingForDeaths = false;
+
+        /// <summary>
+        /// このスキルが、対象1体につき何回ダメージを与えるか(連携攻撃において、最後のヒットを判定するために使用します)
+        /// </summary>
+        public virtual int HitNumPerTarget => 0;
 
         public SkillActionBase( Character owner )
         {
@@ -123,33 +130,20 @@ namespace Frontier.Combat
         }
 
         /// <summary>
-        /// 対象キャラクターにダメージを適用し、HPに応じて死亡/被弾アニメーションを再生します。
-        /// 連携攻撃中でまだ後続のヒットが予定されている場合(RemainingCooperativeHits参照)は、
-        /// HPが0以下でも死亡アニメーションを再生させず、連携最後のヒットまで被弾アニメーションを再生します。
+        /// 対象キャラクターに1回分のダメージを与えます(BattleLogicBase.ReceiveAttackHit参照)
         /// </summary>
         protected void ApplyDamageToTarget( Character target )
         {
-            int hpChange = target.BattleParams.TmpParam.ExpectedHpChange;
-            target.GetStatusRef.CurHP += hpChange;
+            target.BattleLogic.ReceiveAttackHit( DAMAGE_DISPLAY_TIME );
+            WaitForDeathIfDefeated( target );
+        }
 
-            target.BattleParams.TmpParam.ConsumeCooperativeHit();
-            bool isFinalHit = target.BattleParams.TmpParam.RemainingCooperativeHits <= 0;
-
-            if( hpChange != 0 )
-            {
-                if( isFinalHit && target.GetStatusRef.CurHP <= 0 )
-                {
-                    target.GetStatusRef.CurHP = 0;
-                    target.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.DIE );
-                    _deathWaiter.Track( target );
-                }
-                else
-                {
-                    target.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.GET_HIT );
-                }
-            }
-
-            _presenter.ShowDamageOnCharacter( target, 1f );
+        /// <summary>
+        /// 対象キャラクターが倒れている場合、死亡アニメーションの完了を待つ対象に加えます
+        /// </summary>
+        protected void WaitForDeathIfDefeated( Character target )
+        {
+            if( target.BattleLogic.IsDefeated ) { _deathWaiter.Track( target ); }
         }
 
         /// <summary>

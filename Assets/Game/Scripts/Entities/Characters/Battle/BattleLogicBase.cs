@@ -35,6 +35,8 @@ protected Character _opponent                                       = null;
         protected PARRY_PHASE _parryPhase                                   = PARRY_PHASE.NONE;
         protected ParameterWindowType _paramWinType;
         private ICombatAnimationSequence _combatAnimSeq                     = null;
+        private readonly List<Character> _attackTargets                     = new List<Character>();    // 攻撃アニメーションのイベントでダメージを与える対象
+        private float _attackDamageDisplayTime                              = -1f;                  // 攻撃対象へのダメージ表示の時間(秒。負の値の場合は自動で非表示にしない)
         private List<COMMAND_TAG> _executableCommands                       = new List<COMMAND_TAG>();
         private Func<ICombatAnimationSequence>[] _animSeqfactories;
         private GameObject _buffCircle;
@@ -45,6 +47,10 @@ protected Character _opponent                                       = null;
         public ICombatAnimationSequence CombatAnimSeq => _combatAnimSeq;
 		public BaseAi GetAi() => _baseAi;                                           // AIの取得
         public Character GetOpponent() => _opponent;
+        /// <summary>
+        /// 倒れたことが確定しているか。連携攻撃の途中(後続のヒットが予定されている間)は、HPが0以下であっても確定しません
+        /// </summary>
+        public bool IsDefeated => _readOnlyOwner.Value.GetStatusRef.IsDead() && _readOnlyOwner.Value.BattleParams.TmpParam.RemainingCooperativeHits <= 0;
         public ActionRangeController ActionRangeCtrl => _actionRangeCtrl;           // 行動範囲管理クラスの取得
         /// <summary>
         /// 指定スキルのリアクション通知処理を取得します。装備していない、またはリアクション型でないスキルの場合はnullを返します
@@ -392,12 +398,83 @@ protected Character _opponent                                       = null;
         }
 
         /// <summary>
-        /// 対戦相手を設定します
+        /// 対戦相手を設定します(攻撃アニメーションの攻撃対象も、対戦相手のみとなります)
         /// </summary>
         /// <param name="opponent">対戦相手</param>
         public void SetOpponentCharacter( Character opponent )
         {
             _opponent = opponent;
+            SetAttackTargets( new[] { opponent } );
+        }
+
+        /// <summary>
+        /// 攻撃アニメーションのイベントでダメージを与える対象を設定します。
+        /// 対戦相手は1対1の攻撃(通常攻撃)でのみ設定されるため、対象が複数となり得るスキルではこちらを使用してください。
+        /// 設定はシーケンスの終了時(ResetOnEndOfAttackSequence)に解除されます
+        /// </summary>
+        /// <param name="targets">攻撃対象</param>
+        /// <param name="damageDisplayTime">ダメージ表示の時間(秒)。負の値の場合は自動で非表示にしません</param>
+        public void SetAttackTargets( IEnumerable<Character> targets, float damageDisplayTime = -1f )
+        {
+            _attackTargets.Clear();
+            _attackTargets.AddRange( targets );
+            _attackDamageDisplayTime = damageDisplayTime;
+        }
+
+        /// <summary>
+        /// 設定済みの攻撃対象全員に、1回分の攻撃を与えます
+        /// </summary>
+        /// <returns>攻撃対象が設定されていたか</returns>
+        public bool HitAttackTargets()
+        {
+            foreach( var target in _attackTargets )
+            {
+                target.BattleLogic.ReceiveAttackHit( _attackDamageDisplayTime );
+            }
+
+            return 0 < _attackTargets.Count;
+        }
+
+        /// <summary>
+        /// 1回分の攻撃を受けます。予測変動量(ExpectedHpChange)をHPへ反映し、死亡・被弾モーションの再生とダメージの表示を行います。
+        /// 通常攻撃・スキルを問わず、攻撃によるダメージは全てここで処理します
+        /// </summary>
+        /// <param name="damageDisplayTime">ダメージ表示の時間(秒)。負の値の場合は自動で非表示にしません</param>
+        public void ReceiveAttackHit( float damageDisplayTime )
+        {
+            // 既に倒れている場合は何もしない
+            // MEMO : 倒れたキャラクターの実体は、シーケンスが完全に終了するまで破棄されない(BattleCharacterCoordinator.DisposePendingDeadCharacters参照)
+            if( IsDefeated ) { return; }
+
+            var owner       = _readOnlyOwner.Value;
+            int hpChange    = owner.BattleParams.TmpParam.ExpectedHpChange;
+
+            owner.GetStatusRef.CurHP += hpChange;
+            owner.BattleParams.TmpParam.ConsumeCooperativeHit();
+
+            if( IsDefeated )
+            {
+                owner.GetStatusRef.CurHP = 0;
+                owner.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.DIE );
+            }
+            // HPが減らない場合と、ガードスキルの使用中は、被弾モーションを再生しない
+            else if( hpChange < 0 && GetUsingSkillSlotIndexById( ActiveSkillID.GUARD ) < 0 )
+            {
+                owner.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.GET_HIT );
+            }
+
+            _presenter.ShowDamageOnCharacter( owner, damageDisplayTime );
+        }
+
+        /// <summary>
+        /// ガードスキルを使用している場合、ガードモーションの開始・終了を切り替えます(使用していない場合は何もしません)
+        /// </summary>
+        /// <param name="isGuard">ガードモーションを開始するか</param>
+        public void SetGuardMotion( bool isGuard )
+        {
+            if( GetUsingSkillSlotIndexById( ActiveSkillID.GUARD ) < 0 ) { return; }
+
+            _readOnlyOwner.Value.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.GUARD, isGuard );
         }
 
         /// <summary>
@@ -421,6 +498,9 @@ protected Character _opponent                                       = null;
             var owner = _readOnlyOwner.Value;
 
             _opponent = null;   // 対戦相手情報をリセット
+            _attackTargets.Clear();
+            // 連携攻撃で予定されていたヒットが残っていても、次の戦闘へは持ち越さない
+            owner.BattleParams.TmpParam.SetRemainingCooperativeHits( 0 );
             ResetUseSkills();   // 使用スキル情報をリセット
 
             // 使用ONのまま攻撃を受けたスキル(防御時のGUARD等)のフラグもリセットする

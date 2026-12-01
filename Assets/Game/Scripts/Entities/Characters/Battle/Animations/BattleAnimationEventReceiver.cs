@@ -9,7 +9,6 @@ namespace Frontier.Entities
     [SerializeField]
     public class BattleAnimationEventReceiver : MonoBehaviour, IBasicAnimationEvent, IParryAnimationEvent
     {
-        [Inject] private ICharacterUiFeedback _uiFeedback                   = null;
         [Inject] private StageController _stageCtrl                         = null;
         [Inject] private CombatSkillEventController _combatSkillEventCtrl   = null;
         [Inject] private BattleRoutineController _btlRtnCtrl                = null;
@@ -20,7 +19,7 @@ namespace Frontier.Entities
         private ReadOnlyReference<BattleCameraController> _readOnlyBattleCameraCtrl = null;
 
 
-        public bool IsAttacked { get; set; } = false;
+        public bool IsAttacked { get; set; } = false;                               // 攻撃対象にダメージを与えたか
         public int AtkRemainingNum { get; set; } = 0;                               // 攻撃シーケンスにおける残り攻撃回数
 
         /// <summary>
@@ -91,66 +90,32 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 相手を攻撃した際の処理を開始します
-        /// ※各キャラクターのアニメーションから呼ばれます
+        /// 攻撃対象(BattleLogicBase.SetAttackTargets)にダメージを与えます
+        /// ※各キャラクターの攻撃アニメーションの、攻撃が相手に当たるタイミングで呼ばれます(通常攻撃・スキル共通)
+        ///   攻撃対象が設定されていない場合は何も起こりません
+        ///   (スキル専用のアニメーションを持たないキャラクターがスキルを使用した際に、代わりに攻撃アニメーションが再生された場合等。ダメージはスキル側で与える)
         /// </summary>
         public void AttackOpponentOnAnimEvent()
         {
-            // 対戦相手が存在しない場合は何もしない
-            // (スキル専用のアニメーションを持たないキャラクターがスキルを使用した際に、代わりに攻撃アニメーションが再生された場合等。ダメージはスキル側で与える)
-            if( _readOnlyBattleLogic.Value.GetOpponent() == null ) { return; }
-
-            IsAttacked = true;
-            _readOnlyBattleLogic.Value.GetOpponent().GetStatusRef.CurHP += _readOnlyBattleLogic.Value.GetOpponent().BattleParams.TmpParam.ExpectedHpChange;
-
-            //　ダメージが0, または正の数(回復する)場合はモーションを取らない
-            if( _readOnlyBattleLogic.Value.GetOpponent().BattleParams.TmpParam.ExpectedHpChange < 0 )
-            {
-                if( _readOnlyBattleLogic.Value.GetOpponent().GetStatusRef.CurHP <= 0 )
-                {
-                    _readOnlyBattleLogic.Value.GetOpponent().GetStatusRef.CurHP = 0;
-                    _readOnlyBattleLogic.Value.GetOpponent().AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.DIE );
-                }
-                // ガードスキル使用時は死亡時以外はダメージモーションを再生しない
-                else if( _readOnlyBattleLogic.Value.GetOpponent().BattleLogic.GetUsingSkillSlotIndexById( ActiveSkillID.GUARD ) < 0 )
-                {
-                    _readOnlyBattleLogic.Value.GetOpponent().AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.GET_HIT );
-                }
-            }
-
-            _uiFeedback.ShowDamageOnCharacter( _readOnlyBattleLogic.Value.GetOpponent() ); // ダメージUIを表示
+            HitAttackTargets();
         }
 
         /// <summary>
-        /// 対戦相手にダメージを与えるイベントを発生させます
+        /// 攻撃対象にダメージを与えます
         /// ※ 弾の着弾以外では近接攻撃アニメーションからも呼び出される設計です
         ///    近接攻撃キャラクターの攻撃アニメーションの適当なフレームでこのメソッドイベントを挿入してください
         /// </summary>
         public void HurtOpponentByAnimation()
         {
-            // 対戦相手が存在しない場合は何もしない(AttackOpponentOnAnimEventと同様)
-            if( _readOnlyBattleLogic.Value.GetOpponent() == null ) { return; }
+            HitAttackTargets();
+        }
 
-            IsAttacked = true;
-            _readOnlyBattleLogic.Value.GetOpponent().GetStatusRef.CurHP += _readOnlyBattleLogic.Value.GetOpponent().BattleParams.TmpParam.ExpectedHpChange;
-
-            //　ダメージが0の場合はモーションを取らない
-            if( _readOnlyBattleLogic.Value.GetOpponent().BattleParams.TmpParam.ExpectedHpChange != 0 )
-            {
-                if( _readOnlyBattleLogic.Value.GetOpponent().GetStatusRef.CurHP <= 0 )
-                {
-                    _readOnlyBattleLogic.Value.GetOpponent().GetStatusRef.CurHP = 0;
-                    _readOnlyBattleLogic.Value.GetOpponent().AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.DIE );
-                }
-                // ガードスキル使用時は死亡時以外はダメージモーションを再生しない
-                else if( _readOnlyBattleLogic.Value.GetOpponent().BattleLogic.GetUsingSkillSlotIndexById( ActiveSkillID.GUARD ) < 0 )
-                {
-                    _readOnlyBattleLogic.Value.GetOpponent().AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.GET_HIT );
-                }
-            }
-
-            // ダメージUIを表示
-            _uiFeedback.ShowDamageOnCharacter( _readOnlyBattleLogic.Value.GetOpponent() );
+        /// <summary>
+        /// 攻撃対象全員にダメージを与え、与えたことを記録します
+        /// </summary>
+        private void HitAttackTargets()
+        {
+            if( _readOnlyBattleLogic.Value.HitAttackTargets() ) { IsAttacked = true; }
         }
 
         public void DashStart()

@@ -55,6 +55,8 @@ namespace Frontier.Sequences
             if( !_skillStarted )
             {
                 _skillStarted = true;
+                // 攻撃対象がガードスキルを使用している場合はガードモーションを再生(通常攻撃と同様)
+                foreach( var participant in _participants ) { participant.BattleLogic.SetGuardMotion( true ); }
                 _skillAction.Start();
             }
 
@@ -64,6 +66,9 @@ namespace Frontier.Sequences
         public void End()
         {
             _skillAction.End();
+
+            // ガードスキルを使用していた場合はガードモーションを戻す(使用情報のリセットより先に行う)
+            foreach( var participant in _participants ) { participant.BattleLogic.SetGuardMotion( false ); }
 
             // 対象へ向き直った結果、斜めを向いたままにならないよう、縦軸・横軸に沿う向きへ向き直らせる
             if( null != _attacker ) { _attacker.OrderRotateToNearestAxis(); }

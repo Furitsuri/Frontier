@@ -27,6 +27,8 @@ namespace Frontier.Combat
         // サブクラスのコンストラクタで適切なタグを代入すること
         protected AnimDatas.AnimeConditionsTag _attackAnimTag = AnimDatas.AnimeConditionsTag.NONE;
 
+        public override int HitNumPerTarget => 1;
+
         public MovingSkillActionBase( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
             : base( owner, btlRtnCtrl.BtlPresenter, btlRtnCtrl.GetBtlCameraCtrl, btlRtnCtrl.GetBtlFileLoader )
         {

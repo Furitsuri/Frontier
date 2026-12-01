@@ -59,7 +59,7 @@ namespace Frontier.Sequences
 
         /// <summary>
         /// 全エントリの攻撃対象を集計し、対象キャラクターごとに連携全体で予定されているヒット数を設定します。
-        /// 最後のヒットまでは死亡判定を行わず被弾モーションを再生させるために使用します(SkillActionBase.ApplyDamageToTarget 参照)。
+        /// 最後のヒットまでは死亡判定を行わず被弾モーションを再生させるために使用します(BattleLogicBase.ReceiveAttackHit 参照)。
         /// </summary>
         private void AssignRemainingCooperativeHits()
         {
@@ -71,7 +71,7 @@ namespace Frontier.Sequences
                 foreach( var targetKey in entry.AttackTargetCharaKeys )
                 {
                     hitCounts.TryGetValue( targetKey, out int count );
-                    hitCounts[targetKey] = count + 1;
+                    hitCounts[targetKey] = count + entry.SkillAction.HitNumPerTarget;
                 }
             }
 

@@ -10,7 +10,7 @@ namespace Frontier.Combat
     /// <summary>
     /// 範囲内の対象全員に攻撃を行うスキルの処理です。
     /// 攻撃回数加算値(AddAtkNum)が設定されている場合は、その回数分だけ攻撃を続けます。
-    /// 攻撃アニメーション(AnimDatas.GetAttackTag)は、1つにつき1回分の攻撃を表します
+    /// 攻撃アニメーション(AnimDatas.GetAttackTag)は1つにつき1回分の攻撃を表し、通常攻撃と同様に、アニメーションのイベントのタイミングでダメージを与えます
     /// </summary>
     public class PartOfRangeSABase : SkillActionBase
     {
@@ -18,7 +18,7 @@ namespace Frontier.Combat
         {
             START,
             WAIT_ATTACK,
-            APPLY_DAMAGE,
+            NEXT_ATTACK,
             END
         }
 
@@ -30,6 +30,8 @@ namespace Frontier.Combat
         private PartOfRangeSAState _state;
         private int _remainingAddAtkNum = 0;    // 再生中の攻撃の後に残っている追加の攻撃回数
         private List<Character> _targetCharacters = null;
+
+        public override int HitNumPerTarget => 1 + _owner.BattleParams.SkillModifiedParam.AddAtkNum;
 
         [Inject]
         public PartOfRangeSABase( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
@@ -60,6 +62,8 @@ namespace Frontier.Combat
 
             _remainingAddAtkNum = _owner.BattleParams.SkillModifiedParam.AddAtkNum;
             _state              = PartOfRangeSAState.START;
+
+            _owner.BattleLogic.SetAttackTargets( _targetCharacters, DAMAGE_DISPLAY_TIME );
         }
 
         protected override void UpdateAction()
@@ -69,24 +73,24 @@ namespace Frontier.Combat
             switch( _state )
             {
                 case PartOfRangeSAState.START:
+                    _owner.BtlAnimReceiver.IsAttacked = false;
                     _owner.AnimCtrl.PlayFromStart( AnimDatas.GetAttackTag( _remainingAddAtkNum ), ATTACK_ANIM_BLEND_TIME );
                     _state = PartOfRangeSAState.WAIT_ATTACK;
                     break;
                 case PartOfRangeSAState.WAIT_ATTACK:
                     if( !_owner.AnimCtrl.IsInTransition() && _owner.AnimCtrl.IsEndAnimationOnConditionTag( AnimDatas.GetAttackTag( _remainingAddAtkNum ) ) )
                     {
-                        _state = PartOfRangeSAState.APPLY_DAMAGE;
+                        // 当たるタイミングのイベントを持たないアニメーション(弾を撃つモーション等)の場合は、終了時にダメージを与える
+                        if( !_owner.BtlAnimReceiver.IsAttacked ) { _owner.BattleLogic.HitAttackTargets(); }
+
+                        foreach( var target in _targetCharacters ) { WaitForDeathIfDefeated( target ); }
+
+                        _state = PartOfRangeSAState.NEXT_ATTACK;
                     }
                     break;
-                case PartOfRangeSAState.APPLY_DAMAGE:
-                    // MEMO : 倒れた対象の実体は、シーケンスが完全に終了するまで破棄されない(BattleCharacterCoordinator.DisposePendingDeadCharacters参照)
-                    foreach( var target in _targetCharacters )
-                    {
-                        if( !target.GetStatusRef.IsDead() ) { ApplyDamageToTarget( target ); }
-                    }
-
+                case PartOfRangeSAState.NEXT_ATTACK:
                     // 対象が全員倒れた場合は、攻撃回数が残っていても終了する
-                    if( 0 < _remainingAddAtkNum && _targetCharacters.Exists( target => !target.GetStatusRef.IsDead() ) )
+                    if( 0 < _remainingAddAtkNum && _targetCharacters.Exists( target => !target.BattleLogic.IsDefeated ) )
                     {
                         --_remainingAddAtkNum;
                         _state = PartOfRangeSAState.START;
