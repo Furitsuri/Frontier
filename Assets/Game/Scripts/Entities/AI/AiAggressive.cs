@@ -1,4 +1,5 @@
-﻿using Frontier.Combat;
+﻿using Frontier.Battle;
+using Frontier.Combat;
 using Frontier.Entities;
 using Frontier.Stage;
 using System;
@@ -6,11 +7,14 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Zenject;
 
 namespace Frontier.Entities.Ai
 {
     public class AiAggressive : AiBase
     {
+        [Inject] private GroundworkRegistry _groundworkReg = null;
+
         protected override float ATTACKABLE_VALUE { get; } = 50;
         protected override float WITHIN_RANGE_VALUE { get; } = 50;
 
@@ -169,8 +173,14 @@ namespace Frontier.Entities.Ai
 
             _owner.BattleLogic.ActionRangeCtrl.SetupMoveableRangeDataFilterByCondition( setup, condition );
 
-            // 各プレイヤーが存在するグリッドの評価値を計算する
-            foreach ( Character chara in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.OTHER ) )
+            // 挑発されている場合は、挑発しているキャラクターのみを向かう対象とする
+            var taunter = _groundworkReg.FindTaunter( _owner );
+            IEnumerable<Character> targets = ( taunter != null )
+                ? new Character[] { taunter }
+                : _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.OTHER );
+
+            // 各対象が存在するグリッドの評価値を計算する
+            foreach ( Character chara in targets )
             {
                 int destGridIndex       = chara.BattleParams.TmpParam.CurrentTileIndex;
                 ref float evaluateValue = ref _gridEvaluationValues[destGridIndex];
@@ -198,6 +208,50 @@ namespace Frontier.Entities.Ai
             if( 0 < proposedPath.Count )
             {
                 _destinationTileIndex = proposedPath[^1].TileIndex;
+            }
+            // 挑発しているキャラクターへのルートを進めない場合(高低差等で到達出来ない、味方が道を塞いでいる等)は、
+            // 移動出来る範囲の中で、挑発しているキャラクターに最も近い位置へ向かう
+            else if( taunter != null )
+            {
+                DetermineNearestDestinationInMoveRange( in battleParams, in ownerTileCosts, taunter );
+            }
+        }
+
+        /// <summary>
+        /// 移動出来る範囲の中で、指定のキャラクターとの距離が最も短くなるタイルを移動目標に設定します。
+        /// 現在の位置よりも近づけるタイルが存在しない場合は、移動目標を設定しません
+        /// </summary>
+        /// <param name="battleParams">自身の戦闘パラメータ</param>
+        /// <param name="ownerTileCosts">自身のタイル移動コスト</param>
+        /// <param name="target">近づく対象のキャラクター</param>
+        private void DetermineNearestDestinationInMoveRange( in BattleParameters battleParams, in int[] ownerTileCosts, Character target )
+        {
+            var actionRangeCtrl     = _owner.BattleLogic.ActionRangeCtrl;
+            int departTileIndex     = battleParams.TmpParam.CurrentTileIndex;
+            int targetTileIndex     = target.BattleParams.TmpParam.CurrentTileIndex;
+            int nearestTileIndex    = -1;
+            int minRange            = _stageCtrl.CalculateTotalRange( departTileIndex, targetTileIndex );
+
+            actionRangeCtrl.MovePathHdlr.ClearMovePath();
+            actionRangeCtrl.SetupActionableRangeData( departTileIndex, _stageCtrl.GetTileStaticData( departTileIndex ).Height );
+
+            foreach( int tileIndex in actionRangeCtrl.ActionableTileData.MoveableTileMap.Keys )
+            {
+                if( !_stageCtrl.GetTileDynamicData( tileIndex ).IsStandableBy( _owner.GetCharacterKey() ) ) { continue; }
+
+                int range = _stageCtrl.CalculateTotalRange( tileIndex, targetTileIndex );
+                if( range < minRange )
+                {
+                    minRange            = range;
+                    nearestTileIndex    = tileIndex;
+                }
+            }
+
+            if( nearestTileIndex < 0 ) { return; }
+
+            if( actionRangeCtrl.FindMovePath( departTileIndex, nearestTileIndex, _owner.GetStatusRef.jumpForce, in ownerTileCosts ) )
+            {
+                _destinationTileIndex = nearestTileIndex;
             }
         }
     }

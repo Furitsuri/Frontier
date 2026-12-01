@@ -57,7 +57,7 @@ namespace Frontier.Entities.Ai
 
         /// <summary>
         /// 挑発されている場合、挑発しているキャラクターを対象に含む攻撃のみに候補を絞ります(回復等の候補も除かれます)。
-        /// 挑発しているキャラクターを攻撃出来ない場合は、候補を変更しません
+        /// 挑発しているキャラクターを攻撃出来ない場合は、候補は1つも残りません(他のキャラクターを攻撃せず、挑発しているキャラクターへ近づくのみとするため)
         /// </summary>
         private void ApplyTaunt( Character owner, List<AttackOption> options )
         {
@@ -65,10 +65,8 @@ namespace Frontier.Entities.Ai
             if( taunter == null ) { return; }
 
             var taunterKey = taunter.GetCharacterKey();
-            Predicate<AttackOption> isTargetingTaunter = option =>
-                !ActiveSkillsData.IsAllyTargetSkill( option.SkillID ) && option.AttackTargetKeys != null && option.AttackTargetKeys.Contains( taunterKey );
-
-            if( options.Exists( isTargetingTaunter ) ) { options.RemoveAll( option => !isTargetingTaunter( option ) ); }
+            options.RemoveAll( option =>
+                ActiveSkillsData.IsAllyTargetSkill( option.SkillID ) || option.AttackTargetKeys == null || !option.AttackTargetKeys.Contains( taunterKey ) );
         }
 
         /// <summary>
