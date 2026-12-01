@@ -75,7 +75,7 @@ public class MovePathHandler
 
         _proposedMovePath.Clear();
 
-        var route = _stageCtrl.ExtractShortestPath( dprtTileIndex, destTileIndex, ownerJumpForce, in ownerTileCosts, moveableTileMap );
+        var route = _stageCtrl.ExtractShortestPath( dprtTileIndex, destTileIndex, ownerJumpForce, in ownerTileCosts, moveableTileMap, _owner.GetCharacterKey().CharacterTag );
         if( route == null ) { return false; }
         _proposedMovePath = route;
 
@@ -107,7 +107,7 @@ public class MovePathHandler
         // 指定のインデックス位置にキャラクターが留まれない場合は失敗
         if( !CanStandOnTile( actionableTileMap.GetMoveableTile( destinationlTileIndex ) ) ) { return false; }
 
-        var route = _stageCtrl.ExtractShortestPath( departingTileIndex, destinationlTileIndex, ownerJumpForce, in ownerTileCosts, actionableTileMap.MoveableTileMap );
+        var route = _stageCtrl.ExtractShortestPath( departingTileIndex, destinationlTileIndex, ownerJumpForce, in ownerTileCosts, actionableTileMap.MoveableTileMap, _owner.GetCharacterKey().CharacterTag );
         if ( route == null ) { return false; }
         // 現在のパストレースが終了していない場合は、直近のwaypointを移動対象として先頭に登録
         if ( !isEndPathTrace )

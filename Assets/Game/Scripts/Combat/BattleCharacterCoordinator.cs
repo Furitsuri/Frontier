@@ -19,6 +19,7 @@ namespace Frontier.Battle
         [Inject] private StageController _stgCtrl                          = null;
         [Inject] private SkillActionReservationQueue _reservationQueue     = null;
         [Inject] private Frontier.Entities.Ai.AttackTelegraphRegistry _telegraphRegistry = null;
+        [Inject] private GroundworkRegistry _groundworkReg                 = null;
 #if UNITY_EDITOR
         [InjectOptional] private Frontier.DebugTools.DebugSettings _debugSettings = null;
 #endif // UNITY_EDITOR
@@ -167,6 +168,7 @@ namespace Frontier.Battle
             UnregisterCharacter( characterKey );
             ForceEndExhaustedReservations( characterKey );
             _telegraphRegistry.Remove( chara );    // 撃破されたキャラクターが予約していた攻撃(予兆)を取り消す
+            _groundworkReg.RemoveByOwnerDeath( characterKey );
             _pendingDisposalCharacters.Add( chara );
         }
 
@@ -732,6 +734,8 @@ namespace Frontier.Battle
         /// <param name="tag"></param>
         public void ApplyTurnStartProccessingForGroup( CHARACTER_TAG tag )
         {
+            _groundworkReg.AdvanceTurn( tag );
+
             foreach( var c in _characterDict.GetCharacterList( tag ) )
             {
                 c.BattleLogic.RemoveBuffEffect();

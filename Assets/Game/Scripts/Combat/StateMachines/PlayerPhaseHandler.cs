@@ -117,11 +117,12 @@ namespace Frontier.Battle
              *          ｜       ｜               ｜       ├─ [0] CharacterStatusViewState
              *          ｜       ｜               ｜       └─ [1] PlConfirmKillReservedTargetState
              *          ｜       ｜               ├─ [1] PlSelectSkillState
-             *          ｜       ｜               ｜       └─ [0] PlSkillActionToTargetState
-             *          ｜       ｜               ｜               ├─ [0] CharacterStatusViewState
-             *          ｜       ｜               ｜               ├─ [1] PlSkillUseOptionState
-             *          ｜       ｜               ｜               ├─ [2] PlConfirmKillReservedTargetState
-             *          ｜       ｜               ｜               └─ [3] PlConfirmBlockUndoMoveState (移動を伴うスキルの着地先に対する確認)
+             *          ｜       ｜               ｜       ├─ [0] PlSkillActionToTargetState
+             *          ｜       ｜               ｜       ｜       ├─ [0] CharacterStatusViewState
+             *          ｜       ｜               ｜       ｜       ├─ [1] PlSkillUseOptionState
+             *          ｜       ｜               ｜       ｜       ├─ [2] PlConfirmKillReservedTargetState
+             *          ｜       ｜               ｜       ｜       └─ [3] PlConfirmBlockUndoMoveState (移動を伴うスキルの着地先に対する確認)
+             *          ｜       ｜               ｜       └─ [1] PlGroundworkState (布石の使用)
              *          ｜       ｜               └─ [2] PlWaitState
              *          ｜       ｜
              *          ｜       ├─ [1] CharacterStatusViewState
@@ -189,6 +190,7 @@ namespace Frontier.Battle
 
             // スキル
             selectSkillState.AddChild( skillActionToTargetState );
+            selectSkillState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlGroundworkState>( false ) );
             skillActionToTargetState.AddChild( characterStatusViewState );
             skillActionToTargetState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlSkillUseOptionState>( false ) );
             skillActionToTargetState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlConfirmKillReservedTargetState>( false ) );

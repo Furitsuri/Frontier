@@ -173,6 +173,17 @@ namespace Frontier.Entities
             int equipSkillIndexTransitAction = -1;
             _battleLogic?.IsSkillToggledTransitActionState( out equipSkillIndexTransitAction );
 
+            // 布石は他のスキルと併用出来ないため、使用ONのスキル・布石の有無を先に調べる
+            bool isAnyToggledOn         = false;
+            bool isGroundworkToggledOn  = false;
+            for( int i = 0; i < EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
+            {
+                if( !BattleParams.TmpParam.IsSkillsToggledON[i] ) { continue; }
+
+                isAnyToggledOn          = true;
+                isGroundworkToggledOn   |= ActiveSkillsData.IsGroundworkSkill( GetEquipSkillID( i ) );
+            }
+
             for( int i = 0; i < EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
             {
                 ActiveSkillID skillID = GetEquipSkillID( i );
@@ -189,8 +200,9 @@ namespace Frontier.Entities
                 BattleParams.TmpParam.IsUseableSkill[i] = false;
                 
                 if( BattleParams.TmpParam.IsSkillsUsed[i] ||                                                                    // 既に使用済みのスキルは使用不可
-                    ( SituationType.NONE != situationType && skillData.SituationType != situationType ) ||                      // 同一のシチュエーションでない場合は使用不可(攻撃シチュエーション時に防御スキルは使用出来ない等)
+                    ( SituationType.NONE != situationType && skillData.SituationType != situationType ) ||                      // 使用出来る場面が異なる場合は使用不可(自フェーズでは、その他のフェーズで使用する防御スキルは使用出来ない等)
                     !Methods.HasAnyFlag( useableActionTypeBit, skillData.ActionType ) ||                                      // スキルの種類が、使用可能なスキルの種類のビットフラグに含まれていない場合は使用不可
+                    isGroundworkToggledOn || ( isAnyToggledOn && ActiveSkillsData.IsGroundworkSkill( skillID ) ) ||             // 布石は他のスキルと併用不可
                     ( 0 <= equipSkillIndexTransitAction && ActiveSkillsData.IsTransitionSkillActionType( skillData.ActionType ) ) ||  // 対象選択に遷移するスキルの使用フラグがONの状態では、同様のスキルは使用不可
                     _status.CurSkillGauge < BattleParams.TmpParam.SkillGaugeConsumption + skillData.Cost ||                      // コストが現在のスキルゲージ値を越えていないかをチェック
                     !_status.IsEquipSkillWithinMaxSkillGauge( i ) )                                                            // パッシブスキルの装備コストでゲージ最大値が使用コストを下回っている場合は使用不可(戦闘外で現在値が最大値を下回っていない場合も含めて明示的に判定する)

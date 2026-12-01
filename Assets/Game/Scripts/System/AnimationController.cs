@@ -50,8 +50,18 @@ namespace Frontier
         }
 
         /// <summary>
+        /// 指定のアニメーションと同名のステートがAnimatorに存在するかを判定します
+        /// </summary>
+        /// <param name="animTag">アニメーションタグ</param>
+        /// <returns>存在するか否か</returns>
+        private bool HasState( AnimDatas.AnimeConditionsTag animTag )
+        {
+            return _readOnlyAnimator.Value.HasState( 0, AnimDatas.AnimNameHashList[( int ) animTag] );
+        }
+
+        /// <summary>
         /// 実際に用いるアニメーションのタグを求めます。
-        /// 指定のアニメーションがAnimatorに存在しない場合は警告を出力し、代わりのアニメーション(AnimDatas.FALLBACK_TAGS)を返します。
+        /// 指定のアニメーションがAnimatorに存在しない(パラメータのみでステートが無い場合を含む)場合は警告を出力し、代わりのアニメーション(AnimDatas.FALLBACK_TAGS)を返します。
         /// 代わりのアニメーションも存在しない場合はNONEを返します
         /// </summary>
         /// <param name="animTag">アニメーションタグ</param>
@@ -59,10 +69,12 @@ namespace Frontier
         private AnimDatas.AnimeConditionsTag ResolveAnimTag( AnimDatas.AnimeConditionsTag animTag )
         {
             if( animTag <= AnimDatas.AnimeConditionsTag.NONE || AnimDatas.AnimeConditionsTag.NUM <= animTag ) { return AnimDatas.AnimeConditionsTag.NONE; }
-            if( HasAnimation( animTag ) ) { return animTag; }
 
             var fallbackTag     = AnimDatas.FALLBACK_TAGS[( int ) animTag];
-            bool hasFallback    = HasAnimation( fallbackTag );
+            bool hasFallback    = HasAnimation( fallbackTag ) && HasState( fallbackTag );
+
+            // パラメータのみが用意され、ステートが未作成のアニメーションは、再生しても終了を検知出来ないため、代わりのアニメーションがあればそちらを用いる
+            if( HasAnimation( animTag ) && ( HasState( animTag ) || !hasFallback ) ) { return animTag; }
 
             if( _warnedMissingTags.Add( animTag ) )
             {

@@ -41,6 +41,13 @@ namespace Frontier.Registries
         [SerializeField] private GameObject _attackForecastIconObject;  // 攻撃予告線を伸ばしているキャラクターが画面から見切れている場合に表示する顔アイコン(UI)プレハブ
         [SerializeField] private Material _stageBackgroundGradientMaterial; // ステージ背景(Skybox)グラデーション用マテリアル
 
+        [Header( "布石関連" )]
+        [SerializeField] private GameObject _groundworkHoldLineAreaObject;  // 防衛線の範囲を示すプレハブ
+        [SerializeField] private GameObject _groundworkBlockedAreaObject;   // 防衛線が重なり、敵が進入出来ない範囲を示すプレハブ
+        [SerializeField] private GameObject _groundworkTauntAreaObject;     // 挑発の範囲を示すプレハブ
+        [SerializeField] private GameObject _groundworkTrapAreaObject;      // 罠を仕掛けられる範囲を示すプレハブ
+        [SerializeField] private GameObject _groundworkTrapObject;          // 仕掛けた罠のプレハブ
+
         [Header( "Effect関連" )]
         [SerializeField] public GameObject BuffCirclePrefab;            // バフサークル用プレハブ
         [SerializeField] public GameObject BuffAuraPrefab;              // バフオーラ用プレハブ
@@ -66,6 +73,11 @@ namespace Frontier.Registries
         public GameObject[] MoveDirectionPrefabs => _moveDirectionPrefabs;
         public GameObject TileOutlineMarkerPrefab => _tileOutlineMarkerObject;
         public GameObject AttackTelegraphAreaPrefab => _attackTelegraphAreaObject;
+        public GameObject GroundworkHoldLineAreaPrefab => _groundworkHoldLineAreaObject;
+        public GameObject GroundworkBlockedAreaPrefab => _groundworkBlockedAreaObject;
+        public GameObject GroundworkTauntAreaPrefab => _groundworkTauntAreaObject;
+        public GameObject GroundworkTrapAreaPrefab => _groundworkTrapAreaObject;
+        public GameObject GroundworkTrapPrefab => _groundworkTrapObject;
         public GameObject AttackForecastLinePrefab => _attackForecastLineObject;
         public GameObject AttackForecastIconPrefab => _attackForecastIconObject;
         public Material StageBackgroundGradientMaterial => _stageBackgroundGradientMaterial;

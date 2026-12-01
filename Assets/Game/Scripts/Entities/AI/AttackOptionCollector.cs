@@ -22,6 +22,7 @@ namespace Frontier.Entities.Ai
     {
         [Inject] private BattleRoutineController _btlRtnCtrl   = null;
         [Inject] private StageController _stageCtrl            = null;
+        [Inject] private GroundworkRegistry _groundworkReg     = null;
 
         /// <summary>
         /// 攻撃の候補と、回復など自軍を対象とするスキルの使用の候補を、すべて列挙します
@@ -32,6 +33,7 @@ namespace Frontier.Entities.Ai
         {
             var options = new List<AttackOption>();
             Enumerate( owner, null, true, option => { options.Add( option ); return false; } );
+            ApplyTaunt( owner, options );
 
             return options;
         }
@@ -48,8 +50,25 @@ namespace Frontier.Entities.Ai
         {
             var options = new List<AttackOption>();
             Enumerate( owner, vacatableKeys, false, option => { options.Add( option ); return false; } );
+            ApplyTaunt( owner, options );
 
             return options;
+        }
+
+        /// <summary>
+        /// 挑発されている場合、挑発しているキャラクターを対象に含む攻撃のみに候補を絞ります(回復等の候補も除かれます)。
+        /// 挑発しているキャラクターを攻撃出来ない場合は、候補を変更しません
+        /// </summary>
+        private void ApplyTaunt( Character owner, List<AttackOption> options )
+        {
+            var taunter = _groundworkReg.FindTaunter( owner );
+            if( taunter == null ) { return; }
+
+            var taunterKey = taunter.GetCharacterKey();
+            Predicate<AttackOption> isTargetingTaunter = option =>
+                !ActiveSkillsData.IsAllyTargetSkill( option.SkillID ) && option.AttackTargetKeys != null && option.AttackTargetKeys.Contains( taunterKey );
+
+            if( options.Exists( isTargetingTaunter ) ) { options.RemoveAll( option => !isTargetingTaunter( option ) ); }
         }
 
         /// <summary>
@@ -189,7 +208,7 @@ namespace Frontier.Entities.Ai
             {
                 ActiveSkillID skillID = owner.GetEquipSkillID( i );
                 if( !ActiveSkillsData.IsTelegraphedSkill( skillID ) ) { continue; }
-                if( ActiveSkillsData.data[( int ) skillID].SituationType != SituationType.ATTACK ) { continue; }
+                if( ActiveSkillsData.data[( int ) skillID].SituationType != SituationType.OWN_PHASE ) { continue; }
                 if( skillGauge < ActiveSkillsData.data[( int ) skillID].Cost ) { continue; }
                 if( skillIDs.Contains( skillID ) ) { continue; }
 
@@ -294,7 +313,7 @@ namespace Frontier.Entities.Ai
 
         /// <summary>
         /// 装備しているスキルのうち、候補となるスキルを求めます。
-        /// 攻撃シチュエーションで使用する攻撃用のスキル(及び、指定時は回復スキル)で、未使用かつスキルゲージが足りているもののみが対象です。
+        /// 自フェーズで使用する攻撃用のスキル(及び、指定時は回復スキル)で、未使用かつスキルゲージが足りているもののみが対象です。
         /// MEMO : サポートスキルは、AIでの評価の方法が未定のため対象外としています
         /// </summary>
         /// <param name="includeAllyTargetSkills">回復など自軍を対象とするスキルも含めるか</param>
@@ -314,7 +333,7 @@ namespace Frontier.Entities.Ai
                 var skillData = ActiveSkillsData.data[( int ) skillID];
                 bool isTargetActionType = ( skillData.ActionType == ActionType.ATTACK ) ||
                                           ( includeAllyTargetSkills && skillData.ActionType == ActionType.HEAL );
-                if( skillData.SituationType != SituationType.ATTACK ||
+                if( skillData.SituationType != SituationType.OWN_PHASE ||
                     !isTargetActionType ||
                     tmpParam.IsSkillsUsed[i] ||
                     owner.GetStatusRef.CurSkillGauge < tmpParam.SkillGaugeConsumption + skillData.Cost )
