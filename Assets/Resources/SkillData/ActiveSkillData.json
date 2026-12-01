@@ -215,7 +215,7 @@
             "ActionType": 5,
             "Duration": 1,
             "RangeShape": 0,
-            "RangeValue": 3,
+            "RangeValue": 10,
             "IsAdjustableRange": 0,
             "TargetingMode": -1,
             "TargetingRange": -1,

@@ -86,6 +86,8 @@ namespace Frontier.Entities
                     targetCharacter = context.BtlRtnCtrl.BtlCharaCdr.GetCharacter( attackTargetCharaKeys[0] );
                     context.StageCtrl.ApplyTargetCursor2CharacterTile( false, targetCharacter );
                 }
+
+                FaceFocusedTarget( context, targetCharacter );
             }
             else
             {
@@ -95,6 +97,15 @@ namespace Frontier.Entities
             }
 
             context.Presenter.SetActiveActionResultExpect( targetCharacter != null, ParameterWindowType.Left );
+        }
+
+        /// <summary>
+        /// 使用者を、フォーカス中の対象の方へ向き直らせます。
+        /// 対象は複数となり得るため、通常攻撃とは異なり、対象側の向きは変えません(敵が使用する場合と同様)
+        /// </summary>
+        static public void FaceFocusedTarget( TargetingRangeContext context, Character targetCharacter )
+        {
+            CharacterFacing.FaceCharacter( context.Owner, targetCharacter, context.StageCtrl );
         }
 
 		static public bool TryAdjustRange( TargetingRangeContext context, int step, ref int currentRange, int maxRange, bool isMovingSkill, ref List<CharacterKey> attackTargets, ref Character targetCharacter )

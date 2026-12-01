@@ -16,7 +16,7 @@ namespace Frontier.Entities
             int tileIndex        = context.Owner.BattleParams.TmpParam.CurrentTileIndex;
             currentRange = maxRange;    // 方向指定を受け入れたタイミングでは最大レンジに設定しておき、以降の調整で有効なレンジを探す
 
-            context.Owner.OrderRotate( Quaternion.Euler( 0f, StageDirectionConverter.DirectionAngles[( int ) dir], 0f ) );
+            context.Owner.OrderRotate( dir );
             actionRangeCtrl.RefreshTargetableRange( TargetingMode.DIRECTIONAL, false, isMovingSkill, tileIndex, currentRange );
 
             // isMovingSkillの場合、壁やステージ端でゴーストがmaxRangeより手前に制限されることがある。

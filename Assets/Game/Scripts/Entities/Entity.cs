@@ -38,6 +38,7 @@ namespace Frontier.Entities
         public void ResetMoveDeltaTimeLimit()                                                   => _transformHdlr.ResetMoveDeltaTimeLimit();
         public void ResetRotationOrder()                                                        => _transformHdlr.ResetRotationOrder();
         public void OrderRotate( in Quaternion rotation )                                       => _transformHdlr.OrderRotate( rotation );
+        public void OrderRotate( Direction direction )                                          => _transformHdlr.OrderRotate( direction );
         public void RotateToPosition( in Vector3 targetPos )                                    => _transformHdlr.RotateToPosition( targetPos );
         public void EstablishBaseRotation()                                                     => _transformHdlr.EstablishBaseRotation();
         public bool IsRotationOrdered()                                                         => _transformHdlr.IsRotationOrdered();

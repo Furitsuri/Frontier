@@ -79,7 +79,7 @@ namespace Frontier.Battle
             {
                 // 選択した向きへ回転させた上で、プレイヤーの対象選択と同じ処理で対象範囲・着地先(ゴースト)を表示する
                 // (NPCは射程を調整せず、常に最大の射程で使用する。ただし移動を伴うスキルは、予兆で示した着地先までの距離を射程とする)
-                _attackCharacter.OrderRotate( Quaternion.Euler( 0f, StageDirectionConverter.DirectionAngles[( int ) _attackOption.Direction], 0f ) );
+                _attackCharacter.OrderRotate( _attackOption.Direction );
                 int range = ( skillData.IsMovingSkill && 0 <= _attackOption.LandingTileIndex )
                     ? _stageCtrl.CalculateTotalRange( dprtTileIndex, _attackOption.LandingTileIndex )
                     : actionRangeCtrl.SkillMaxRange;
@@ -94,14 +94,9 @@ namespace Frontier.Battle
             {
                 actionRangeCtrl.DrawAttackableRange();
 
-                // 攻撃者と主となる攻撃対象を向かい合わせる。攻撃対象がいない場合は範囲の中心を向く
-                // (回復等で対象が自分自身の場合は、向く方向が定まらないため向きを変えない)
-                int faceTileIndex = ( _targetCharacter != null ) ? _targetCharacter.BattleParams.TmpParam.CurrentTileIndex : _attackOption.CenterTileIndex;
-                if( _targetCharacter != _attackCharacter && 0 <= faceTileIndex && faceTileIndex != dprtTileIndex )
-                {
-                    var targetTileData = _stageCtrl.GetTileStaticData( faceTileIndex );
-                    _attackCharacter.RotateToPosition( targetTileData.CharaStandPos );
-                }
+                // 攻撃者を主となる攻撃対象の方へ向き直らせる。攻撃対象がいない場合は範囲の中心を向く
+                if( _targetCharacter != null ) { CharacterFacing.FaceCharacter( _attackCharacter, _targetCharacter, _stageCtrl ); }
+                else { CharacterFacing.FaceTile( _attackCharacter, _attackOption.CenterTileIndex, _stageCtrl ); }
             }
 
             // アタッカーキャラクターの設定

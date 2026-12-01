@@ -74,11 +74,8 @@ namespace Frontier.Battle
             _targetCharacter = _attackCharacter.BattleLogic.GetAi().GetTargetCharacter();
             _stageCtrl.ApplyGridCursor2CharacterTile( _attackCharacter );
 
-            // 攻撃者の向きを設定
-            var targetTileData = _stageCtrl.GetTileStaticData( _targetCharacter.BattleParams.TmpParam.CurrentTileIndex );
-            _attackCharacter.RotateToPosition( targetTileData.CharaStandPos );
-            var attackerTileData = _stageCtrl.GetTileStaticData( _attackCharacter.BattleParams.TmpParam.CurrentTileIndex );
-            _targetCharacter.RotateToPosition( attackerTileData.CharaStandPos );
+            // 攻撃者と攻撃対象を向かい合わせる
+            CharacterFacing.FaceEachOther( _attackCharacter, _targetCharacter, _stageCtrl );
 
             // 攻撃対象をパラメータビュー(左)に表示する
             // (攻撃する敵自身(右)の表示と、行動終了後に左右を閉じる処理はEmSelectStateが行う)

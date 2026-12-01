@@ -329,6 +329,9 @@ namespace Frontier.Battle
             if( !base.AcceptCancel( context ) ) { return false; }
 
             _targetSelector.TargetCharacter?.ResetRotationOrder();
+            // 対象へ向き直った結果、斜めを向いたままにならないよう、縦軸・横軸に沿う向きへ向き直らせる
+            // (斜めを向いたままでは、向きによって対象範囲が決まる直線状のスキル等を正しく使用出来ないため)
+            _plOwner.OrderRotateToNearestAxis();
 
             return true;
         }
@@ -387,7 +390,7 @@ namespace Frontier.Battle
         {
             if( _stageCtrl.OperateTargetSelect( dir ) )
             {
-                _targetSelector.UpdateFocusedTarget( _btlRtnCtrl.BtlCharaCdr.GetTargetCharacter() );
+                _targetSelector.UpdateFocusedTarget( _btlRtnCtrl.BtlCharaCdr.GetTargetCharacter(), BuildTargetingContext() );
                 _btlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( _plOwner, _targetSelector.TargetCharacter );
                 RefreshLandingTileDisplay();
             }

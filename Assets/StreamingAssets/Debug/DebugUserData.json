@@ -18,8 +18,8 @@
       "equipSkills": [
         1,
         6,
-        7,
-        8
+        4,
+        10
       ],
       "passiveSkills": [
         0,
@@ -37,13 +37,13 @@
       "moveRange": 4,
       "jumpForce": 3,
       "attackRange": 1,
-      "maxSkillGauge": 2,
+      "maxSkillGauge": 4,
       "recoverySkillGauge": 1,
       "equipSkills": [
         2,
         1,
-        -1,
-        -1
+        4,
+        10
       ],
       "passiveSkills": [
         1,
@@ -61,13 +61,13 @@
       "moveRange": 4,
       "jumpForce": 3,
       "attackRange": 1,
-      "maxSkillGauge": 2,
+      "maxSkillGauge": 4,
       "recoverySkillGauge": 1,
       "equipSkills": [
         2,
         0,
-        -1,
-        -1
+        4,
+        10
       ],
       "passiveSkills": [
         0,
@@ -85,13 +85,13 @@
       "moveRange": 4,
       "jumpForce": 3,
       "attackRange": 1,
-      "maxSkillGauge": 2,
+      "maxSkillGauge": 4,
       "recoverySkillGauge": 1,
       "equipSkills": [
         1,
         6,
-        -1,
-        -1
+        4,
+        10
       ],
       "passiveSkills": [
         1,
@@ -109,13 +109,13 @@
       "moveRange": 4,
       "jumpForce": 3,
       "attackRange": 1,
-      "maxSkillGauge": 2,
+      "maxSkillGauge": 4,
       "recoverySkillGauge": 1,
       "equipSkills": [
         7,
         0,
-        -1,
-        -1
+        4,
+        10
       ],
       "passiveSkills": [
         0,

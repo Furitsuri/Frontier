@@ -133,9 +133,15 @@ namespace Frontier.Battle
         /// <summary>
         /// フォーカス中のターゲットを更新します（Sub1/2 のターゲット切り替えで使用）。
         /// </summary>
-        public void UpdateFocusedTarget( Character target )
+        public void UpdateFocusedTarget( Character target, TargetingRangeContext context )
         {
             _targetCharacter = target;
+
+            // 直線状のスキル等は使用者の向きによって対象範囲が決まるため、フォーカスの切り替えでは向きを変えない
+            if( TargetingMode.PART_OF_RANGE == _targetingMode )
+            {
+                PartOfRangeTargetingRange.FaceFocusedTarget( context, target );
+            }
         }
     }
 }

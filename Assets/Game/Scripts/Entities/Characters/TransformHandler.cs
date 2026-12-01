@@ -196,6 +196,15 @@ public class TransformHandler
     }
 
     /// <summary>
+    /// Direction 値に対応した向き（Y軸 90°刻み）への向き直りを指示します。
+    /// FORWARD=0°, RIGHT=90°, BACK=180°, LEFT=270°
+    /// </summary>
+    public void OrderRotate( Direction direction )
+    {
+        OrderRotate( Quaternion.AngleAxis( ( int ) direction * 90f, Vector3.up ) );
+    }
+
+    /// <summary>
     /// 速度・加速度の Y 成分のみを設定します。XZ 成分は維持されます。
     /// ジャンプ計算など、Y 方向の運動のみを上書きしたい場合に使用します。
     /// </summary>

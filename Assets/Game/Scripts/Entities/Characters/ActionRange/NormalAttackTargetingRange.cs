@@ -54,10 +54,7 @@ namespace Frontier.Entities
 
             if( targetCharacter != null )
             {
-                var targetTileData   = context.StageCtrl.GetTileStaticData( targetCharacter.BattleParams.TmpParam.CurrentTileIndex );
-                var attackerTileData = context.StageCtrl.GetTileStaticData( context.Owner.BattleParams.TmpParam.CurrentTileIndex );
-                context.Owner.RotateToPosition( targetTileData.CharaStandPos );
-                targetCharacter.RotateToPosition( attackerTileData.CharaStandPos );
+                CharacterFacing.FaceEachOther( context.Owner, targetCharacter, context.StageCtrl );
 
                 targetCharacter.RefreshUseableSkillFlags( SituationType.OTHER_PHASE, Methods.ToBit( ActionType.BUFF ) | Methods.ToBit( ActionType.SPECIAL ) );
                 targetCharacter.BattleLogic.SelectUseSkills( SituationType.OTHER_PHASE );
