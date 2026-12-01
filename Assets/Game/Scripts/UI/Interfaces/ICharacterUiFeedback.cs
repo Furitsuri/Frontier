@@ -9,7 +9,7 @@
 /// </summary>
 public interface ICharacterUiFeedback
 {
-    void ShowDamageOnCharacter( Character chara, float duration = -1f );
+    void ShowDamageOnCharacter( Character chara, int hpChange, float duration = -1f );
     void ShowHpGaugeOnCharacter( Character chara );
     void RemoveHpGaugeOnCharacter( Character chara );
 }

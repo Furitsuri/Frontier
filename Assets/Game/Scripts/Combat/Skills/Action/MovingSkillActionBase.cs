@@ -65,11 +65,8 @@ namespace Frontier.Combat
 
             _isAttackAnimEnded = false;
 
-            // 全ターゲットのダメージ予測を計算
-            foreach( var target in _targetCharacters )
-            {
-                _btlCharaCdr.ApplyDamageExpect( _owner, target );
-            }
+            // 全ターゲットへのダメージを計算
+            SetupDamage( _btlCharaCdr, _targetCharacters );
 
             // ゴーストの位置が移動目標地点
             var ghostObject = _owner.GetGhostObject();

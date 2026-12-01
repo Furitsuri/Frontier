@@ -45,6 +45,8 @@ namespace Frontier.Sequences
             _finished              = new bool[_entries.Count];
             _phase                 = Phase.SHOW_COMMAND_NAME;
 
+            foreach( var entry in _entries ) { entry.SkillAction.IsCooperative = true; }
+
             AssignRemainingCooperativeHits();
             CollectParticipants();
 
@@ -135,6 +137,12 @@ namespace Frontier.Sequences
 
                 // 対象へ向き直った結果、斜めを向いたままにならないよう、縦軸・横軸に沿う向きへ向き直らせる
                 if( null != entry.Attacker ) { entry.Attacker.OrderRotateToNearestAxis(); }
+            }
+
+            // 確認画面で設定された合計ダメージの予測値を取り除く
+            foreach( var participant in _participants )
+            {
+                if( null != participant ) { participant.BattleParams.TmpParam.SetExpectedHpChange( 0, 0 ); }
             }
 
             // 連携に参加した全キャラクターの行動終了を、連携攻撃が完全に終わったこのタイミングでまとめて確定する

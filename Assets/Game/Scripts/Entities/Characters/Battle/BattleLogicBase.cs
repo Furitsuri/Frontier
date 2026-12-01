@@ -36,6 +36,7 @@ protected Character _opponent                                       = null;
         protected ParameterWindowType _paramWinType;
         private ICombatAnimationSequence _combatAnimSeq                     = null;
         private readonly List<Character> _attackTargets                     = new List<Character>();    // 攻撃アニメーションのイベントでダメージを与える対象
+        private Func<Character, int> _getAttackHpChange                     = null;                 // 攻撃対象のHPの変動量(1回分)を取得する処理
         private float _attackDamageDisplayTime                              = -1f;                  // 攻撃対象へのダメージ表示の時間(秒。負の値の場合は自動で非表示にしない)
         private List<COMMAND_TAG> _executableCommands                       = new List<COMMAND_TAG>();
         private Func<ICombatAnimationSequence>[] _animSeqfactories;
@@ -404,7 +405,8 @@ protected Character _opponent                                       = null;
         public void SetOpponentCharacter( Character opponent )
         {
             _opponent = opponent;
-            SetAttackTargets( new[] { opponent } );
+            // カウンター等で予測変動量が設定し直されるため、当たった時点の値を用いる
+            SetAttackTargets( new[] { opponent }, target => target.BattleParams.TmpParam.ExpectedHpChange );
         }
 
         /// <summary>
@@ -413,11 +415,13 @@ protected Character _opponent                                       = null;
         /// 設定はシーケンスの終了時(ResetOnEndOfAttackSequence)に解除されます
         /// </summary>
         /// <param name="targets">攻撃対象</param>
+        /// <param name="getHpChange">攻撃対象のHPの変動量(1回分)を取得する処理。攻撃が当たる度に呼び出します</param>
         /// <param name="damageDisplayTime">ダメージ表示の時間(秒)。負の値の場合は自動で非表示にしません</param>
-        public void SetAttackTargets( IEnumerable<Character> targets, float damageDisplayTime = -1f )
+        public void SetAttackTargets( IEnumerable<Character> targets, Func<Character, int> getHpChange, float damageDisplayTime = -1f )
         {
             _attackTargets.Clear();
             _attackTargets.AddRange( targets );
+            _getAttackHpChange       = getHpChange;
             _attackDamageDisplayTime = damageDisplayTime;
         }
 
@@ -429,25 +433,25 @@ protected Character _opponent                                       = null;
         {
             foreach( var target in _attackTargets )
             {
-                target.BattleLogic.ReceiveAttackHit( _attackDamageDisplayTime );
+                target.BattleLogic.ReceiveAttackHit( _getAttackHpChange( target ), _attackDamageDisplayTime );
             }
 
             return 0 < _attackTargets.Count;
         }
 
         /// <summary>
-        /// 1回分の攻撃を受けます。予測変動量(ExpectedHpChange)をHPへ反映し、死亡・被弾モーションの再生とダメージの表示を行います。
+        /// 1回分の攻撃を受けます。変動量をHPへ反映し、死亡・被弾モーションの再生とダメージの表示を行います。
         /// 通常攻撃・スキルを問わず、攻撃によるダメージは全てここで処理します
         /// </summary>
+        /// <param name="hpChange">HPの変動量</param>
         /// <param name="damageDisplayTime">ダメージ表示の時間(秒)。負の値の場合は自動で非表示にしません</param>
-        public void ReceiveAttackHit( float damageDisplayTime )
+        public void ReceiveAttackHit( int hpChange, float damageDisplayTime )
         {
             // 既に倒れている場合は何もしない
             // MEMO : 倒れたキャラクターの実体は、シーケンスが完全に終了するまで破棄されない(BattleCharacterCoordinator.DisposePendingDeadCharacters参照)
             if( IsDefeated ) { return; }
 
-            var owner       = _readOnlyOwner.Value;
-            int hpChange    = owner.BattleParams.TmpParam.ExpectedHpChange;
+            var owner = _readOnlyOwner.Value;
 
             owner.GetStatusRef.CurHP += hpChange;
             owner.BattleParams.TmpParam.ConsumeCooperativeHit();
@@ -463,7 +467,7 @@ protected Character _opponent                                       = null;
                 owner.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.GET_HIT );
             }
 
-            _presenter.ShowDamageOnCharacter( owner, damageDisplayTime );
+            _presenter.ShowDamageOnCharacter( owner, hpChange, damageDisplayTime );
         }
 
         /// <summary>
@@ -499,6 +503,7 @@ protected Character _opponent                                       = null;
 
             _opponent = null;   // 対戦相手情報をリセット
             _attackTargets.Clear();
+            _getAttackHpChange = null;
             // 連携攻撃で予定されていたヒットが残っていても、次の戦闘へは持ち越さない
             owner.BattleParams.TmpParam.SetRemainingCooperativeHits( 0 );
             ResetUseSkills();   // 使用スキル情報をリセット

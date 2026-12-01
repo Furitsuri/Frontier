@@ -199,6 +199,9 @@ namespace Frontier.Battle
                 _isWaitingForOptionResult = false;
                 var optionState = GetChildren<PlSkillUseOptionState>( ( int ) TransitTag.USE_SKILL_OPTION );
 
+                // 連携攻撃が選ばれなかった場合は、パラメータの表示を合計ダメージから自身の攻撃のみのものへ戻す
+                if( USE_SKILL_OPTION_TAG.COOPERATIVE != optionState?.SelectedOption ) { RevertCooperativeTotalDamagePreview(); }
+
                 switch( optionState?.SelectedOption )
                 {
                     case USE_SKILL_OPTION_TAG.EXECUTION:
@@ -228,12 +231,18 @@ namespace Frontier.Battle
                 {
                     PerformSkillUse( _pendingSkillUseAction );
                 }
-                // NOの場合は対象選択へ戻る。使用方法の選択(PlSkillUseOptionState)を経由していた場合は、
-                // その際に消去したタイル描画を、選択をキャンセルされた場合と同様に戻す
-                else if( ActiveSkillsData.data[( int ) _useSkillID].IsCooperative )
+                else
                 {
-                    _plOwner.BattleLogic.ActionRangeCtrl.ReDrawAttackableRange();
-                    _blinkController.Refresh( _targetSelector.AttackTargetCharaKeys, _useSkillID );
+                    // 連携攻撃の確認画面で表示していた合計ダメージを、自身の攻撃のみのものへ戻す
+                    RevertCooperativeTotalDamagePreview();
+
+                    // NOの場合は対象選択へ戻る。使用方法の選択(PlSkillUseOptionState)を経由していた場合は、
+                    // その際に消去したタイル描画を、選択をキャンセルされた場合と同様に戻す
+                    if( ActiveSkillsData.data[( int ) _useSkillID].IsCooperative )
+                    {
+                        _plOwner.BattleLogic.ActionRangeCtrl.ReDrawAttackableRange();
+                        _blinkController.Refresh( _targetSelector.AttackTargetCharaKeys, _useSkillID );
+                    }
                 }
             }
             else if( _isWaitingForKillConfirmResult )
@@ -605,6 +614,22 @@ namespace Frontier.Battle
                 int single = target.BattleParams.TmpParam.ExpectedHpChange;
                 target.BattleParams.TmpParam.SetExpectedHpChange( single, pair.Value );
             }
+        }
+
+        /// <summary>
+        /// ApplyCooperativeTotalDamagePreviewによる合計ダメージの表示を、自身の攻撃のみのものへ戻します
+        /// </summary>
+        private void RevertCooperativeTotalDamagePreview()
+        {
+            foreach( var reservation in _candidateFinder.GetCooperativeReservations( _targetSelector.AttackTargetCharaKeys ) )
+            {
+                foreach( var targetKey in reservation.AttackTargetCharaKeys )
+                {
+                    _btlRtnCtrl.BtlCharaCdr.GetCharacter( targetKey )?.BattleParams.TmpParam.SetExpectedHpChange( 0, 0 );
+                }
+            }
+
+            _btlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( _plOwner, _targetSelector.TargetCharacter );
         }
 
         private void ExecuteCooperativeSkill()

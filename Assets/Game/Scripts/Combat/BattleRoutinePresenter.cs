@@ -225,9 +225,9 @@ namespace Frontier.Battle
         /// <summary>
         /// 指定キャラクターにダメージ表記を表示します。durationが負の値の場合は自動非表示を行いません。
         /// </summary>
-        public void ShowDamageOnCharacter( Character chara, float duration = -1f )
+        public void ShowDamageOnCharacter( Character chara, int hpChange, float duration = -1f )
         {
-            _uiSystem.BattleUi.ShowDamageOnCharacter( chara, duration );
+            _uiSystem.BattleUi.ShowDamageOnCharacter( chara, hpChange, duration );
         }
 
         /// <summary>

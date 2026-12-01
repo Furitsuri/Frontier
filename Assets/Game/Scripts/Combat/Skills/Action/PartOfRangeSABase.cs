@@ -55,15 +55,12 @@ namespace Frontier.Combat
         {
             base.StartAction();
 
-            foreach( var target in _targetCharacters )
-            {
-                _btlCharaCdr.ApplyDamageExpect( _owner, target );
-            }
+            SetupDamage( _btlCharaCdr, _targetCharacters );
 
             _remainingAddAtkNum = _owner.BattleParams.SkillModifiedParam.AddAtkNum;
             _state              = PartOfRangeSAState.START;
 
-            _owner.BattleLogic.SetAttackTargets( _targetCharacters, DAMAGE_DISPLAY_TIME );
+            _owner.BattleLogic.SetAttackTargets( _targetCharacters, GetHpChange, DAMAGE_DISPLAY_TIME );
         }
 
         protected override void UpdateAction()

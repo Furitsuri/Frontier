@@ -160,10 +160,11 @@ namespace Frontier.UI
         /// duration が負の値の場合は自動非表示を行わず、DamageValues.Hide() による明示的な非表示が必要です。
         /// </summary>
         /// <param name="chara">ダメージ表示対象のキャラクター</param>
+        /// <param name="hpChange">HPの変動量</param>
         /// <param name="duration">自動非表示までの秒数。負の値で無効（デフォルト: -1）。</param>
-        public void ShowDamageOnCharacter( Character chara, float duration = -1f )
+        public void ShowDamageOnCharacter( Character chara, int hpChange, float duration = -1f )
         {
-            ( string text, Color color ) = ResolveDamageContent( chara.BattleParams.TmpParam.ExpectedHpChange );
+            ( string text, Color color ) = ResolveDamageContent( hpChange );
             DamageValues.Show( chara, text, color, duration );
         }
 

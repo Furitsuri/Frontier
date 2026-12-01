@@ -3,6 +3,7 @@ using Frontier.Entities;
 using Frontier.Loaders;
 using Frontier.Sequences;
 using Frontier.UI;
+using System.Collections.Generic;
 
 namespace Frontier.Combat
 {
@@ -37,6 +38,14 @@ namespace Frontier.Combat
         private readonly DeathAnimationWaiter _deathWaiter = new DeathAnimationWaiter();
         // スキル自体の処理(UpdateAction)を終え、倒した対象の死亡アニメーションの完了を待っているか
         private bool _isWaitingForDeaths = false;
+        // 対象ごとの、1回の攻撃によるHPの変動量。
+        // 対象側の予測変動量は連携攻撃で他の参加者と共有されるため、ダメージを与える際はこちらを用いる
+        private readonly Dictionary<Character, int> _hpChanges = new Dictionary<Character, int>();
+
+        /// <summary>
+        /// 連携攻撃の一部として使用されているか
+        /// </summary>
+        public bool IsCooperative { get; set; } = false;
 
         /// <summary>
         /// このスキルが、対象1体につき何回ダメージを与えるか(連携攻撃において、最後のヒットを判定するために使用します)
@@ -130,11 +139,33 @@ namespace Frontier.Combat
         }
 
         /// <summary>
+        /// 対象全員へのダメージを算出します。対象の予測変動量(パラメータウィンドウの表示)にも反映しますが、
+        /// 連携攻撃の場合は、確認画面で設定された全参加者の合計を個々の値で上書きしないよう、反映しません
+        /// </summary>
+        protected void SetupDamage( BattleCharacterCoordinator btlCharaCdr, IEnumerable<Character> targets )
+        {
+            _hpChanges.Clear();
+
+            foreach( var target in targets )
+            {
+                var ( single, total ) = btlCharaCdr.CalculateExpectedHpChange( _owner, target );
+                _hpChanges[target] = single;
+
+                if( !IsCooperative ) { target.BattleParams.TmpParam.SetExpectedHpChange( single, total ); }
+            }
+        }
+
+        /// <summary>
+        /// 対象に1回の攻撃で与えるHPの変動量を取得します(SetupDamageで算出した値)
+        /// </summary>
+        protected int GetHpChange( Character target ) => _hpChanges[target];
+
+        /// <summary>
         /// 対象キャラクターに1回分のダメージを与えます(BattleLogicBase.ReceiveAttackHit参照)
         /// </summary>
         protected void ApplyDamageToTarget( Character target )
         {
-            target.BattleLogic.ReceiveAttackHit( DAMAGE_DISPLAY_TIME );
+            target.BattleLogic.ReceiveAttackHit( GetHpChange( target ), DAMAGE_DISPLAY_TIME );
             WaitForDeathIfDefeated( target );
         }
 

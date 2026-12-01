@@ -37,11 +37,7 @@ namespace Frontier.Battle
         {
             if( IsDying || !_registry.TryTriggerTrap( target, out int damage ) ) { return false; }
 
-            // ダメージ表示は予測値を参照するため、表示の間だけ設定する
-            var tmpParam = target.BattleParams.TmpParam;
-            tmpParam.SetExpectedHpChange( -damage, -damage );
-            presenter.ShowDamageOnCharacter( target, DAMAGE_DISPLAY_TIME );
-            tmpParam.SetExpectedHpChange( 0, 0 );
+            presenter.ShowDamageOnCharacter( target, -damage, DAMAGE_DISPLAY_TIME );
 
             target.GetStatusRef.CurHP = Math.Max( target.GetStatusRef.CurHP - damage, 0 );
             if( 0 < target.GetStatusRef.CurHP ) { return false; }
