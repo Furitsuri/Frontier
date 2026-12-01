@@ -35,6 +35,7 @@ namespace Frontier.Battle
 
         [Inject] private SequenceFacade _sequenceFcd = null;
         [Inject] private AttackTelegraphPlanner _telegraphPlanner = null;
+        [Inject] private TrapTrigger _trapTrigger = null;
 
         private EmSkillPhase _phase;
         private Enemy _attackCharacter      = null;
@@ -49,6 +50,8 @@ namespace Frontier.Battle
         public override void Init( object context )
         {
             base.Init( context );
+
+            _trapTrigger.Reset();
 
             _attackCharacter = context as Enemy;    // 手番の敵はEmSelectStateから渡される
             Debug.Assert( _attackCharacter != null );
@@ -120,7 +123,7 @@ namespace Frontier.Battle
             else { CloseParameterWindow( ParameterWindowType.Left ); }
             _presenter.SetActiveActionResultExpect( _targetCharacter != null, ParameterWindowType.Right );
 
-            // 攻撃を受ける側のスキルの使用可否を、防御シチュエーション(スキルによる攻撃に効果を持つ種類のみ)で更新する
+            // 攻撃を受ける側のスキルの使用可否を、その他のフェーズ(防御時)の場面(スキルによる攻撃に効果を持つ種類のみ)で更新する
             // (プレイヤーフェーズ終了時の更新結果のままだと、防御時に使用出来ないスキルまで使用可能な表示になるため。通常攻撃(EmAttackState)と揃える)。
             // 回復等の自軍を対象とするスキルは攻撃ではないため、防御スキルの選択の対象としない
             _interveningPlayers.Clear();
@@ -131,7 +134,7 @@ namespace Frontier.Battle
                 foreach( var target in GetTargets() )
                 {
                     EmDefenceSkillSelectState.RefreshDefenceUseableSkillFlags( target, EmDefenceSkillSelectState.SkillAttackDefenceActionTypeBit );
-                    target.BattleLogic.SelectUseSkills( SituationType.DEFENCE );   // プレイヤー以外はAIが選択する(プレイヤーは防御スキル選択ステートで選択する)
+                    target.BattleLogic.SelectUseSkills( SituationType.OTHER_PHASE );   // プレイヤー以外はAIが選択する(プレイヤーは防御スキル選択ステートで選択する)
                 }
                 _interveningPlayers.AddRange( CollectInterveningPlayers( GetTargets() ) );
             }
@@ -170,6 +173,22 @@ namespace Frontier.Battle
                     _phase = EmSkillPhase.EM_SKILL_END;
                     break;
                 case EmSkillPhase.EM_SKILL_END:
+                    // 移動を伴うスキルの着地先に罠があれば発動させる(着地先以外の、通過しただけのタイルの罠は発動しない)。
+                    // それによって倒れた場合は、破棄される前に後始末を行い、死亡演出の完了を待つ
+                    if( ActiveSkillsData.data[( int ) _attackOption.SkillID].IsMovingSkill && _attackCharacter != null &&
+                        _trapTrigger.TryTrigger( _attackCharacter, _presenter ) )
+                    {
+                        CloseParameterWindow( ParameterWindowType.Right );
+                        CleanupState();
+                    }
+                    if( _trapTrigger.IsDying )
+                    {
+                        if( !_trapTrigger.UpdateDying() ) { break; }
+
+                        Back();
+                        return true;
+                    }
+
                     // 攻撃またはスキルを実行した時点で行動終了とするため、攻撃・スキルの両コマンドを選択不可にする
                     _attackCharacter.BattleParams.TmpParam.SetEndCommandStatus( COMMAND_TAG.ATTACK, true );
                     _attackCharacter.BattleParams.TmpParam.SetEndCommandStatus( COMMAND_TAG.SKILL, true );
@@ -197,14 +216,20 @@ namespace Frontier.Battle
 
         public override object ExitState()
         {
+            // 罠によって倒れた場合は、倒れた時点で後始末を済ませている
+            if( !_trapTrigger.IsDying ) { CleanupState(); }
+
+            return base.ExitState();
+        }
+
+        private void CleanupState()
+        {
             // 対象選択の共通後始末
             // (パラメータウィンドウはスキルの演出中も表示し続けるため非表示にせず、グリッドカーソルもEmAttackStateと同様の理由でオーナーへ戻さない)
             CleanupTargetSelectionState( _attackCharacter, _targetCharacter, ParameterWindowType.Right, hideTargetWindow: false, focusOwner: false );
             // 他キャラクターの描画分も含め、タイルメッシュの描画をすべてクリア
             // (着地先のゴーストはスキルの実行開始時(SkillActionBase.OnBeforeNameDisplay)に非表示になっている)
             _btlRtnCtrl.BtlCharaCdr.ClearAllTileMeshes();
-
-            return base.ExitState();
         }
 
         /// <summary>

@@ -22,9 +22,11 @@ namespace Frontier.Battle
         private enum TransitTag
         {
             SKILL_ACTION_TO_TARGET = 0,
+            GROUNDWORK             = 1,
         }
 
         [Inject] private SequenceFacade _sequenceFcd = null;
+        [Inject] private GroundworkDisplay _groundworkDisplay = null;
 
         private ActiveSkillID _transitTargetSelectSkillID = ActiveSkillID.NONE;
         private string[] _playerSkillNames          = null;
@@ -51,7 +53,7 @@ namespace Frontier.Battle
             _commandList.Init( ref equippedIndices, CommandList.CommandDirection.VERTICAL, false, _cmdIdxVal );
 
             // 使用可能スキルの更新(このスキル選択画面内でのみ、対象不在のスキルを使用不可として扱う)
-            _plOwner.RefreshUseableSkillFlags( Combat.SituationType.ATTACK, 0xff, checkAttackTarget: true );
+            _plOwner.RefreshUseableSkillFlags( Combat.SituationType.OWN_PHASE, 0xff, checkAttackTarget: true );
 
             // SkillBoxUIを選択用の縦一列レイアウトへアニメーション移動
             _presenter.AnimateSkillBoxesForSelection( ParameterWindowType.Left );
@@ -97,6 +99,8 @@ namespace Frontier.Battle
             _plOwner.BattleLogic.ActionRangeCtrl.ClearActionableRangeDataWithRender();
             // スキル詳細情報パネルを非表示にする
             _presenter.SetActiveSkillDetail( false );
+            // 布石の予告の表示を消去する
+            _groundworkDisplay.ClearPreview();
 
             return base.ExitState();
         }
@@ -109,6 +113,7 @@ namespace Frontier.Battle
         public override object PauseState()
         {
             _presenter.SetActiveSkillDetail( false );
+            _groundworkDisplay.ClearPreview();
 
             return base.PauseState();
         }
@@ -223,6 +228,18 @@ namespace Frontier.Battle
         {
             if( !base.AcceptConfirm( context ) ) { return false; }
 
+            // 布石がONになっている場合(他のスキルとは併用出来ない)は、布石の使用へ遷移する
+            var groundworkSkillID = GetToggledOnGroundworkSkillID();
+            if( ActiveSkillID.NONE != groundworkSkillID )
+            {
+                SetSendTransitionContext( groundworkSkillID );
+                TransitState( ( int ) TransitTag.GROUNDWORK );
+
+                _phase = PlSelectSkillPhase.PL_SELECT_SKILL_END;
+
+                return true;
+            }
+
             // ターゲット選択に遷移するスキルタイプのものがONになっている場合は、ターゲット選択に遷移
             // それ以外の場合(自身へのバフスキル等)は、スキル使用フラグが立っているスキルの消費分だけ行動ゲージを減らす
             if( ActiveSkillID.NONE == _transitTargetSelectSkillID )
@@ -283,15 +300,36 @@ namespace Frontier.Battle
         {
             var actionRangeCtrl = _plOwner.BattleLogic.ActionRangeCtrl;
             actionRangeCtrl.ClearActionableRangeDataWithRender();
+            _groundworkDisplay.ClearPreview();
 
             var skillID = _plOwner.GetEquipSkillID( _cmdIdxVal.value );
             if( ActiveSkillID.NONE == skillID ) { return; }
+
+            if( ActiveSkillsData.IsGroundworkSkill( skillID ) )
+            {
+                _groundworkDisplay.ShowPreview( _plOwner, skillID );
+                return;
+            }
 
             var skillData = ActiveSkillsData.data[( int ) skillID];
             if( !ActiveSkillsData.IsTransitionSkillActionType( skillData.ActionType ) ) { return; }
 
             actionRangeCtrl.SetupAttackableRangeData( _plOwner.BattleParams.TmpParam.CurrentTileIndex, skillID );
             actionRangeCtrl.DrawAttackableRange();
+        }
+
+        /// <summary>
+        /// 使用ONになっている布石のスキルを取得します
+        /// </summary>
+        private ActiveSkillID GetToggledOnGroundworkSkillID()
+        {
+            for( int i = 0; i < EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
+            {
+                var skillID = _plOwner.GetEquipSkillID( i );
+                if( ActiveSkillsData.IsGroundworkSkill( skillID ) && _plOwner.BattleLogic.IsEquipSkillToggledOn( i ) ) { return skillID; }
+            }
+
+            return ActiveSkillID.NONE;
         }
 
         protected override bool AcceptSub1( InputContext context )
@@ -305,7 +343,7 @@ namespace Frontier.Battle
 
             _plOwner.BattleLogic.ToggleEquipSkill( index );
             // 使用可能スキルの更新(このスキル選択画面内でのみ、対象不在のスキルを使用不可として扱う)
-            _plOwner.RefreshUseableSkillFlags( SituationType.ATTACK, useableActionTypeBit : 0xff, checkAttackTarget : true );
+            _plOwner.RefreshUseableSkillFlags( SituationType.OWN_PHASE, useableActionTypeBit : 0xff, checkAttackTarget : true );
 
             // 場面遷移が必要なアクションスキルが選択されている場合
             if( isTransitionSkillActionType )

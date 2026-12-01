@@ -1,6 +1,8 @@
 ﻿using Frontier.Combat;
 using Frontier.Entities;
+using Frontier.UI;
 using UnityEngine;
+using Zenject;
 using static Constants;
 
 namespace Frontier.Battle
@@ -11,12 +13,16 @@ namespace Frontier.Battle
         {
             EM_MOVE_WAIT = 0,
             EM_MOVE_EXECUTE,
+            EM_MOVE_DYING,  // 罠によって倒れ、死亡演出の完了を待っている
             EM_MOVE_END,
         }
 
         private EmMovePhase _Phase = EmMovePhase.EM_MOVE_WAIT;
         private float _moveWaitTimer = 0f;
         private Enemy _emOwner;
+        private int _lastTileIndex = -1;    // 直前のタイル(タイルを移る度に罠を踏んだかを判定するために用いる)
+
+        [Inject] private TrapTrigger _trapTrigger = null;
 
         /// <summary>
         /// 初期化します
@@ -33,6 +39,8 @@ namespace Frontier.Battle
             // 手番の敵(EmSelectStateから渡される)の情報を取得して移動範囲を表示
             _emOwner = context as Enemy;
             Debug.Assert( _emOwner != null );
+            _lastTileIndex = _emOwner.BattleParams.TmpParam.CurrentTileIndex;
+            _trapTrigger.Reset();
             var param = _emOwner.GetStatusRef;
             var path = _emOwner.BattleLogic.ActionRangeCtrl.MovePathHdlr.ProposedMovePath;
 
@@ -69,6 +77,21 @@ namespace Frontier.Battle
                     }
                     break;
                 case EmMovePhase.EM_MOVE_EXECUTE:
+                    // 新たなタイルに入った場合は、罠を踏んだかを判定する。
+                    // 移動は止めないが、倒れた場合は破棄される前に後始末を行い、死亡演出の完了を待つ
+                    int tileIndex = _emOwner.BattleParams.TmpParam.CurrentTileIndex;
+                    if( tileIndex != _lastTileIndex )
+                    {
+                        _lastTileIndex = tileIndex;
+                        if( _trapTrigger.TryTrigger( _emOwner, _presenter ) )
+                        {
+                            CloseParameterWindow( ParameterWindowType.Right );
+                            CleanupState();
+                            _Phase = EmMovePhase.EM_MOVE_DYING;
+                            break;
+                        }
+                    }
+
                     // 経路の終点への到着を待つ
                     if( _emOwner.BattleLogic.IsWalkArrived )
                     {
@@ -76,6 +99,12 @@ namespace Frontier.Battle
                         _Phase = EmMovePhase.EM_MOVE_END;
                     }
                     break;
+                case EmMovePhase.EM_MOVE_DYING:
+                    if( !_trapTrigger.UpdateDying() ) { break; }
+
+                    Back();
+
+                    return true;
                 case EmMovePhase.EM_MOVE_END:
                     _emOwner.BattleParams.TmpParam.SetEndCommandStatus( COMMAND_TAG.MOVE, true );   // 移動したキャラクターの移動コマンドを選択不可にする
                     Back(); // コマンド選択に戻る
@@ -88,12 +117,18 @@ namespace Frontier.Battle
 
         public override object ExitState()
         {
+            // 罠によって倒れた場合は、倒れた時点で後始末を済ませている
+            if( !_trapTrigger.IsDying ) { CleanupState(); }
+
+            return base.ExitState();
+        }
+
+        private void CleanupState()
+        {
             _stageCtrl.ApplyGridCursor2CharacterTile( _emOwner );                               // 敵の位置に選択グリッドを合わせる
             _stageCtrl.SetActiveGridCursor( true );                                             // 選択グリッドを表示
             _emOwner.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesAllType();   // タイルメッシュの描画をクリア
             _emOwner.BattleLogic.ActionRangeCtrl.ClearMoveDirectionArrows();                    // 移動方向の矢印をクリア
-
-            return base.ExitState();
         }
     }
 }
