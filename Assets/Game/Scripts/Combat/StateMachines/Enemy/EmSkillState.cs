@@ -128,7 +128,7 @@ namespace Frontier.Battle
             {
                 foreach( var target in GetTargets() )
                 {
-                    EmDefenceSkillSelectState.RefreshDefenceUseableSkillFlags( target, EmDefenceSkillSelectState.SkillAttackDefenceActionTypeBit );
+                    EmDefenceSkillSelectState.RefreshDefenceUseableSkillFlags( target, EmDefenceSkillSelectState.GetSkillAttackDefenceActionTypeBit( _attackOption.SkillID ) );
                     target.BattleLogic.SelectUseSkills( SituationType.OTHER_PHASE );   // プレイヤー以外はAIが選択する(プレイヤーは防御スキル選択ステートで選択する)
                 }
                 _interveningPlayers.AddRange( CollectInterveningPlayers( GetTargets() ) );
@@ -264,7 +264,7 @@ namespace Frontier.Battle
             {
                 Attacker                = _attackCharacter,
                 Defender                = defender,
-                UseableActionTypeBit    = EmDefenceSkillSelectState.SkillAttackDefenceActionTypeBit,
+                UseableActionTypeBit    = EmDefenceSkillSelectState.GetSkillAttackDefenceActionTypeBit( _attackOption.SkillID ),
                 RefreshDamageExpect     = RefreshSkillDamageExpect,
             } );
             TransitState( ( int ) TransitTag.DEFENCE_SKILL_SELECT );

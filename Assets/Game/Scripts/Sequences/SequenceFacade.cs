@@ -28,8 +28,20 @@ namespace Frontier.Sequences
             _handler.Regist( attackSeq );
         }
 
+        /// <summary>
+        /// スキルのシーケンスを登録します。
+        /// 通常攻撃として実行するスキル(ダブルストライク等)は、スキル名を表示した後、通常攻撃のシーケンスで実行します
+        /// (スキルの効果(攻撃回数等)は、スキルの使用ONの時点で使用者に適用済みです)
+        /// </summary>
         public void RegistSkillAction( Character attacker, Character target, ActiveSkillID skillID, List<CharacterKey> attackTargetCharaKeys )
         {
+            if( ActiveSkillsData.IsNormalAttackSkill( skillID ) )
+            {
+                _handler.Regist( _hierarchyBld.InstantiateWithDiContainer<SkillNameDisplaySequence>( new object[] { skillID }, false ) );
+                RegistAttack( attacker, target );
+                return;
+            }
+
             var factory         = _hierarchyBld.InstantiateWithDiContainer<SkillActionSequenceCreator>( false );
             var param           = _hierarchyBld.InstantiateWithDiContainer<SkillActionSequenceParam>( false );
             param.Attacker      = attacker;

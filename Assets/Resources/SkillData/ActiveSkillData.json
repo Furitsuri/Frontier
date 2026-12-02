@@ -89,7 +89,7 @@
             "RangeShape": 0,
             "RangeValue": -1,
             "IsAdjustableRange":0,
-            "TargetingMode" : 1,
+            "TargetingMode" : 0,
             "TargetingRange" : 1,
             "IsMovingSkill" : 0,
             "AddAtkMag": 0,

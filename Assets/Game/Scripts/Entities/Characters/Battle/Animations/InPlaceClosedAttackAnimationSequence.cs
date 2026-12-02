@@ -35,10 +35,9 @@ namespace Frontier.Entities
         /// </summary>
         public void StartSequence()
         {
-            _animReceiver.IsAttacked = false;
-            _isAttacking             = true;
+            _isAttacking = true;
 
-            _character.AnimCtrl.SetAnimator( AnimDatas.GetAttackTag( _character.BattleParams.SkillModifiedParam.AddAtkNum ) );
+            _character.AnimCtrl.SetAnimator( _animReceiver.BeginAttack( _character.BattleParams.SkillModifiedParam.AddAtkNum ) );
         }
 
         /// <summary>

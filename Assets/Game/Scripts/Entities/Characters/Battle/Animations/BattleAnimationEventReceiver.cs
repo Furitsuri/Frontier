@@ -20,7 +20,21 @@ namespace Frontier.Entities
 
 
         public bool IsAttacked { get; set; } = false;                               // 攻撃対象にダメージを与えたか
-        public int AtkRemainingNum { get; set; } = 0;                               // 攻撃シーケンスにおける残り攻撃回数
+        public int AtkRemainingNum { get; private set; } = 0;                       // 攻撃シーケンスにおける残り攻撃回数
+
+        /// <summary>
+        /// 攻撃シーケンスにおける攻撃(複数回攻撃の場合は、その一連の攻撃)を開始します。
+        /// 近接・遠隔を問わず、攻撃アニメーションを再生する前に呼び出してください
+        /// </summary>
+        /// <param name="addAtkNum">追加の攻撃回数(SkillModifiedParameter.AddAtkNum)</param>
+        /// <returns>最初に再生する攻撃アニメーションのタグ</returns>
+        public AnimDatas.AnimeConditionsTag BeginAttack( int addAtkNum )
+        {
+            IsAttacked      = false;
+            AtkRemainingNum = addAtkNum;
+
+            return AnimDatas.GetAttackTag( AtkRemainingNum );
+        }
 
         /// <summary>
         /// 特に何もしませんが、アクティブ設定のチェックボックスをInspector上に出現させるために定義
@@ -80,9 +94,33 @@ namespace Frontier.Entities
             _readOnlyBullet.Value.StartUpdateCoroutine( HurtOpponentByAnimation );
             _readOnlyBattleCameraCtrl.Value.TransitNextPhaseCameraParam( null, _readOnlyBullet.Value.transform );   // 発射と同時に次のカメラパラメータを適用
 
-            // この攻撃によって相手が倒されるかどうかを判定
-            _readOnlyBattleLogic.Value.GetOpponent().BattleLogic.IsDeclaredDead = ( _readOnlyBattleLogic.Value.GetOpponent().GetStatusRef.CurHP + _readOnlyBattleLogic.Value.GetOpponent().BattleParams.TmpParam.ExpectedHpChange ) <= 0;
-            if( !_readOnlyBattleLogic.Value.GetOpponent().BattleLogic.IsDeclaredDead && 0 < AtkRemainingNum )
+            // 複数回攻撃では、直前の弾が当たった後も、この弾が当たるまで攻撃を終えないようにする
+            IsAttacked = false;
+
+            // 弾が当たる前に次の攻撃へ移るため、この弾で相手が倒されるかどうかを予測して判定する
+            var opponent = _readOnlyBattleLogic.Value.GetOpponent();
+            ContinueAttackIfRemaining( ( opponent.GetStatusRef.CurHP + opponent.BattleParams.TmpParam.ExpectedHpChange ) <= 0 );
+        }
+
+        /// <summary>
+        /// 複数回攻撃において、攻撃回数が残っていれば次の攻撃アニメーションへ遷移させます。
+        /// 相手が倒れる場合は、攻撃回数が残っていても攻撃を終えます(IsDeclaredDeadを立て、攻撃シーケンス側で終了を判定させる)
+        /// ※近接攻撃は攻撃が当たった時点、遠隔攻撃は弾を発射した時点で呼び出します
+        /// </summary>
+        /// <param name="isOpponentDefeated">この攻撃で相手が倒れるか</param>
+        private void ContinueAttackIfRemaining( bool isOpponentDefeated )
+        {
+            var opponent = _readOnlyBattleLogic.Value.GetOpponent();
+            if( opponent == null ) { return; }
+
+            opponent.BattleLogic.IsDeclaredDead = isOpponentDefeated;
+            if( isOpponentDefeated )
+            {
+                AtkRemainingNum = 0;
+                return;
+            }
+
+            if( 0 < AtkRemainingNum )
             {
                 --AtkRemainingNum;
                 _readOnlyOwner.Value.AnimCtrl.SetAnimator( AnimDatas.GetAttackTag( AtkRemainingNum ) );
@@ -98,6 +136,11 @@ namespace Frontier.Entities
         public void AttackOpponentOnAnimEvent()
         {
             HitAttackTargets();
+
+            // 近接攻撃の複数回攻撃では、攻撃が当たった時点で次の攻撃へ移る(相手が倒れた場合は攻撃を終える)
+            // (スキル(PartOfRangeSABase等)の実行中は対戦相手が設定されていないため、何も行わない)
+            var opponent = _readOnlyBattleLogic.Value.GetOpponent();
+            if( opponent != null ) { ContinueAttackIfRemaining( opponent.BattleLogic.IsDefeated ); }
         }
 
         /// <summary>

@@ -32,7 +32,6 @@ namespace Frontier.Entities
         /// </summary>
         public void StartSequence()
         {
-            _animReceiver.IsAttacked   = false;
             _closingAttackPhase     = CLOSED_ATTACK_PHASE.CLOSINGE;
             _character.ResetElapsedTime();
 
@@ -63,7 +62,7 @@ namespace Frontier.Entities
                     {
                         _character.ResetElapsedTime();
                         _character.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.MOVE, false );
-                        _character.AnimCtrl.SetAnimator( AnimDatas.GetAttackTag( _character.BattleParams.SkillModifiedParam.AddAtkNum ) );
+                        _character.AnimCtrl.SetAnimator( _animReceiver.BeginAttack( _character.BattleParams.SkillModifiedParam.AddAtkNum ) );
 
                         _closingAttackPhase = CLOSED_ATTACK_PHASE.ATTACK;
                     }

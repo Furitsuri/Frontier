@@ -45,7 +45,7 @@ namespace Frontier.Sequences
             CombatSequenceCleanup.CollectParticipants( _attacker, _attackTargetCharaKeys, _btlRtnCtrl.BtlCharaCdr, _participants );
 
             _skillAction.OnBeforeNameDisplay();
-            _presenter.ShowCommandNameUI( _skillId, 0.85f, () => _phase = Phase.EXECUTING );
+            _presenter.ShowCommandNameUI( _skillId, Constants.SKILL_NAME_DISPLAY_TIME, () => _phase = Phase.EXECUTING );
         }
 
         public bool Update()

@@ -171,6 +171,8 @@ static public class Constants
     public const float ATTACK_CLOSING_TIME = 0.55f;
     // 攻撃後に相手から距離を取るまでの時間
     public const float ATTACK_DISTANCING_TIME = 0.23f;
+    // スキルの使用時に、スキル名を表示する時間(秒)
+    public const float SKILL_NAME_DISPLAY_TIME = 0.85f;
     // 攻撃シーケンスにおける待ち時間
     public const float ATTACK_SEQUENCE_WAIT_TIME = 0.75f;
     // 攻撃シーケンスにおける攻撃開始までの待ち時間

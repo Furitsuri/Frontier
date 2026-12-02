@@ -42,6 +42,15 @@ namespace Frontier.Battle
         public static readonly int SkillAttackDefenceActionTypeBit = Methods.ToBit( ActionType.BUFF );
 
         /// <summary>
+        /// 指定のスキルによる攻撃を受ける際に使用可能な防御スキルの種類を取得します。
+        /// 通常攻撃として実行するスキル(ActiveSkillsData.IsNormalAttackSkill)は通常攻撃のシーケンスで実行されるため、通常攻撃を受ける場合と同じ種類とします
+        /// </summary>
+        static public int GetSkillAttackDefenceActionTypeBit( ActiveSkillID attackSkillID )
+        {
+            return ActiveSkillsData.IsNormalAttackSkill( attackSkillID ) ? NormalAttackDefenceActionTypeBit : SkillAttackDefenceActionTypeBit;
+        }
+
+        /// <summary>
         /// 防御側のスキルの使用可否を、その他のフェーズ(防御時)の場面で更新します
         /// </summary>
         /// <param name="useableActionTypeBit">使用可能なスキルの種類のビットフラグ(省略時は通常攻撃を受ける場合)</param>

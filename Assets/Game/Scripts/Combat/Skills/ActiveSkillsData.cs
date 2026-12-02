@@ -95,7 +95,6 @@ namespace Frontier.Combat
         static private Dictionary<ActiveSkillID, Func<Character, List<CharacterKey>, HierarchyBuilderBase, SkillActionBase>> _skillActionFactory =
             new Dictionary<ActiveSkillID, Func<Character, List<CharacterKey>, HierarchyBuilderBase, SkillActionBase>>
             {
-                { ActiveSkillID.DOUBLE_STRIKE, ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<PartOfRangeSABase>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.DASH_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<DashSlashSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.JUMP_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<JumpSlashSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.HEAL,          ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<HealSA>( new object[] { owner, targets }, false ) },
@@ -230,6 +229,19 @@ namespace Frontier.Combat
             if( ActionType.ATTACK != skillData.ActionType ) { return false; }
 
             return skillData.IsMovingSkill || TargetingMode.PART_OF_RANGE == skillData.TargetingMode;
+        }
+
+        /// <summary>
+        /// 通常攻撃として実行するスキル(ダブルストライク等、通常攻撃の攻撃回数・倍率を変えるだけの攻撃スキル)であるかを判定します。
+        /// 対象の選び方が通常攻撃と同じ(TargetingMode.NORMAL_ATTACK)で、移動を伴わない攻撃スキルが該当します。
+        /// 該当するスキルは、スキルの効果を適用した上で、通常攻撃のシーケンスで実行します(SequenceFacade.RegistSkillAction参照)
+        /// </summary>
+        static public bool IsNormalAttackSkill( ActiveSkillID skillID )
+        {
+            if( !IsValidSkill( skillID ) ) { return false; }
+
+            var skillData = data[( int ) skillID];
+            return ActionType.ATTACK == skillData.ActionType && TargetingMode.NORMAL_ATTACK == skillData.TargetingMode && !skillData.IsMovingSkill;
         }
 
         /// <summary>
