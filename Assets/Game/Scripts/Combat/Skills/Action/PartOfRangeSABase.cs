@@ -24,30 +24,14 @@ namespace Frontier.Combat
 
         private const float ATTACK_ANIM_BLEND_TIME = 0.1f;  // 攻撃アニメーションの開始・終了時のブレンド時間(秒)
 
-        private BattleCharacterCoordinator _btlCharaCdr = null;
-        private StageController _stageCtrl              = null;
-
         private PartOfRangeSAState _state;
-        private List<Character> _targetCharacters = null;
 
         public override int HitNumPerTarget => 1;
 
         [Inject]
         public PartOfRangeSABase( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
-            : base( owner, btlRtnCtrl.BtlPresenter, btlRtnCtrl.GetBtlCameraCtrl, btlRtnCtrl.GetBtlFileLoader )
+            : base( owner, targetCharaKeys, btlRtnCtrl, stageCtrl )
         {
-            _targetCharacters   = new List<Character>();
-            _btlCharaCdr        = btlRtnCtrl.BtlCharaCdr;
-            _stageCtrl          = stageCtrl;
-
-            foreach( var key in targetCharaKeys )
-            {
-                var targetCharacter = _btlCharaCdr.GetCharacter( key );
-                if( null != targetCharacter )
-                {
-                    _targetCharacters.Add( targetCharacter );
-                }
-            }
         }
 
         protected override void StartAction()
@@ -93,10 +77,7 @@ namespace Frontier.Combat
         {
             base.EndAction();
 
-            _stageCtrl.UnbindGridCursor();
-            _stageCtrl.ApplyGridCursor2CharacterTile( _owner );
-            _stageCtrl.SetActiveGridCursor( true );
-            _stageCtrl.SetActiveTargetCursor( false );
+            ReturnGridCursorToOwner();
         }
 
         protected override bool IsFinished()

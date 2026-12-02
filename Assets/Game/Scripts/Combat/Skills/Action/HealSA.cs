@@ -28,31 +28,16 @@ namespace Frontier.Combat
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
         [Inject] private PrefabRegistry _prefabReg          = null;
 
-        private BattleCharacterCoordinator _btlCharaCdr = null;
-        private StageController _stageCtrl              = null;
         private List<TimelineEffectPlayer> _effects     = new List<TimelineEffectPlayer>();
 
         private HealSAState _state;
         private float _elapsedTime;
-        private List<Character> _targetCharacters = null;
 
         [Inject]
         public HealSA( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
-            : base( owner, btlRtnCtrl.BtlPresenter, btlRtnCtrl.GetBtlCameraCtrl, btlRtnCtrl.GetBtlFileLoader )
+            : base( owner, targetCharaKeys, btlRtnCtrl, stageCtrl )
         {
-            _targetCharacters   = new List<Character>();
-            _btlCharaCdr        = btlRtnCtrl.BtlCharaCdr;
-            _stageCtrl          = stageCtrl;
-            _skillID            = ActiveSkillID.HEAL;
-
-            foreach( var key in targetCharaKeys )
-            {
-                var targetCharacter = _btlCharaCdr.GetCharacter( key );
-                if( null != targetCharacter )
-                {
-                    _targetCharacters.Add( targetCharacter );
-                }
-            }
+            _skillID = ActiveSkillID.HEAL;
         }
 
         protected override void StartAction()
@@ -118,10 +103,7 @@ namespace Frontier.Combat
             }
             _effects.Clear();
 
-            _stageCtrl.UnbindGridCursor();
-            _stageCtrl.ApplyGridCursor2CharacterTile( _owner );
-            _stageCtrl.SetActiveGridCursor( true );
-            _stageCtrl.SetActiveTargetCursor( false );
+            ReturnGridCursorToOwner();
         }
 
         protected override bool IsFinished()

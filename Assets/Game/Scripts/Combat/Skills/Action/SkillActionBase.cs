@@ -2,6 +2,7 @@
 using Frontier.Entities;
 using Frontier.Loaders;
 using Frontier.Sequences;
+using Frontier.Stage;
 using Frontier.UI;
 using System.Collections.Generic;
 
@@ -21,6 +22,13 @@ namespace Frontier.Combat
         protected BattleRoutinePresenter _presenter    = null;
         protected BattleCameraController _btlCamCtrl   = null;
         protected BattleFileLoader       _btlFileLoader = null;
+        protected BattleCharacterCoordinator _btlCharaCdr = null;
+        protected StageController        _stageCtrl     = null;
+
+        /// <summary>
+        /// スキルの対象キャラクター(対象選択で決定された範囲内のキャラクター)
+        /// </summary>
+        protected List<Character> _targetCharacters = new List<Character>();
 
         /// <summary>
         /// このスキルのID。継承先のコンストラクタで設定してください(例: _skillID = ActiveSkillID.DASH_SLASH;)。
@@ -63,6 +71,26 @@ namespace Frontier.Combat
             _presenter     = presenter;
             _btlCamCtrl    = btlCamCtrl;
             _btlFileLoader = btlFileLoader;
+        }
+
+        /// <summary>
+        /// 対象を持つスキルの共通の初期化を行います。
+        /// 対象選択で決定された対象キャラクターのキーから、対象キャラクター(_targetCharacters)を集めます
+        /// </summary>
+        public SkillActionBase( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
+            : this( owner, btlRtnCtrl.BtlPresenter, btlRtnCtrl.GetBtlCameraCtrl, btlRtnCtrl.GetBtlFileLoader )
+        {
+            _btlCharaCdr = btlRtnCtrl.BtlCharaCdr;
+            _stageCtrl   = stageCtrl;
+
+            foreach( var key in targetCharaKeys )
+            {
+                var targetCharacter = _btlCharaCdr.GetCharacter( key );
+                if( null != targetCharacter )
+                {
+                    _targetCharacters.Add( targetCharacter );
+                }
+            }
         }
 
         public void Start()
@@ -136,6 +164,18 @@ namespace Frontier.Combat
         protected virtual bool IsFinished()
         {
             return true;
+        }
+
+        /// <summary>
+        /// グリッドカーソルとスキルの使用者との紐づけを解除し、カーソルを使用者のタイルへ戻します(ターゲットカーソルは非表示)。
+        /// スキルの終了時(EndAction)に呼び出してください
+        /// </summary>
+        protected void ReturnGridCursorToOwner()
+        {
+            _stageCtrl.UnbindGridCursor();
+            _stageCtrl.ApplyGridCursor2CharacterTile( _owner );
+            _stageCtrl.SetActiveGridCursor( true );
+            _stageCtrl.SetActiveTargetCursor( false );
         }
 
         /// <summary>

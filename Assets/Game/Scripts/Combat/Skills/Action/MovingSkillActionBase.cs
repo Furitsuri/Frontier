@@ -15,13 +15,9 @@ namespace Frontier.Combat
     /// </summary>
     public abstract class MovingSkillActionBase : SkillActionBase
     {
-        protected BattleCharacterCoordinator _btlCharaCdr = null;
-        protected StageController _stageCtrl              = null;
-
         protected bool _isAttackAnimEnded;
         protected int _goalTileIndex = -1;
         protected Vector3 _goalPosition;
-        protected List<Character> _targetCharacters = null;
 
         // 攻撃アニメーションの終了判定に用いるタグ。使用するアクションによって異なるため、
         // サブクラスのコンストラクタで適切なタグを代入すること
@@ -30,20 +26,8 @@ namespace Frontier.Combat
         public override int HitNumPerTarget => 1;
 
         public MovingSkillActionBase( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
-            : base( owner, btlRtnCtrl.BtlPresenter, btlRtnCtrl.GetBtlCameraCtrl, btlRtnCtrl.GetBtlFileLoader )
+            : base( owner, targetCharaKeys, btlRtnCtrl, stageCtrl )
         {
-            _targetCharacters   = new List<Character>();
-            _btlCharaCdr        = btlRtnCtrl.BtlCharaCdr;
-            _stageCtrl          = stageCtrl;
-
-            foreach( var key in targetCharaKeys )
-            {
-                var targetCharacter = _btlCharaCdr.GetCharacter( key );
-                if( null != targetCharacter )
-                {
-                    _targetCharacters.Add( targetCharacter );
-                }
-            }
         }
 
         protected override void PrepareCameraProcess()
@@ -85,10 +69,7 @@ namespace Frontier.Combat
 
             _stageCtrl.TileDataHdlr().ReleaseTile( _goalTileIndex ); // 着地予定地の予約を解除
 
-            _stageCtrl.UnbindGridCursor();                          // アタッカーキャラクターの設定を解除
-            _stageCtrl.ApplyGridCursor2CharacterTile( _owner );
-            _stageCtrl.SetActiveGridCursor( true );                 // 選択グリッドを表示
-            _stageCtrl.SetActiveTargetCursor( false );              // ターゲットカーソルを非表示
+            ReturnGridCursorToOwner();
         }
 
         /// <summary>
