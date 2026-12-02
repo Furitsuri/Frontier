@@ -12,7 +12,7 @@ namespace Frontier.Battle
     public static class ReservedSkillActionApplier
     {
         /// <summary>
-        /// 予約データを攻撃者に適用します(ゴーストへの着地先の設定、スキル切替・ゲージ消費量の復元、
+        /// 予約データを攻撃者に適用します(ゴーストへの着地先の設定、使用ONのスキル(効果・ゲージ消費量)の適用、
         /// キュー状態解除、ゲージ消費、自己バフ登録)。対象キャラクターを解決して返します。
         /// </summary>
         public static Character Apply( SkillActionReservationData data, Character attacker, StageController stageCtrl, BattleCharacterCoordinator btlCharaCdr )
@@ -26,12 +26,15 @@ namespace Frontier.Battle
                 ghost.transform.position = stageCtrl.GetTileStaticData( data.GhostTileIndex ).CharaStandPos;
             }
 
+            // 予約時に実データから取り除いた使用ONのスキルを、予約データから適用し直す(スキルの効果・ゲージ消費量も併せて適用される)
             for( int i = 0; i < data.AttackerSkillsToggledON.Length; ++i )
             {
-                attacker.BattleParams.TmpParam.IsSkillsToggledON[i] = data.AttackerSkillsToggledON[i];
+                if( data.AttackerSkillsToggledON[i] && !attacker.BattleParams.TmpParam.IsSkillsToggledON[i] )
+                {
+                    attacker.BattleLogic.ToggleEquipSkill( i );
+                }
             }
-            attacker.BattleParams.TmpParam.SkillGaugeConsumption = data.SkillGaugeConsumption;
-            attacker.BattleParams.TmpParam.IsSkillQueued        = false;
+            attacker.BattleParams.TmpParam.IsSkillQueued = false;
 
             attacker.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.QUEUED );
             attacker.BattleLogic.ConsumeSkillGaugeForSkill();

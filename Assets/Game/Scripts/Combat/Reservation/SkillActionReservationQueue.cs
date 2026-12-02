@@ -51,6 +51,16 @@ namespace Frontier.Battle
         }
 
         /// <summary>
+        /// 指定攻撃者キーに一致する最初の予約データを、キューから取り出さずに取得します。
+        /// 見つからなかった場合は false を返します。
+        /// </summary>
+        public bool TryPeekByAttackerKey( CharacterKey key, out SkillActionReservationData result )
+        {
+            result = _queue.FirstOrDefault( d => d.AttackerKey.Equals( key ) );
+            return result != null;
+        }
+
+        /// <summary>
         /// 指定攻撃者キーに一致する最初の予約データをキューから取り出します。
         /// 見つからなかった場合は false を返します。
         /// </summary>

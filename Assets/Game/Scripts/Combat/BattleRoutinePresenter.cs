@@ -15,6 +15,7 @@ namespace Frontier.Battle
     public class BattleRoutinePresenter : PhasePresenterBase, IConfirmPresenter
     {
         [Inject] HierarchyBuilderBase _hierarchyBld = null;
+        [Inject] private SkillActionReservationQueue _reservationQueue = null;
 
         private const float USE_SKILL_OPTION_MENU_MARGIN_X = 16.0f;  // スキル使用オプション選択時、縦一列に並んだSkillBoxUIとコマンドメニューの間隔
 
@@ -47,6 +48,7 @@ namespace Frontier.Battle
             foreach( var parameterPresenter in _parameterPresenters )
             {
                 parameterPresenter.SetBackgroundColorResolver( c => GetParameterBackgroundColor( c.GetStatusRef.characterTag ) );
+                parameterPresenter.SetSkillUsePlanResolver( GetSkillUsePlan );
             }
 
             SetActiveActionDirectionCallbacks = new Action<bool>[( int ) ParameterWindowType.NUM]
@@ -62,6 +64,21 @@ namespace Frontier.Battle
             };
 
             // LazyInject.GetOrCreate( ref _selectableCharaParamPresenter, () => _hierarchyBld.InstantiateWithDiContainer<SelectableCharaParamPresenter>( true ) );
+        }
+
+        /// <summary>
+        /// パラメータウィンドウに表示するスキルの使用予定(使用ONのスキル、スキルゲージの消費予定量)を取得します。
+        /// スキルを予約中のキャラクターは、使用ONのスキルを実データから取り除いているため(PlSkillActionToTargetState.CleanupEnqueuedAction)、予約データの値を返します
+        /// </summary>
+        private ( bool[] toggledOn, int gaugeConsumption ) GetSkillUsePlan( Character character )
+        {
+            var tmpParam = character.BattleParams.TmpParam;
+            if( tmpParam.IsSkillQueued && _reservationQueue.TryPeekByAttackerKey( character.GetCharacterKey(), out var data ) )
+            {
+                return ( data.AttackerSkillsToggledON, data.SkillGaugeConsumption );
+            }
+
+            return ( tmpParam.IsSkillsToggledON, tmpParam.SkillGaugeConsumption );
         }
 
         public void Init()

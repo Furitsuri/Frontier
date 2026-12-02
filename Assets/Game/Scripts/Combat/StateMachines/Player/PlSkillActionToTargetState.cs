@@ -672,6 +672,10 @@ namespace Frontier.Battle
         private void CleanupEnqueuedAction()
         {
             _plOwner.BattleParams.TmpParam.IsSkillQueued = true;
+            // 使用ONのスキル(効果・ゲージ消費量)は予約データに保存済みのため、実データからは取り除き、実行時に予約データから適用し直す
+            // (予約中に他の戦闘への参加等で実データがリセット・消費されても、予約した内容が失われないようにするため。
+            //  予約中のパラメータウィンドウの表示はBattleRoutinePresenter.GetSkillUsePlanが予約データから行う)
+            _plOwner.BattleLogic.RevertSkillsToggledOn();
             _plOwner.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesAllType();
             _plOwner.ClearCommandHistory();
 

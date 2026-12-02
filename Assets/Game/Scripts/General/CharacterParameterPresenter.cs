@@ -30,6 +30,11 @@ public class CharacterParameterPresenter : PhasePresenterBase
     // 使い回されているため、「勢力」や「戦闘」の概念をこのクラス自身は一切知らないようにする。
     private Func<Character, Color> _backgroundColorResolver = null;
 
+    // 表示するスキルの使用予定(使用ONのスキル、スキルゲージの消費予定量)を決定する処理。呼び出し元がSetSkillUsePlanResolverで差し込む。
+    // 未設定(null)の画面では、キャラクター自身の値(TmpParam)を表示する。
+    // (戦闘画面では、スキルを予約中のキャラクターの使用予定は予約データ側にあるため、BattleRoutinePresenterが差し込む)
+    private Func<Character, ( bool[] toggledOn, int gaugeConsumption )> _skillUsePlanResolver = null;
+
     // キャラクター切替スライド演出用(IncomingTargetImageが割り当てられている画面でのみ使用する)。
     // _characterCamera/TargetImageは「切替前」のキャラクターを表示し続け、
     // _incomingCharacterCamera/IncomingTargetImageが「切替後」のキャラクターを表示しながら、
@@ -108,6 +113,25 @@ public class CharacterParameterPresenter : PhasePresenterBase
     public void SetBackgroundColorResolver( Func<Character, Color> resolver )
     {
         _backgroundColorResolver = resolver;
+    }
+
+    /// <summary>
+    /// 表示するスキルの使用予定(使用ONのスキル、スキルゲージの消費予定量)を決定する処理を差し込みます。
+    /// 未設定(null)のままなら、キャラクター自身の値(TmpParam)を表示します。
+    /// </summary>
+    public void SetSkillUsePlanResolver( Func<Character, ( bool[] toggledOn, int gaugeConsumption )> resolver )
+    {
+        _skillUsePlanResolver = resolver;
+    }
+
+    /// <summary>
+    /// 表示するスキルの使用予定を取得します
+    /// </summary>
+    private ( bool[] toggledOn, int gaugeConsumption ) GetSkillUsePlan( Character character )
+    {
+        if( null != _skillUsePlanResolver ) { return _skillUsePlanResolver( character ); }
+
+        return ( character.BattleParams.TmpParam.IsSkillsToggledON, character.BattleParams.TmpParam.SkillGaugeConsumption );
     }
 
     public void AssignCharacter( Character character, int layerMaskIndex )
@@ -303,7 +327,8 @@ public class CharacterParameterPresenter : PhasePresenterBase
 
     public void RefreshParamRender( Character selectCharacter, in Status status, in ModifiedParameter modifiedParam )
     {
-        Debug.Assert( selectCharacter.BattleParams.TmpParam.SkillGaugeConsumption <= status.CurSkillGauge );
+        var skillUsePlan = GetSkillUsePlan( selectCharacter );
+        Debug.Assert( skillUsePlan.gaugeConsumption <= status.CurSkillGauge );
 
         _parameterUI.TMPMaxHPValue.text         = $"{status.MaxHP}";
         _parameterUI.TMPCurHPValue.text         = $"{status.CurHP}";
@@ -366,7 +391,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
                     elem.color = Color.green;
 
                     // スキルゲージ使用時の点滅開始
-                    if( IsValidBlinkGaugeElement( i, status.CurSkillGauge, selectCharacter.BattleParams.TmpParam.SkillGaugeConsumption ) )
+                    if( IsValidBlinkGaugeElement( i, status.CurSkillGauge, skillUsePlan.gaugeConsumption ) )
                     {
                         _blinkingElapsedTime = 0f;
                     }
@@ -387,12 +412,13 @@ public class CharacterParameterPresenter : PhasePresenterBase
         {
             _parameterUI.SkillBoxes[i].ApplySkill( selectCharacter, i );
             _parameterUI.SkillBoxes[i].SetUseableOrNot( selectCharacter.BattleParams.TmpParam.IsUseableSkill[i] );
-            _parameterUI.SkillBoxes[i].SetFlickEnabled( selectCharacter.BattleParams.TmpParam.IsSkillsToggledON[i] );
+            _parameterUI.SkillBoxes[i].SetFlickEnabled( skillUsePlan.toggledOn[i] );
         }
     }
 
     private void UpdateParamRender( Character selectCharacter, in Status status, in ModifiedParameter modifiedParam, in SkillModifiedParameter skillParam )
     {
+        var skillUsePlan = GetSkillUsePlan( selectCharacter );
         _parameterUI.TMPMaxHPValue.text = $"{status.MaxHP}";
         _parameterUI.TMPCurHPValue.text = $"{status.CurHP}";
         RenderAtkDefValues( status, modifiedParam );
@@ -427,7 +453,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
                 if( i <= status.CurSkillGauge - 1 )
                 {
                     // スキルゲージ使用時は点滅させる
-                    if( IsValidBlinkGaugeElement( i, status.CurSkillGauge, selectCharacter.BattleParams.TmpParam.SkillGaugeConsumption ) )
+                    if( IsValidBlinkGaugeElement( i, status.CurSkillGauge, skillUsePlan.gaugeConsumption ) )
                     {
                         _blinkingElapsedTime += DeltaTimeProvider.DeltaTime;
                         _alpha      = Mathf.PingPong( _blinkingElapsedTime / _blinkingDuration, 1.0f );
