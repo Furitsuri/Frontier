@@ -104,7 +104,7 @@ namespace Frontier.Battle
         /// </summary>
         public static bool IsPlacedOnTile( ActiveSkillID skillID )
         {
-            return TargetingMode.PART_OF_RANGE == ActiveSkillsData.data[( int ) skillID].TargetingMode;
+            return ActiveSkillsData.IsPartOfRangeSkill( skillID );
         }
 
         /// <summary>

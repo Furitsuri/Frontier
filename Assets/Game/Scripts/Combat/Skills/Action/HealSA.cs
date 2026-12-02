@@ -27,10 +27,7 @@ namespace Frontier.Combat
 
         protected override AnimDatas.AnimeConditionsTag UseMotionTag => AnimDatas.AnimeConditionsTag.CAST;
 
-        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
-        [Inject] private PrefabRegistry _prefabReg          = null;
-
-        private List<TimelineEffectPlayer> _effects     = new List<TimelineEffectPlayer>();
+        [Inject] private PrefabRegistry _prefabReg = null;
 
         private HealSAState _state;
         private float _elapsedTime;
@@ -59,7 +56,7 @@ namespace Frontier.Combat
             {
                 if( target.BattleParams.TmpParam.ExpectedHpChange <= 0 ) { continue; }
 
-                PlayHealEffect( target );
+                PlayTimelineEffect( _prefabReg?.HealEffectPrefab, target.transform, Vector3.zero, () => ApplyHealToTarget( target ) );
             }
 
             _elapsedTime    = 0f;
@@ -74,7 +71,7 @@ namespace Frontier.Combat
             {
                 case HealSAState.WAIT_EFFECT:
                     // 回復の適用はエフェクトのイベントから行われるため、ここでは全エフェクトの再生完了のみを待つ
-                    if( _effects.TrueForAll( effect => effect == null || effect.IsFinished ) )
+                    if( IsAllTimelineEffectsFinished() )
                     {
                         _elapsedTime    = 0f;
                         _state          = HealSAState.WAIT_END;
@@ -91,52 +88,9 @@ namespace Frontier.Combat
             }
         }
 
-        protected override void EndAction()
-        {
-            foreach( var effect in _effects )
-            {
-                if( effect != null ) { UnityEngine.Object.Destroy( effect.gameObject ); }
-            }
-            _effects.Clear();
-
-            base.EndAction();
-        }
-
         protected override bool IsEffectFinished()
         {
             return _state == HealSAState.END;
-        }
-
-        /// <summary>
-        /// 対象の足元に回復エフェクトを再生し、エフェクトのイベントで回復を適用するよう登録します。
-        /// エフェクトのプレハブが未設定の場合は、演出無しで即座に回復を適用します。
-        /// </summary>
-        private void PlayHealEffect( Character target )
-        {
-            if( _prefabReg == null || _prefabReg.HealEffectPrefab == null )
-            {
-                ApplyHealToTarget( target );
-                return;
-            }
-
-            var effectObj = _hierarchyBld.CreateGameObject( _prefabReg.HealEffectPrefab, true, "HealEffect" );
-            effectObj.transform.SetParent( target.transform, false );
-
-            var player = effectObj.GetComponent<TimelineEffectPlayer>();
-            if( player == null )
-            {
-                Debug.LogWarning( "HealEffectPrefab に TimelineEffectPlayer が付いていないため、即座に回復を適用します。" );
-                UnityEngine.Object.Destroy( effectObj );
-                ApplyHealToTarget( target );
-                return;
-            }
-
-            player.OnEffectEvent += id =>
-            {
-                if( id == EffectEventID.APPLY_EFFECT ) { ApplyHealToTarget( target ); }
-            };
-            player.Play();
-            _effects.Add( player );
         }
 
         /// <summary>

@@ -27,6 +27,7 @@ namespace Frontier
             DIE,
             TELEGRAPH,      // 次のフェーズで使用する攻撃を予約した(予兆を表示した)ことを示す合図。全ての敵で共通して用いる短いモーション
             CAST,           // 回復等、攻撃以外の効果を範囲に及ぼすスキル(PartOfRangeSABase)の使用時のモーション
+            SET_TRAP,       // 罠(TrapSA)をタイルに仕掛ける際のモーション
 
             NUM,
         }
@@ -48,7 +49,8 @@ namespace Frontier
             "GetHit",
             "Die",
             "Telegraph",
-            "Cast"
+            "Cast",
+            "SetTrap"
         };
 
         /// <summary>
@@ -71,6 +73,7 @@ namespace Frontier
             AnimeConditionsTag.NONE,            // DIE
             AnimeConditionsTag.NONE,            // TELEGRAPH (合図のモーションを持たないキャラクターは再生しない。予兆の範囲表示のみとなる)
             AnimeConditionsTag.NONE,            // CAST (モーションを持たないキャラクターは再生しない。スキルのエフェクトのみとなる)
+            AnimeConditionsTag.CAST,            // SET_TRAP
         };
 
         // 攻撃アニメーションのタグ。添字は、その攻撃の後に残っている追加の攻撃回数を表す

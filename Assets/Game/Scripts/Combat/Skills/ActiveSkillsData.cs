@@ -92,12 +92,22 @@ namespace Frontier.Combat
 
         // MEMO : データだけでは表現できない固有の手続き(移動・アニメーション制御等)を持つスキルのみを登録します。
         //        登録が無いスキルはsharedAction(汎用実装、Dataの数値を元にダメージ計算等を行う)を使用します。
+        //        TargetingMode.PART_OF_RANGEのスキルはここには登録せず、_partOfRangeSkillActionFactoryに登録します。
         static private Dictionary<ActiveSkillID, Func<Character, List<CharacterKey>, HierarchyBuilderBase, SkillActionBase>> _skillActionFactory =
             new Dictionary<ActiveSkillID, Func<Character, List<CharacterKey>, HierarchyBuilderBase, SkillActionBase>>
             {
                 { ActiveSkillID.DASH_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<DashSlashSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.JUMP_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<JumpSlashSA>( new object[] { owner, targets }, false ) },
-                { ActiveSkillID.HEAL,          ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<HealSA>( new object[] { owner, targets }, false ) },
+            };
+
+        // MEMO : TargetingMode.PART_OF_RANGEのスキルの実行処理です。生成する型をPartOfRangeSABase(の派生)に限定するため、別の表としています。
+        //        登録が無い攻撃スキルはPartOfRangeAttackSAを使用します。攻撃以外のスキルは必ず登録してください(Load時に検証します)。
+        //        引数のintは、対象選択で決定された範囲の中心のタイルです(指定が無い場合は-1)。
+        static private Dictionary<ActiveSkillID, Func<Character, List<CharacterKey>, int, HierarchyBuilderBase, PartOfRangeSABase>> _partOfRangeSkillActionFactory =
+            new Dictionary<ActiveSkillID, Func<Character, List<CharacterKey>, int, HierarchyBuilderBase, PartOfRangeSABase>>
+            {
+                { ActiveSkillID.HEAL,          ( owner, targets, centerTile, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<HealSA>( new object[] { owner, targets }, false ) },
+                { ActiveSkillID.TRAP,          ( owner, targets, centerTile, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<TrapSA>( new object[] { owner, targets, centerTile }, false ) },
             };
 
         static ActiveSkillsData()
@@ -129,6 +139,37 @@ namespace Frontier.Combat
             for ( int i = 0; i < count; ++i )
             {
                 ApplyFileData( ref data[i], container.ActiveSkillsData[i] );
+            }
+
+            ValidatePartOfRangeSkillActions();
+        }
+
+        /// <summary>
+        /// TargetingMode.PART_OF_RANGEのスキルが、PartOfRangeSABase(の派生)で実行されるように登録されているかを検証し、問題があればエラーを出力します。
+        /// (TargetingModeはデータ側の値のため、データの変更で登録との食い違いが生じた場合に、起動直後に気付けるようにするため)
+        /// </summary>
+        static private void ValidatePartOfRangeSkillActions()
+        {
+            for( int i = 0; i < data.Length; ++i )
+            {
+                var skillID = ( ActiveSkillID ) i;
+                if( !IsPartOfRangeSkill( skillID ) )
+                {
+                    if( _partOfRangeSkillActionFactory.ContainsKey( skillID ) )
+                    {
+                        Debug.LogError( $"[ActiveSkillsData] {skillID} はTargetingModeがPART_OF_RANGEではないため、_partOfRangeSkillActionFactoryではなく_skillActionFactoryに登録してください。" );
+                    }
+                    continue;
+                }
+
+                if( _skillActionFactory.ContainsKey( skillID ) )
+                {
+                    Debug.LogError( $"[ActiveSkillsData] {skillID} はTargetingModeがPART_OF_RANGEのため、_skillActionFactoryではなく_partOfRangeSkillActionFactoryに登録してください。" );
+                }
+                if( !_partOfRangeSkillActionFactory.ContainsKey( skillID ) && ActionType.ATTACK != data[i].ActionType )
+                {
+                    Debug.LogError( $"[ActiveSkillsData] {skillID} はTargetingModeがPART_OF_RANGEの攻撃以外のスキルのため、実行処理(PartOfRangeSABaseの派生)を_partOfRangeSkillActionFactoryに登録してください。" );
+                }
             }
         }
 
@@ -179,8 +220,28 @@ namespace Frontier.Combat
             };
         }
 
-        static public SkillActionBase CreateSkillAction( ActiveSkillID skillID, Character owner, List<CharacterKey> targetCharaKeys, HierarchyBuilderBase hierarchyBld )
+        /// <summary>
+        /// スキルの実行処理を生成します。
+        /// TargetingMode.PART_OF_RANGEのスキルは、必ずPartOfRangeSABase(の派生)で実行します(登録が無い攻撃スキルはPartOfRangeAttackSA)
+        /// </summary>
+        /// <param name="centerTileIndex">対象選択で決定された範囲の中心のタイル(範囲の中心を用いるスキル(罠等)のみ必要。それ以外は-1)</param>
+        static public SkillActionBase CreateSkillAction( ActiveSkillID skillID, Character owner, List<CharacterKey> targetCharaKeys, HierarchyBuilderBase hierarchyBld, int centerTileIndex = -1 )
         {
+            if( IsPartOfRangeSkill( skillID ) )
+            {
+                if( _partOfRangeSkillActionFactory.TryGetValue( skillID, out var partOfRangeFactory ) )
+                {
+                    return partOfRangeFactory( owner, targetCharaKeys, centerTileIndex, hierarchyBld );
+                }
+                if( ActionType.ATTACK == data[( int ) skillID].ActionType )
+                {
+                    return hierarchyBld.InstantiateWithDiContainer<PartOfRangeAttackSA>( new object[] { owner, targetCharaKeys }, false );
+                }
+
+                Debug.LogError( $"[ActiveSkillsData] {skillID} の実行処理(PartOfRangeSABaseの派生)が登録されていないため、汎用の実行処理で代用します。" );
+                return sharedAction;
+            }
+
             return _skillActionFactory.TryGetValue( skillID, out var factory )
                 ? factory( owner, targetCharaKeys, hierarchyBld )
                 : sharedAction;
@@ -228,7 +289,7 @@ namespace Frontier.Combat
             var skillData = data[( int ) skillID];
             if( ActionType.ATTACK != skillData.ActionType ) { return false; }
 
-            return skillData.IsMovingSkill || TargetingMode.PART_OF_RANGE == skillData.TargetingMode;
+            return skillData.IsMovingSkill || IsPartOfRangeSkill( skillID );
         }
 
         /// <summary>
@@ -242,6 +303,14 @@ namespace Frontier.Combat
 
             var skillData = data[( int ) skillID];
             return ActionType.ATTACK == skillData.ActionType && TargetingMode.NORMAL_ATTACK == skillData.TargetingMode && !skillData.IsMovingSkill;
+        }
+
+        /// <summary>
+        /// 範囲の一部(特定のタイルを中心に展開した範囲)を対象とするスキル(TargetingMode.PART_OF_RANGE)であるかを判定します
+        /// </summary>
+        static public bool IsPartOfRangeSkill( ActiveSkillID skillID )
+        {
+            return IsValidSkill( skillID ) && TargetingMode.PART_OF_RANGE == data[( int ) skillID].TargetingMode;
         }
 
         /// <summary>

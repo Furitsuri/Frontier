@@ -33,7 +33,8 @@ namespace Frontier.Sequences
         /// 通常攻撃として実行するスキル(ダブルストライク等)は、スキル名を表示した後、通常攻撃のシーケンスで実行します
         /// (スキルの効果(攻撃回数等)は、スキルの使用ONの時点で使用者に適用済みです)
         /// </summary>
-        public void RegistSkillAction( Character attacker, Character target, ActiveSkillID skillID, List<CharacterKey> attackTargetCharaKeys )
+        /// <param name="centerTileIndex">対象選択で決定された範囲の中心のタイル(範囲の中心を用いるスキル(罠等)のみ必要。それ以外は-1)</param>
+        public void RegistSkillAction( Character attacker, Character target, ActiveSkillID skillID, List<CharacterKey> attackTargetCharaKeys, int centerTileIndex = -1 )
         {
             if( ActiveSkillsData.IsNormalAttackSkill( skillID ) )
             {
@@ -48,7 +49,7 @@ namespace Frontier.Sequences
             param.Target        = target;
             param.SkillID       = skillID;
             param.AttackTargetCharaKeys = attackTargetCharaKeys;
-            param.SkillAction   = ActiveSkillsData.CreateSkillAction( skillID, attacker, attackTargetCharaKeys, _hierarchyBld );
+            param.SkillAction   = ActiveSkillsData.CreateSkillAction( skillID, attacker, attackTargetCharaKeys, _hierarchyBld, centerTileIndex );
             ISequence skillActionSeq = factory.CreateSequence( param );
             _handler.Regist( skillActionSeq );
         }
