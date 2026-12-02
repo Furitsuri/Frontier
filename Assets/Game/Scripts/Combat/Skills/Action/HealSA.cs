@@ -14,9 +14,9 @@ namespace Frontier.Combat
     /// 回復量はスキルデータのHealAmount(汎用パラメータ1)で、最大HPを超えては回復しません。
     /// 対象ごとに回復エフェクト(PrefabRegistry.HealEffectPrefab)を再生し、エフェクト内に設定された
     /// EffectEventID.APPLY_EFFECT のタイミングで回復を適用・回復量を表示します(タイミングはエフェクトのTimeline上のEffectEventMarkerで調整)。
-    /// MEMO : 使用者側の回復用モーションはまだ用意されていません
+    /// 使用者はCASTのモーションを再生します(Animatorに無いキャラクターは再生せず、エフェクトのみとなります)。
     /// </summary>
-    public class HealSA : SkillActionBase
+    public class HealSA : PartOfRangeSABase
     {
         private enum HealSAState
         {
@@ -24,6 +24,8 @@ namespace Frontier.Combat
             WAIT_END,
             END,
         }
+
+        protected override AnimDatas.AnimeConditionsTag UseMotionTag => AnimDatas.AnimeConditionsTag.CAST;
 
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
         [Inject] private PrefabRegistry _prefabReg          = null;
@@ -40,10 +42,8 @@ namespace Frontier.Combat
             _skillID = ActiveSkillID.HEAL;
         }
 
-        protected override void StartAction()
+        protected override void BeginEffect()
         {
-            base.StartAction();
-
             // 回復量を予測値として設定する
             // MEMO : 実行時点では使用したスキルのフラグが「使用中(ON)」から「使用済み」へ移っており、
             //        使用中のスキルから効果を判断する予測(BattleCharacterCoordinator.ApplyDamageExpect)ではダメージとして扱われてしまうため、
@@ -66,10 +66,8 @@ namespace Frontier.Combat
             _state          = HealSAState.WAIT_EFFECT;
         }
 
-        protected override void UpdateAction()
+        protected override void UpdateEffect()
         {
-            base.UpdateAction();
-
             _elapsedTime += DeltaTimeProvider.DeltaTime;
 
             switch( _state )
@@ -95,18 +93,16 @@ namespace Frontier.Combat
 
         protected override void EndAction()
         {
-            base.EndAction();
-
             foreach( var effect in _effects )
             {
                 if( effect != null ) { UnityEngine.Object.Destroy( effect.gameObject ); }
             }
             _effects.Clear();
 
-            ReturnGridCursorToOwner();
+            base.EndAction();
         }
 
-        protected override bool IsFinished()
+        protected override bool IsEffectFinished()
         {
             return _state == HealSAState.END;
         }

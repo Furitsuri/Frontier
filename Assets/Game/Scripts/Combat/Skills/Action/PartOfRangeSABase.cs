@@ -1,35 +1,35 @@
 ﻿using Frontier.Battle;
 using Frontier.Entities;
 using Frontier.Stage;
-using Frontier.UI;
 using System.Collections.Generic;
-using Zenject;
 
 namespace Frontier.Combat
 {
     /// <summary>
-    /// 範囲内の対象全員に1回攻撃を行うスキルの処理です。
-    /// 通常攻撃と同様に、攻撃アニメーションのイベントのタイミングでダメージを与えます。
-    /// MEMO : 攻撃回数を増やすスキル(ダブルストライク等)は通常攻撃のシーケンスで実行するため(ActiveSkillsData.IsNormalAttackSkill)、
-    ///        ここでは攻撃回数加算値(AddAtkNum)を扱いません
+    /// 範囲の一部(TargetingMode.PART_OF_RANGE)を対象とし、対象全員に効果を及ぼすスキルの共通処理です。
+    /// 使用者のモーションの再生と、対象への効果(攻撃・回復等)を並行して行い、両方が終わった時点で終了します。
+    /// 派生クラスでは、使用者のモーション(UseMotionTag)と、効果の開始・更新・終了判定を定義します。
     /// </summary>
-    public class PartOfRangeSABase : SkillActionBase
+    public abstract class PartOfRangeSABase : SkillActionBase
     {
         private enum PartOfRangeSAState
         {
-            START,
-            WAIT_ATTACK,
+            WAIT_MOTION_AND_EFFECT,
             END
         }
 
-        private const float ATTACK_ANIM_BLEND_TIME = 0.1f;  // 攻撃アニメーションの開始・終了時のブレンド時間(秒)
+        private const float MOTION_BLEND_TIME = 0.1f;  // 使用者のモーションの開始・終了時のブレンド時間(秒)
 
         private PartOfRangeSAState _state;
+        private bool _isMotionEnded;
 
-        public override int HitNumPerTarget => 1;
+        /// <summary>
+        /// スキルの使用時に、使用者が再生するモーション。
+        /// 使用者のAnimatorに存在しない場合は代わりのモーション(AnimDatas.FALLBACK_TAGS)を用い、それも無ければ再生せずに終了したものとして扱います
+        /// </summary>
+        protected abstract AnimDatas.AnimeConditionsTag UseMotionTag { get; }
 
-        [Inject]
-        public PartOfRangeSABase( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
+        protected PartOfRangeSABase( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
             : base( owner, targetCharaKeys, btlRtnCtrl, stageCtrl )
         {
         }
@@ -38,38 +38,31 @@ namespace Frontier.Combat
         {
             base.StartAction();
 
-            SetupDamage( _btlCharaCdr, _targetCharacters );
+            BeginEffect();
 
-            _state = PartOfRangeSAState.START;
-
-            _owner.BattleLogic.SetAttackTargets( _targetCharacters, GetHpChange, DAMAGE_DISPLAY_TIME );
+            _isMotionEnded = false;
+            _owner.AnimCtrl.PlayFromStart( UseMotionTag, MOTION_BLEND_TIME );
+            _state = PartOfRangeSAState.WAIT_MOTION_AND_EFFECT;
         }
 
         protected override void UpdateAction()
         {
             base.UpdateAction();
 
-            switch( _state )
+            if( _state != PartOfRangeSAState.WAIT_MOTION_AND_EFFECT ) { return; }
+
+            UpdateEffect();
+
+            if( !_isMotionEnded && !_owner.AnimCtrl.IsInTransition() && _owner.AnimCtrl.IsEndAnimationOnConditionTag( UseMotionTag ) )
             {
-                case PartOfRangeSAState.START:
-                    _owner.BtlAnimReceiver.IsAttacked = false;
-                    _owner.AnimCtrl.PlayFromStart( AnimDatas.AnimeConditionsTag.SINGLE_ATTACK, ATTACK_ANIM_BLEND_TIME );
-                    _state = PartOfRangeSAState.WAIT_ATTACK;
-                    break;
-                case PartOfRangeSAState.WAIT_ATTACK:
-                    if( !_owner.AnimCtrl.IsInTransition() && _owner.AnimCtrl.IsEndAnimationOnConditionTag( AnimDatas.AnimeConditionsTag.SINGLE_ATTACK ) )
-                    {
-                        // 当たるタイミングのイベントを持たないアニメーション(弾を撃つモーション等)の場合は、終了時にダメージを与える
-                        if( !_owner.BtlAnimReceiver.IsAttacked ) { _owner.BattleLogic.HitAttackTargets(); }
+                _isMotionEnded = true;
+                OnMotionEnded();
+                _owner.AnimCtrl.PlayFromStart( AnimDatas.AnimeConditionsTag.WAIT, MOTION_BLEND_TIME );
+            }
 
-                        foreach( var target in _targetCharacters ) { WaitForDeathIfDefeated( target ); }
-
-                        _owner.AnimCtrl.PlayFromStart( AnimDatas.AnimeConditionsTag.WAIT, ATTACK_ANIM_BLEND_TIME );
-                        _state = PartOfRangeSAState.END;
-                    }
-                    break;
-                case PartOfRangeSAState.END:
-                    break;
+            if( _isMotionEnded && IsEffectFinished() )
+            {
+                _state = PartOfRangeSAState.END;
             }
         }
 
@@ -84,5 +77,25 @@ namespace Frontier.Combat
         {
             return _state == PartOfRangeSAState.END;
         }
+
+        /// <summary>
+        /// 対象への効果を開始します(使用者のモーションの再生開始と同時に呼ばれます)
+        /// </summary>
+        protected abstract void BeginEffect();
+
+        /// <summary>
+        /// 対象への効果を毎フレーム更新します。使用者のモーションが終わるまでの間も呼ばれます
+        /// </summary>
+        protected virtual void UpdateEffect() { }
+
+        /// <summary>
+        /// 使用者のモーションが終わった時点で呼ばれます
+        /// </summary>
+        protected virtual void OnMotionEnded() { }
+
+        /// <summary>
+        /// 対象への効果が終わったかを返します。使用者のモーションが終わり、かつこれがtrueとなった時点でスキルを終了します
+        /// </summary>
+        protected virtual bool IsEffectFinished() => true;
     }
 }

@@ -138,7 +138,7 @@ namespace Frontier.Entities
             HitAttackTargets();
 
             // 近接攻撃の複数回攻撃では、攻撃が当たった時点で次の攻撃へ移る(相手が倒れた場合は攻撃を終える)
-            // (スキル(PartOfRangeSABase等)の実行中は対戦相手が設定されていないため、何も行わない)
+            // (スキル(PartOfRangeAttackSA等)の実行中は対戦相手が設定されていないため、何も行わない)
             var opponent = _readOnlyBattleLogic.Value.GetOpponent();
             if( opponent != null ) { ContinueAttackIfRemaining( opponent.BattleLogic.IsDefeated ); }
         }
