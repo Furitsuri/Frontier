@@ -13,7 +13,7 @@ namespace Frontier.Battle
     /// 表示はGroundworkDisplayが担い、このクラスはステージ上の見た目に関知しません(内容の変化はOnChangedで通知します)。
     ///
     /// 布石は次の2種類に分かれます。
-    ///   ・術者に付くもの(防衛線・挑発) : 術者の周囲を範囲とし、術者が撃破されると消えます
+    ///   ・術者に付くもの(防衛線)       : 術者の周囲を範囲とし、術者が撃破されると消えます
     ///   ・タイルに付くもの(罠)         : 指定のタイルに残り、術者が撃破されても消えません
     /// MEMO : 布石は使用した時点で行動を終了させるため、効果が続く間に術者が自ら移動することはありません。そのため範囲は使用した時点で確定させています。
     /// </summary>
@@ -159,33 +159,6 @@ namespace Frontier.Battle
             CountOpponentHoldLines( tileIndex, moverTag, out int extraCost );
 
             return extraCost;
-        }
-
-        /// <summary>
-        /// 指定のキャラクターを挑発しているキャラクターを取得します。
-        /// 複数存在する場合は最も近いものを、距離も等しい場合は後から使用したものを優先します
-        /// </summary>
-        /// <returns>挑発しているキャラクター(存在しない場合はnull)</returns>
-        public Character FindTaunter( Character target )
-        {
-            int tileIndex       = target.BattleParams.TmpParam.CurrentTileIndex;
-            Character taunter   = null;
-            int minDistance     = int.MaxValue;
-
-            foreach( var entry in _entries )
-            {
-                if( ActiveSkillID.TAUNT != entry.SkillID || entry.Owner == null ) { continue; }
-                if( !IsOpponent( entry, target.GetCharacterKey().CharacterTag ) || !entry.TileIndices.Contains( tileIndex ) ) { continue; }
-
-                int distance = CalcDistance( entry.OriginTileIndex, tileIndex );
-                if( distance <= minDistance )
-                {
-                    minDistance = distance;
-                    taunter     = entry.Owner;
-                }
-            }
-
-            return taunter;
         }
 
         /// <summary>

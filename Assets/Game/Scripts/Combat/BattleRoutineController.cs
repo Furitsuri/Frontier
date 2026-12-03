@@ -26,6 +26,7 @@ namespace Frontier.Battle
         [Inject] private Frontier.Entities.Ai.AttackTelegraphPlanner _telegraphPlanner   = null;
         [Inject] private Frontier.Entities.Ai.AttackTelegraphRegistry _telegraphRegistry = null;
         [Inject] private GroundworkRegistry _groundworkReg = null;
+        [Inject] private StatusEffectRegistry _statusEffectReg = null;
 
         // NPCの予兆を伴うスキルの予約の判断(AttackTelegraphPlanner)に、1フレームあたりに使う処理時間の予算(ミリ秒)
         private const double TELEGRAPH_PLAN_BUDGET_MS   = 4.0;
@@ -134,6 +135,7 @@ namespace Frontier.Battle
             _isPlanningTelegraphs = false;
             _telegraphRegistry.Clear();                 // 前の戦闘の予約(予兆)が残らないようにする
             _groundworkReg.Clear();                     // 前の戦闘の布石が残らないようにする
+            _statusEffectReg.Clear();                   // 前の戦闘の状態異常が残らないようにする
 
             // FileReaderManagerからjsonファイルを読込み、各プレイヤー、敵に設定する ※デバッグシーンは除外
 #if DEVELOPMENT_BUILD || UNITY_EDITOR

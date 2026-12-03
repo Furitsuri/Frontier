@@ -13,7 +13,7 @@ namespace Frontier.Entities.Ai
 {
     public class AiAggressive : AiBase
     {
-        [Inject] private GroundworkRegistry _groundworkReg = null;
+        [Inject] private StatusEffectRegistry _statusEffectReg = null;
 
         protected override float ATTACKABLE_VALUE { get; } = 50;
         protected override float WITHIN_RANGE_VALUE { get; } = 50;
@@ -174,7 +174,7 @@ namespace Frontier.Entities.Ai
             _owner.BattleLogic.ActionRangeCtrl.SetupMoveableRangeDataFilterByCondition( setup, condition );
 
             // 挑発されている場合は、挑発しているキャラクターのみを向かう対象とする
-            var taunter = _groundworkReg.FindTaunter( _owner );
+            var taunter = _statusEffectReg.FindTaunter( _owner );
             IEnumerable<Character> targets = ( taunter != null )
                 ? new Character[] { taunter }
                 : _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.OTHER );

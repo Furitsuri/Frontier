@@ -22,7 +22,7 @@ namespace Frontier.Entities.Ai
     {
         [Inject] private BattleRoutineController _btlRtnCtrl   = null;
         [Inject] private StageController _stageCtrl            = null;
-        [Inject] private GroundworkRegistry _groundworkReg     = null;
+        [Inject] private StatusEffectRegistry _statusEffectReg = null;
 
         /// <summary>
         /// 攻撃の候補と、回復など自軍を対象とするスキルの使用の候補を、すべて列挙します
@@ -61,7 +61,7 @@ namespace Frontier.Entities.Ai
         /// </summary>
         private void ApplyTaunt( Character owner, List<AttackOption> options )
         {
-            var taunter = _groundworkReg.FindTaunter( owner );
+            var taunter = _statusEffectReg.FindTaunter( owner );
             if( taunter == null ) { return; }
 
             var taunterKey = taunter.GetCharacterKey();

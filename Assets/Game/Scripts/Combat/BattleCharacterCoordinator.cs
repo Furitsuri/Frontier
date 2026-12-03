@@ -20,6 +20,7 @@ namespace Frontier.Battle
         [Inject] private SkillActionReservationQueue _reservationQueue     = null;
         [Inject] private Frontier.Entities.Ai.AttackTelegraphRegistry _telegraphRegistry = null;
         [Inject] private GroundworkRegistry _groundworkReg                 = null;
+        [Inject] private StatusEffectRegistry _statusEffectReg             = null;
 #if UNITY_EDITOR
         [InjectOptional] private Frontier.DebugTools.DebugSettings _debugSettings = null;
 #endif // UNITY_EDITOR
@@ -169,6 +170,7 @@ namespace Frontier.Battle
             ForceEndExhaustedReservations( characterKey );
             _telegraphRegistry.Remove( chara );    // 撃破されたキャラクターが予約していた攻撃(予兆)を取り消す
             _groundworkReg.RemoveByOwnerDeath( characterKey );
+            _statusEffectReg.RemoveByCharacterDeath( characterKey );
             _pendingDisposalCharacters.Add( chara );
         }
 
@@ -671,11 +673,19 @@ namespace Frontier.Battle
         /// <returns>単発攻撃の予測変動量、複数回攻撃を考慮した予測総変動量</returns>
         public ( int single, int total ) CalculateExpectedHpChange( Character attacker, Character target )
         {
-            // 回復系のスキルを使用中であれば、ダメージではなく回復量(HPの増加)を予測する
-            if( TryGetToggledHealSkill( attacker, out var healSkillID ) )
+            // 対象選択に遷移するスキルを使用中であれば、スキルの種類に応じてHPの変動量を予測する
+            if( TryGetToggledTransitSkill( attacker, out var skillID ) )
             {
-                int heal = HealForecaster.Forecast( attacker, target, healSkillID );
-                return ( heal, heal );
+                switch( ActiveSkillsData.data[( int ) skillID].ActionType )
+                {
+                    case ActionType.HEAL:
+                        // ダメージではなく回復量(HPの増加)を予測する
+                        int heal = HealForecaster.Forecast( attacker, target, skillID );
+                        return ( heal, heal );
+                    case ActionType.DEBUFF:
+                        // 弱体化・状態異常の付与のみを行い、HPは変動させない
+                        return ( 0, 0 );
+                }
             }
 
             var forecast = AttackForecaster.Forecast( attacker, target );
@@ -688,18 +698,15 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 指定のキャラクターが、回復系のスキルの使用をONにしているかを判定し、そのスキルを取得します
+        /// 指定のキャラクターが、対象選択に遷移するスキル(攻撃・回復・弱体化等)の使用をONにしているかを判定し、そのスキルを取得します
         /// </summary>
-        private static bool TryGetToggledHealSkill( Character chara, out ActiveSkillID healSkillID )
+        private static bool TryGetToggledTransitSkill( Character chara, out ActiveSkillID skillID )
         {
-            healSkillID = ActiveSkillID.NONE;
+            skillID = ActiveSkillID.NONE;
             if( null == chara || null == chara.BattleLogic ) { return false; }
             if( !chara.BattleLogic.IsSkillToggledTransitActionState( out int equipIndex ) ) { return false; }
 
-            var skillID = chara.GetEquipSkillID( equipIndex );
-            if( ActionType.HEAL != ActiveSkillsData.data[( int ) skillID].ActionType ) { return false; }
-
-            healSkillID = skillID;
+            skillID = chara.GetEquipSkillID( equipIndex );
             return true;
         }
 
@@ -735,6 +742,7 @@ namespace Frontier.Battle
         public void ApplyTurnStartProccessingForGroup( CHARACTER_TAG tag )
         {
             _groundworkReg.AdvanceTurn( tag );
+            _statusEffectReg.AdvanceTurn( tag );
 
             foreach( var c in _characterDict.GetCharacterList( tag ) )
             {

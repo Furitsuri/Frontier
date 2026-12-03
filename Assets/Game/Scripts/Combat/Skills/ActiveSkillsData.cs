@@ -108,6 +108,7 @@ namespace Frontier.Combat
             {
                 { ActiveSkillID.HEAL,          ( owner, targets, centerTile, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<HealSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.TRAP,          ( owner, targets, centerTile, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<TrapSA>( new object[] { owner, targets, centerTile }, false ) },
+                { ActiveSkillID.TAUNT,         ( owner, targets, centerTile, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<TauntSA>( new object[] { owner, targets }, false ) },
             };
 
         static ActiveSkillsData()
@@ -323,7 +324,7 @@ namespace Frontier.Combat
 
         static public bool IsTransitionSkillActionType( ActionType actType )
         {
-            if( actType == ActionType.ATTACK || actType == ActionType.HEAL || actType == ActionType.SUPPORT ) { return true; }
+            if( actType == ActionType.ATTACK || actType == ActionType.HEAL || actType == ActionType.SUPPORT || actType == ActionType.DEBUFF ) { return true; }
 
             return false;
         }

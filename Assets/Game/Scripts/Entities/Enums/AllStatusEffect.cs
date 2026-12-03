@@ -11,6 +11,7 @@
         FLOATING,           // 浮遊
         INVISIBLE,          // 透明
         INVINCIBLE,         // 無敵
+        TAUNTED,            // 挑発(挑発したキャラクターしか攻撃対象にしない。StatusEffectRegistry参照)
 
         NUM,
     }
