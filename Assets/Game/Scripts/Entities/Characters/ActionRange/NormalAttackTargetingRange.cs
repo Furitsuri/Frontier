@@ -56,7 +56,7 @@ namespace Frontier.Entities
             {
                 CharacterFacing.FaceEachOther( context.Owner, targetCharacter, context.StageCtrl );
 
-                targetCharacter.RefreshUseableSkillFlags( SituationType.OTHER_PHASE, Methods.ToBit( ActionType.BUFF ) | Methods.ToBit( ActionType.SPECIAL ) );
+                targetCharacter.RefreshUseableSkillFlags( SituationType.OTHER_PHASE, UseableSkillScope.COMBAT_MODIFIER );
                 targetCharacter.BattleLogic.SelectUseSkills( SituationType.OTHER_PHASE );
 
                 context.BtlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( context.Owner, targetCharacter );

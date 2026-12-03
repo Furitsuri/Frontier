@@ -73,11 +73,11 @@ namespace Frontier.Battle
 
             foreach( Player player in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER ) )
             {
-                player.RefreshUseableSkillFlags( Combat.SituationType.NONE, 0xff );
+                player.RefreshUseableSkillFlags( Combat.SituationType.NONE );
             }
             foreach( Enemy enemy in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ENEMY ) )
             {
-                enemy.RefreshUseableSkillFlags( Combat.SituationType.NONE, 0xff );
+                enemy.RefreshUseableSkillFlags( Combat.SituationType.NONE );
             }
 
             RefreshDispParameterView();

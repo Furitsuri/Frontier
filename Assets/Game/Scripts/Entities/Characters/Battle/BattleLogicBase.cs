@@ -287,7 +287,7 @@ protected Character _opponent                                       = null;
             // スキルの使用フラグをリセットする以上、適用済みのスキル効果も併せて取り除く
             // (自己バフスキルを使用したまま戦闘せずに行動を終えた場合などに、効果が残り続けないようにするため)
             _readOnlyOwner.Value.BattleParams.ResetAppliedSkills( _readOnlyOwner.Value.GetStatusRef );
-            _readOnlyOwner.Value.RefreshUseableSkillFlags( SituationType.NONE, 0xff );
+            _readOnlyOwner.Value.RefreshUseableSkillFlags( SituationType.NONE );
             _readOnlyOwner.Value.RestoreMaterialsOriginalColor();
         }
 
@@ -347,7 +347,7 @@ protected Character _opponent                                       = null;
 
                 var skillID = _readOnlyOwner.Value.GetEquipSkillID( i );
                 var skillData = ActiveSkillsData.data[( int ) skillID];
-                if( skillData.ActionType == ActionType.BUFF )
+                if( skillData.ActionType == ActionType.BUFF && ActiveSkillsData.IsCombatModifierSkill( skillID ) )
                 {
                     skillNames.Add( skillData.Name );
 
@@ -367,8 +367,7 @@ protected Character _opponent                                       = null;
                 if( IsEquipSkillToggledOn( i ) )
                 {
                     ActiveSkillID skillID = _readOnlyOwner.Value.GetEquipSkillID( i );
-                    var skillData = ActiveSkillsData.data[( int ) skillID];
-                    if( ActiveSkillsData.IsTransitionSkillActionType( skillData.ActionType ) )
+                    if( ActiveSkillsData.IsTransitionSkill( skillID ) )
                     {
                         equipIndex = i;
 
@@ -567,7 +566,7 @@ protected Character _opponent                                       = null;
             _readOnlyOwner.Value.BattleParams.Init();
             // 装備中のパッシブスキルによる常時の補正を、戦闘開始時点から反映しておく
             _readOnlyOwner.Value.BattleParams.RefreshModifiedParam( _readOnlyOwner.Value.GetStatusRef );
-            _readOnlyOwner.Value.RefreshUseableSkillFlags( SituationType.NONE, 0xff );
+            _readOnlyOwner.Value.RefreshUseableSkillFlags( SituationType.NONE );
 
             InitSkillNotifier();                                // スキルの通知クラスを初期化
             ApplyCostTable( TileCostTables.defaultCostTable );  // タイル移動コストテーブルを初期化

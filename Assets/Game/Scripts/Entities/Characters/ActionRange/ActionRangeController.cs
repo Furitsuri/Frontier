@@ -125,7 +125,7 @@ namespace Frontier.Entities
         /// <param name="useSkillID"></param>
         public void SetupAttackableRangeData( int dprtTileIdx, ActiveSkillID useSkillID )
         {
-            if( !ActiveSkillsData.IsTransitionSkillActionType( ActiveSkillsData.data[( int ) useSkillID].ActionType ) )
+            if( !ActiveSkillsData.IsTransitionSkill( useSkillID ) )
             {
                 Debug.LogError( "攻撃用のスキル以外のスキルが指定されています。" );
 
@@ -147,14 +147,13 @@ namespace Frontier.Entities
         /// </summary>
         public bool IsSkillExecutableAt( int dprtTileIdx, ActiveSkillID useSkillID )
         {
-            var skillData = ActiveSkillsData.data[( int ) useSkillID];
-            if( !ActiveSkillsData.IsTransitionSkillActionType( skillData.ActionType ) ) { return false; }
+            if( !ActiveSkillsData.IsTransitionSkill( useSkillID ) ) { return false; }
 
             var rules        = SkillRangeRules.Get( useSkillID, _stageCtrl, _owner );
             var tempTileData = new ActionableTileData();
             ExtractAttackableRangeDataForSkill( dprtTileIdx, useSkillID, rules, ref tempTileData );
 
-            if( skillData.IsMovingSkill )
+            if( ActiveSkillsData.data[( int ) useSkillID].IsMovingSkill )
             {
                 // 対象選択時と同じ着地先の決定処理を用いて、いずれかの方向に着地先が存在するかを判定する
                 return DirectionalTargetingRange.HasLandingTileInAnyDirection( dprtTileIdx, tempTileData, _stageCtrl, _owner.GetCharacterKey(), rules );

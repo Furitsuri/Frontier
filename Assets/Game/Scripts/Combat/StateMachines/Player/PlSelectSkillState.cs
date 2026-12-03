@@ -53,7 +53,7 @@ namespace Frontier.Battle
             _commandList.Init( ref equippedIndices, CommandList.CommandDirection.VERTICAL, false, _cmdIdxVal );
 
             // 使用可能スキルの更新(このスキル選択画面内でのみ、対象不在のスキルを使用不可として扱う)
-            _plOwner.RefreshUseableSkillFlags( Combat.SituationType.OWN_PHASE, 0xff, checkAttackTarget: true );
+            _plOwner.RefreshUseableSkillFlags( Combat.SituationType.OWN_PHASE, checkAttackTarget: true );
 
             // SkillBoxUIを選択用の縦一列レイアウトへアニメーション移動
             _presenter.AnimateSkillBoxesForSelection( ParameterWindowType.Left );
@@ -183,7 +183,7 @@ namespace Frontier.Battle
 
                     // ただし、ターゲット選択に遷移するスキルタイプのものがある場合は、そちらを優先して遷移させる
                     // ターゲット選択に遷移するスキルタイプのものがある場合は、他のスキルの使用フラグが立っていても攻撃可能な範囲にターゲットが存在しない可能性があるため、そちらをチェック
-                    bool isTransitionSkillActionType = ActiveSkillsData.IsTransitionSkillActionType( skillData.ActionType );
+                    bool isTransitionSkillActionType = ActiveSkillsData.IsTransitionSkill( skillID );
                     if( isTransitionSkillActionType )
                     {
                         isExistTransitionSkillActionType = true;
@@ -312,7 +312,7 @@ namespace Frontier.Battle
             }
 
             var skillData = ActiveSkillsData.data[( int ) skillID];
-            if( !ActiveSkillsData.IsTransitionSkillActionType( skillData.ActionType ) ) { return; }
+            if( !ActiveSkillsData.IsTransitionSkill( skillID ) ) { return; }
 
             actionRangeCtrl.SetupAttackableRangeData( _plOwner.BattleParams.TmpParam.CurrentTileIndex, skillID );
             actionRangeCtrl.DrawAttackableRange();
@@ -339,11 +339,11 @@ namespace Frontier.Battle
             int index                           = _cmdIdxVal.value;
             var skillID                         = _plOwner.GetEquipSkillID( index );
             var skillData                       = ActiveSkillsData.data[( int ) skillID];
-            bool isTransitionSkillActionType    = ActiveSkillsData.IsTransitionSkillActionType( skillData.ActionType );
+            bool isTransitionSkillActionType    = ActiveSkillsData.IsTransitionSkill( skillID );
 
             _plOwner.BattleLogic.ToggleEquipSkill( index );
             // 使用可能スキルの更新(このスキル選択画面内でのみ、対象不在のスキルを使用不可として扱う)
-            _plOwner.RefreshUseableSkillFlags( SituationType.OWN_PHASE, useableActionTypeBit : 0xff, checkAttackTarget : true );
+            _plOwner.RefreshUseableSkillFlags( SituationType.OWN_PHASE, checkAttackTarget : true );
 
             // 場面遷移が必要なアクションスキルが選択されている場合
             if( isTransitionSkillActionType )

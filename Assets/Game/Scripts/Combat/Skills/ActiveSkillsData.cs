@@ -265,17 +265,60 @@ namespace Frontier.Combat
         }
 
         /// <summary>
-        /// 自軍(使用者自身を含む)を効果の対象とする種類のスキルであるかを判定します
+        /// 対象を選択して、自軍(使用者自身を含む)に効果を与えるスキル(回復・強化)であるかを判定します
         /// </summary>
-        static public bool IsAllyTargetActionType( ActionType actType )
-        {
-            return actType == ActionType.HEAL || actType == ActionType.SUPPORT;
-        }
-
-        /// <inheritdoc cref="IsAllyTargetActionType(ActionType)"/>
         static public bool IsAllyTargetSkill( ActiveSkillID skillID )
         {
-            return IsValidSkill( skillID ) && IsAllyTargetActionType( data[( int ) skillID].ActionType );
+            if( !IsTransitionSkill( skillID ) ) { return false; }
+
+            var actType = data[( int ) skillID].ActionType;
+            return actType == ActionType.HEAL || actType == ActionType.BUFF;
+        }
+
+        /// <summary>
+        /// 使用をONにした後、対象の選択に遷移するスキルであるかを判定します。
+        /// 対象を選ぶ(TargetingModeがNONEでない)スキルのうち、布石を除いたものが該当します(布石の対象選択は布石専用のステートで行います)
+        /// </summary>
+        static public bool IsTransitionSkill( ActiveSkillID skillID )
+        {
+            if( !IsValidSkill( skillID ) ) { return false; }
+
+            var skillData = data[( int ) skillID];
+            return TargetingMode.NONE != skillData.TargetingMode && ActionType.GROUNDWORK != skillData.ActionType;
+        }
+
+        /// <summary>
+        /// 攻撃・防御の最中(攻撃の確認画面・防御スキルの選択画面)に使用をONにし、その戦闘に補正を加えるスキルであるかを判定します。
+        /// 対象を選ばない(TargetingMode.NONE)スキルのうち、布石を除いたものが該当します
+        /// </summary>
+        static public bool IsCombatModifierSkill( ActiveSkillID skillID )
+        {
+            if( !IsValidSkill( skillID ) ) { return false; }
+
+            var skillData = data[( int ) skillID];
+            return TargetingMode.NONE == skillData.TargetingMode && ActionType.GROUNDWORK != skillData.ActionType;
+        }
+
+        /// <summary>
+        /// 通常攻撃のシーケンス中の反応として効果を持つスキル(パリィ・カウンター等。ActionType.SPECIAL)であるかを判定します。
+        /// スキルによる攻撃のシーケンスはこれらの反応を扱わないため、スキルによる攻撃を受ける場合には使用出来ません
+        /// </summary>
+        static public bool IsNormalAttackOnlySkill( ActiveSkillID skillID )
+        {
+            return IsValidSkill( skillID ) && ActionType.SPECIAL == data[( int ) skillID].ActionType;
+        }
+
+        /// <summary>
+        /// 指定のスキルが、使用可能とするスキルの範囲に含まれるかを判定します
+        /// </summary>
+        static public bool IsInUseableSkillScope( UseableSkillScope scope, ActiveSkillID skillID )
+        {
+            switch( scope )
+            {
+                case UseableSkillScope.COMBAT_MODIFIER:         return IsCombatModifierSkill( skillID );
+                case UseableSkillScope.SKILL_ATTACK_DEFENCE:    return IsCombatModifierSkill( skillID ) && !IsNormalAttackOnlySkill( skillID );
+                default:                                        return true;
+            }
         }
 
         /// <summary>
@@ -320,13 +363,6 @@ namespace Frontier.Combat
         static public bool IsGroundworkSkill( ActiveSkillID skillID )
         {
             return IsValidSkill( skillID ) && ActionType.GROUNDWORK == data[( int ) skillID].ActionType;
-        }
-
-        static public bool IsTransitionSkillActionType( ActionType actType )
-        {
-            if( actType == ActionType.ATTACK || actType == ActionType.HEAL || actType == ActionType.SUPPORT || actType == ActionType.DEBUFF ) { return true; }
-
-            return false;
         }
     }
 }

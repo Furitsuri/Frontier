@@ -21,8 +21,8 @@ namespace Frontier.Battle
         {
             public Character Attacker;
             public Player Defender;
-            // 防御時に使用可能なスキルの種類のビットフラグ(攻撃の種類によって、効果を持つ防御スキルが異なるため)
-            public int UseableActionTypeBit         = NormalAttackDefenceActionTypeBit;
+            // 防御時に使用可能なスキルの範囲(攻撃の種類によって、効果を持つ防御スキルが異なるため)
+            public UseableSkillScope UseableScope   = UseableSkillScope.COMBAT_MODIFIER;
             // 防御スキルの使用を切り替えた際に、予測ダメージを更新する処理(nullの場合は通常攻撃の予測ダメージを更新する)
             public System.Action RefreshDamageExpect = null;
         }
@@ -34,29 +34,24 @@ namespace Frontier.Battle
         private CommandList _commandList = new CommandList();
         private CommandList.CommandIndexedValue _cmdIdxVal;
 
-        // 通常攻撃を受ける際に使用可能な防御スキルの種類(NormalAttackTargetingRangeでの防御側の判定と揃える)
-        public static readonly int NormalAttackDefenceActionTypeBit = Methods.ToBit( ActionType.BUFF ) | Methods.ToBit( ActionType.SPECIAL );
-        // スキルによる攻撃を受ける際に使用可能な防御スキルの種類。
-        // スキルによる攻撃のシーケンスは、防御側の能力値の変化(ガード等の自己バフ)のみを反映し、
-        // パリィ・カウンター等の攻撃シーケンス中の反応(SPECIAL)を扱わないため、自己バフのみとする
-        public static readonly int SkillAttackDefenceActionTypeBit = Methods.ToBit( ActionType.BUFF );
-
         /// <summary>
-        /// 指定のスキルによる攻撃を受ける際に使用可能な防御スキルの種類を取得します。
-        /// 通常攻撃として実行するスキル(ActiveSkillsData.IsNormalAttackSkill)は通常攻撃のシーケンスで実行されるため、通常攻撃を受ける場合と同じ種類とします
+        /// 指定のスキルによる攻撃を受ける際に使用可能な防御スキルの範囲を取得します。
+        /// 通常攻撃を受ける場合は補正スキル全般(NormalAttackTargetingRangeでの防御側の判定と揃える)、
+        /// スキルによる攻撃のシーケンスは防御側の能力値の変化(ガード等)のみを反映し、パリィ・カウンター等の攻撃シーケンス中の反応を扱わないため、それらを除きます。
+        /// 通常攻撃として実行するスキル(ActiveSkillsData.IsNormalAttackSkill)は通常攻撃のシーケンスで実行されるため、通常攻撃を受ける場合と同じ範囲とします
         /// </summary>
-        static public int GetSkillAttackDefenceActionTypeBit( ActiveSkillID attackSkillID )
+        static public UseableSkillScope GetSkillAttackDefenceScope( ActiveSkillID attackSkillID )
         {
-            return ActiveSkillsData.IsNormalAttackSkill( attackSkillID ) ? NormalAttackDefenceActionTypeBit : SkillAttackDefenceActionTypeBit;
+            return ActiveSkillsData.IsNormalAttackSkill( attackSkillID ) ? UseableSkillScope.COMBAT_MODIFIER : UseableSkillScope.SKILL_ATTACK_DEFENCE;
         }
 
         /// <summary>
         /// 防御側のスキルの使用可否を、その他のフェーズ(防御時)の場面で更新します
         /// </summary>
-        /// <param name="useableActionTypeBit">使用可能なスキルの種類のビットフラグ(省略時は通常攻撃を受ける場合)</param>
-        static public void RefreshDefenceUseableSkillFlags( Character defender, int useableActionTypeBit = -1 )
+        /// <param name="useableScope">使用可能なスキルの範囲(省略時は通常攻撃を受ける場合)</param>
+        static public void RefreshDefenceUseableSkillFlags( Character defender, UseableSkillScope useableScope = UseableSkillScope.COMBAT_MODIFIER )
         {
-            defender.RefreshUseableSkillFlags( SituationType.OTHER_PHASE, ( useableActionTypeBit < 0 ) ? NormalAttackDefenceActionTypeBit : useableActionTypeBit );
+            defender.RefreshUseableSkillFlags( SituationType.OTHER_PHASE, useableScope );
         }
 
         /// <summary>
@@ -95,7 +90,7 @@ namespace Frontier.Battle
             _cmdIdxVal = new CommandList.CommandIndexedValue( 0, 0 );
             _commandList.Init( ref equippedIndices, CommandList.CommandDirection.VERTICAL, false, _cmdIdxVal );
 
-            RefreshDefenceUseableSkillFlags( _defender, _transitContext.UseableActionTypeBit );
+            RefreshDefenceUseableSkillFlags( _defender, _transitContext.UseableScope );
 
             // SkillBoxUIを選択用の縦一列レイアウトへアニメーション移動(防御側のプレイヤーは左のパラメータウィンドウに表示されている)
             _presenter.AnimateSkillBoxesForSelection( ParameterWindowType.Left );
@@ -175,7 +170,7 @@ namespace Frontier.Battle
             if( !base.AcceptSub1( context ) ) { return false; }
 
             _defender.BattleLogic.ToggleEquipSkill( _cmdIdxVal.value );
-            RefreshDefenceUseableSkillFlags( _defender, _transitContext.UseableActionTypeBit );
+            RefreshDefenceUseableSkillFlags( _defender, _transitContext.UseableScope );
 
             // 防御スキルの使用切り替えで予測ダメージが変わるため、予測を更新する
             if( _transitContext.RefreshDamageExpect != null ) { _transitContext.RefreshDamageExpect(); }

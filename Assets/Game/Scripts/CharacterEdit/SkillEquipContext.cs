@@ -165,7 +165,7 @@ namespace Frontier.CharacterEdit
             status.CurSkillGauge   = wasGaugeFull ? maxSkillGauge : UnityEngine.Mathf.Min( status.CurSkillGauge, maxSkillGauge );
 
             Character.RefreshModifiedParam();
-            Character.RefreshUseableSkillFlags( SituationType.NONE, 0xff );
+            Character.RefreshUseableSkillFlags( SituationType.NONE );
         }
     }
 }
