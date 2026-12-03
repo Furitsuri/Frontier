@@ -49,7 +49,7 @@ namespace Frontier.Battle
             }
 
             var tiles = _registry.CollectEffectTiles( skillID, owner.BattleParams.TmpParam.CurrentTileIndex );
-            AddArea( _previewViews, GetAreaPrefab( skillID ), tiles );
+            AddArea( _previewViews, _prefabReg.GroundworkHoldLineAreaPrefab, tiles );
             if( ActiveSkillID.HOLD_LINE == skillID )
             {
                 AddArea( _previewViews, _prefabReg.GroundworkBlockedAreaPrefab, _registry.CollectOverlappedHoldLineTiles( owner, tiles ) );
@@ -79,15 +79,10 @@ namespace Frontier.Battle
             foreach( var entry in _registry.Entries )
             {
                 if( GroundworkRegistry.IsPlacedOnTile( entry.SkillID ) ) { AddTrap( entry.OriginTileIndex ); }
-                else { AddArea( _areaViews, GetAreaPrefab( entry.SkillID ), entry.TileIndices ); }
+                else { AddArea( _areaViews, _prefabReg.GroundworkHoldLineAreaPrefab, entry.TileIndices ); }
             }
 
             AddArea( _areaViews, _prefabReg.GroundworkBlockedAreaPrefab, _registry.CollectBlockedTiles() );
-        }
-
-        private GameObject GetAreaPrefab( ActiveSkillID skillID )
-        {
-            return ( ActiveSkillID.TAUNT == skillID ) ? _prefabReg.GroundworkTauntAreaPrefab : _prefabReg.GroundworkHoldLineAreaPrefab;
         }
 
         private void AddArea( List<AttackTelegraphAreaView> views, GameObject prefab, IReadOnlyCollection<int> tileIndices )
