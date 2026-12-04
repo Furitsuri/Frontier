@@ -12,16 +12,17 @@ using UnityEngine.UI;
 /// また、攻撃対象選択中はSetPredictedDamage()で予測ダメージ分の範囲を表示できます。
 /// Fill自体は減少後のHP位置まで静的に縮め、その手前の「減少分」の範囲にはFillと同色の
 /// 別Imageを重ねてアルファ値を点滅させることで、伸縮ではなくフェードで減少量を表現します。
-/// 予測ダメージで対象のHPが0以下になる場合は、ゲージ左端に撃破確定アイコン(赤いバッジ+
+/// 予測ダメージで対象のHPが0以下になる場合は、撃破確定アイコン(赤いバッジ+
 /// ばってん目のドクロ、Assets/Game/Textures/UI/DefeatIcon.png)を表示します。
 /// 加えて、対象が暫定的に移動している間は、ゲージの上部に暫定移動アイコン(丸いバッジ+折り返し矢印)を表示します。
 /// こちらは生死に関わる情報ではないため、ゲージには連ねず離して配置します。
-/// 状態異常が付与されている場合は、ゲージの左隣(ゲージに重ならない位置)に状態異常のアイコンを表示します
-/// (撃破確定アイコンと位置が重なるため、撃破確定アイコンを表示している間は、そちらを優先して状態異常のアイコンを隠します)。
+/// 撃破確定アイコンと状態異常のアイコンは、ゲージの左隣(ゲージに重ならない位置)の同じ枠(StatusEffectIconView)に表示し、
+/// 複数ある場合は一定時間おきに切り替えます(撃破確定アイコンは先頭に置き、表示され始めた時点で最初に見せます)。
 /// </summary>
 public class CharacterHpGaugeUI : UiMonoBehaviour
 {
     [Header( "撃破確定アイコン" )]
+    [Tooltip( "予測ダメージで倒せる場合に、状態異常アイコンと同じ枠に表示するアイコン。赤い丸の下地を含む画像のため、共通の下地は重ねません" )]
     [SerializeField] private Sprite _defeatIconSprite;
 
     [Header( "暫定移動アイコン" )]
@@ -30,7 +31,7 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     [SerializeField] private GameObject _provisionalMoveIcon;
 
     [Header( "状態異常アイコン" )]
-    [Tooltip( "付与されている状態異常のアイコン。HPゲージの子オブジェクトとしてゲージの左隣に配置し、" +
+    [Tooltip( "付与されている状態異常・撃破確定のアイコンを表示する枠。HPゲージの子オブジェクトとしてゲージの左隣に配置し、" +
               "位置・大きさはオブジェクト側で設定します" )]
     [SerializeField] private StatusEffectIconView _statusEffectIcon;
 
@@ -39,7 +40,6 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     private RectTransform _selfRectTransform;
     private Image _fillImage;
     private Image _predictedDamageImage;
-    private Image _defeatIconImage;
     private int _predictedDamageAmount;
     private bool _isProvisionalMoveIconVisible = true;  // 既定は表示可。操作中のキャラクターのみ一時的に不可とされる
     public Character TargetCharacter { get; private set; }
@@ -68,17 +68,11 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
         // 計算には影響しないため、Fillのfillamountを縮めた状態でもこの子は正しい位置に描画される)
         _predictedDamageImage = CreatePredictedDamageImage();
 
-        // 撃破確定アイコン(ゲージ本体=transformの子。ゲージ左端に固定サイズのバッジとして表示するため、
-        // fillamountで伸縮するFillではなくゲージ全体の左端を基準に配置する)
-        _defeatIconImage = CreateDefeatIconImage();
-
-        // 状態異常アイコンはシーン上に配置済みの子のため、上記で実行時に生成したゲージ類よりも奥に描画されてしまう。
-        // ゲージより手前に描画されるよう、撃破確定アイコンの直前へ並び順を移す
-        // (撃破確定アイコンと同じ位置に表示するが、同時には表示しないため前後関係は問わない)
+        // 状態異常・撃破確定のアイコンの枠はシーン上に配置済みの子のため、上記で実行時に生成したゲージ類よりも奥に描画されてしまう。
+        // ゲージより手前に描画されるよう、並び順を末尾へ移す
         if( _statusEffectIcon != null )
         {
             _statusEffectIcon.transform.SetAsLastSibling();
-            _defeatIconImage.transform.SetAsLastSibling();
         }
     }
 
@@ -164,12 +158,11 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     }
 
     /// <summary>
-    /// 撃破確定アイコンの表示を切り替えます。同じ位置に表示する状態異常のアイコンは、撃破確定アイコンの表示中は隠します
+    /// 撃破確定アイコンの表示を切り替えます。状態異常のアイコンと同じ枠の先頭に加え、時間経過で交互に表示します
     /// </summary>
     private void SetDefeatIconActive( bool isActive )
     {
-        _defeatIconImage.gameObject.SetActive( isActive );
-        if( _statusEffectIcon != null ) { _statusEffectIcon.SetSuppressed( isActive ); }
+        if( _statusEffectIcon != null ) { _statusEffectIcon.SetLeadingIcon( isActive ? _defeatIconSprite : null ); }
     }
 
     /// <summary>
@@ -253,30 +246,6 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
         rect.offsetMax = Vector2.zero;
 
         var image = go.GetComponent<Image>();
-        image.raycastTarget  = false;
-        image.gameObject.SetActive( false );
-        return image;
-    }
-
-    /// <summary>
-    /// 撃破確定アイコンのImageを、ゲージ本体(transform)の子として生成します。
-    /// アンカーをゲージ左端の中央1点に固定し、pivotを中心に取ることで、
-    /// Fillのfillamountに関わらず常にゲージ左端に固定サイズのバッジとして表示されます。
-    /// </summary>
-    private Image CreateDefeatIconImage()
-    {
-        var go = new GameObject( "DefeatIcon", typeof( RectTransform ), typeof( Image ) );
-        go.transform.SetParent( transform, false );
-
-        var rect = ( RectTransform ) go.transform;
-        rect.anchorMin         = new Vector2( 0f, 0.5f );
-        rect.anchorMax         = new Vector2( 0f, 0.5f );
-        rect.pivot             = new Vector2( 0.5f, 0.5f );
-        rect.sizeDelta         = new Vector2( Constants.HP_GAUGE_DEFEAT_ICON_SIZE, Constants.HP_GAUGE_DEFEAT_ICON_SIZE );
-        rect.anchoredPosition  = Vector2.zero;
-
-        var image = go.GetComponent<Image>();
-        image.sprite         = _defeatIconSprite;
         image.raycastTarget  = false;
         image.gameObject.SetActive( false );
         return image;
