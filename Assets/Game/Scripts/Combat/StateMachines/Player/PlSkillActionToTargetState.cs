@@ -296,7 +296,8 @@ namespace Frontier.Battle
 
         protected override bool AcceptDirection( InputContext context )
         {
-            context.Cursor = _stageCtrl.ConvertDirectionDependOnCameraAngle( context.Cursor );
+            // 入力そのままの方向を渡す。カメラの角度による変換が必要か(ステージ上の向きとして扱うか)は、対象の選び方ごとに異なるため、
+            // 各TargetingRange側で行う(通常攻撃と同じ選び方では、通常攻撃と同様に変換せずに候補を切り替える)
             if( Direction.NONE == context.Cursor ) { return false; }
 
             _targetSelector.AcceptDirection( context.Cursor, BuildTargetingContext() );

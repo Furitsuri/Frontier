@@ -154,11 +154,16 @@ namespace Frontier.Battle
             actionRangeCtrl.RefreshTargetableRange( TargetingMode.NORMAL_ATTACK, isFirstRefresh, isMoving, -1, -1 );
             Debug.Assert( 0 < actionRangeCtrl.ActionableTileData.RefAttackTargetTileIndicies.Count, "攻撃対象が存在しない状態で攻撃対象の更新処理が呼び出されました。" );
 
-            var targetingContext = new TargetingRangeContext { BtlRtnCtrl = _btlRtnCtrl, Presenter = _presenter, Owner = _plOwner, StageCtrl = _stageCtrl };
+            var targetingContext = BuildTargetingContext();
             List<CharacterKey> attackTargetCharaKeys = null;
             NormalAttackTargetingRange.RefreshFocusTarget( targetingContext, isMoving, ref attackTargetCharaKeys, ref _targetCharacter );
 
             TargetingPreviewHelper.RefreshPredictedDamageGauges( targetingContext, attackTargetCharaKeys );
+        }
+
+        private TargetingRangeContext BuildTargetingContext()
+        {
+            return new TargetingRangeContext { BtlRtnCtrl = _btlRtnCtrl, Presenter = _presenter, Owner = _plOwner, StageCtrl = _stageCtrl };
         }
 
         /// <summary>
@@ -286,7 +291,8 @@ namespace Frontier.Battle
         /// <returns>入力実行の有無</returns>
         protected override bool AcceptDirection( InputContext context )
         {
-            if( _stageCtrl.OperateTargetSelect( context.Cursor ) )
+            // 対象の選び方が通常攻撃と同じスキルと、方向入力の挙動を共通にするため、同じ処理を用いる
+            if( NormalAttackTargetingRange.TrySwitchTarget( BuildTargetingContext(), context.Cursor ) )
             {
                 // 攻撃対象キャラクターの情報を更新
                 RefreshTargetCharacter( false );

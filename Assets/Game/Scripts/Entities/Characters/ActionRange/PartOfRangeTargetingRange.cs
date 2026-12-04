@@ -12,7 +12,8 @@ namespace Frontier.Entities
     {
         static public void AcceptDirection( TargetingRangeContext context, Direction dir, bool isWithMove, ref int currentRange, int maxRange )
         {
-            context.StageCtrl.OperateGridCursor( dir );
+            // 入力の方向を、カメラの角度に応じたステージ上の方向へ変換してからカーソルを動かす
+            context.StageCtrl.OperateGridCursor( context.StageCtrl.ConvertDirectionDependOnCameraAngle( dir ) );
 
             var actionRangeCtrl     = context.Owner.BattleLogic.ActionRangeCtrl;
             var targetingRangeIndex = context.StageCtrl.GetCurrentGridIndex();

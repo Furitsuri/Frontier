@@ -9,11 +9,23 @@ namespace Frontier.Entities
     public static class NormalAttackTargetingRange
     {
         /// <summary>
-        /// 通常攻撃は方向転換した際の挙動がDirectionalTargetingRangeの処理と変わらないため、そのまま呼び出しています。
+        /// 方向入力を受け、攻撃可能範囲内の候補の間で攻撃対象(ターゲットカーソル)を切り替えます。
+        /// 向きや攻撃可能範囲は変えません(向き直りは、切り替え後のRefreshFocusTargetで対象へ向けて行います)。
+        /// 通常攻撃(PlAttackState)と、対象の選び方が通常攻撃と同じスキル(SkillTargetSelector)の双方から呼び出されます。
+        /// </summary>
+        /// <param name="dir">方向入力(カメラの角度による変換を行わない、入力そのままの方向)</param>
+        /// <returns>攻撃対象を切り替えたか</returns>
+        static public bool TrySwitchTarget( TargetingRangeContext context, Direction dir )
+        {
+            return context.StageCtrl.OperateTargetSelect( dir );
+        }
+
+        /// <summary>
+        /// SkillTargetSelectorの方向入力の受け口です。TrySwitchTargetを参照してください。
         /// </summary>
         static public void AcceptDirection( TargetingRangeContext context, Direction dir, bool isWithMove, ref int currentRange, int maxRange )
         {
-            DirectionalTargetingRange.AcceptDirection( context, dir, isWithMove, ref currentRange, maxRange );
+            TrySwitchTarget( context, dir );
         }
 
         static public void RefreshTargetableRange( TargetingRangeContext context, bool isFirstRefresh, bool isWithMove, int tileIndex, int currentRange, ActionableTileData actionableTileData )
