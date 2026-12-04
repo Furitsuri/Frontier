@@ -1,4 +1,5 @@
 ﻿using Frontier.Entities;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Frontier.UI
@@ -78,6 +79,28 @@ namespace Frontier.UI
             foreach( var ui in _pool.Values )
             {
                 ui.ClearPredictedDamage();
+            }
+        }
+
+        /// <summary>
+        /// HPゲージを表示中のキャラクターを列挙します
+        /// </summary>
+        public IEnumerable<Character> GetDisplayedCharacters()
+        {
+            foreach( var ui in _pool.Values )
+            {
+                if( ui.TargetCharacter != null ) { yield return ui.TargetCharacter; }
+            }
+        }
+
+        /// <summary>
+        /// 指定キャラクターのHPゲージに、状態異常のアイコンを設定します。空の場合は表示しません
+        /// </summary>
+        public void SetStatusEffectIcons( Character chara, IReadOnlyList<Sprite> icons, float switchInterval )
+        {
+            if( _pool.TryGet( chara, out var ui ) )
+            {
+                ui.SetStatusEffectIcons( icons, switchInterval );
             }
         }
 

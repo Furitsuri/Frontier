@@ -1,4 +1,5 @@
-﻿using Frontier.Entities;
+﻿using Frontier.Battle;
+using Frontier.Entities;
 using Frontier.UI;
 using System.Collections.Generic;
 using System.Text;
@@ -11,6 +12,8 @@ namespace Frontier.Presenter
     public class StatusPresenter
     {
         [Inject] private IUiSystem _uiSystem = null;
+        // 戦闘外(雇用・編成フェーズ等)では状態異常が存在しないため Optional にする
+        [Inject( Optional = true )] private StatusEffectRegistry _statusEffectReg = null;
 
         private StatusUI _statusUi = null;
         private TooltipUI _tooltipUi = null;
@@ -37,6 +40,23 @@ namespace Frontier.Presenter
             chara.BattleParams.GetDefBreakdown( chara.GetStatusRef, breakdown );
             string defText = FormatBreakdown( breakdown );
             _statusUi.SetBonusBreakdownText( atkText, defText );
+
+            RefreshStatusEffectIcons( chara );
+        }
+
+        /// <summary>
+        /// 付与されている状態異常のアイコンを表示します(頭上のHPゲージと同じアイコン)
+        /// </summary>
+        private void RefreshStatusEffectIcons( Character chara )
+        {
+            var effects = new List<StatusEffect>();
+            var icons   = new List<Sprite>();
+            _statusEffectReg?.CollectEffects( chara, effects );
+
+            var config = StatusEffectIconConfig.Load();
+            config?.CollectIcons( effects, icons );
+
+            _statusUi.SetStatusEffectIcons( icons, config?.SwitchInterval ?? 1f );
         }
 
         public void CloseCharacterStatus()

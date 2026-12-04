@@ -9,7 +9,7 @@ namespace Frontier.Battle
     /// 戦闘中にキャラクターへ付与された状態異常を保持し、その有無を判定します。
     /// 状態異常は、付与した側の軍のターンが開始する度に効果時間が減り、0になると解除されます。
     /// 付与した側・付与された側のどちらかが撃破された場合も解除されます。
-    /// 表示はまだ行っていません(内容の変化はOnChangedで通知します)。
+    /// 内容の変化はOnChangedで通知します(頭上のHPゲージのアイコン表示はStatusEffectIconPresenterが行います)。
     /// </summary>
     public class StatusEffectRegistry
     {
@@ -99,6 +99,20 @@ namespace Frontier.Battle
             var targetKey = target.GetCharacterKey();
             result = _entries.Find( entry => entry.TargetKey == targetKey && entry.Effect == effect );
             return result != null;
+        }
+
+        /// <summary>
+        /// 指定のキャラクターに付与されている状態異常の種類を、付与した順に集めます
+        /// </summary>
+        /// <param name="target">対象のキャラクター</param>
+        /// <param name="results">状態異常の種類の格納先(末尾に追加します)</param>
+        public void CollectEffects( Character target, List<StatusEffect> results )
+        {
+            var targetKey = target.GetCharacterKey();
+            foreach( var entry in _entries )
+            {
+                if( entry.TargetKey == targetKey ) { results.Add( entry.Effect ); }
+            }
         }
 
         /// <summary>

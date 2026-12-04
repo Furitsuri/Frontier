@@ -26,6 +26,7 @@ namespace Frontier.UI
         [SerializeField] private SkillBoxUI[] PassiveSkillBoxes;     // パッシブスキルの表示枠(EQUIPABLE_PASSIVE_SKILL_MAX_NUM個)
         [SerializeField] private SkillBoxUI UniqueSkillBox;          // 固有スキルの表示枠
         [SerializeField] private GameObject UniqueSkillLabel;        // 固有スキルの見出し(固有スキルが無い種別の場合は枠と共に非表示)
+        [SerializeField] private StatusEffectIconView _statusEffectIcon;   // 付与されている状態異常のアイコン(複数の場合は一定時間おきに切り替える)
         [SerializeField] private int _cameraAngleY              = 0;
         [SerializeField] private float _cameraLengthY = 1.0f;
         [SerializeField] private float _cameraLengthZ = 1.5f;
@@ -109,6 +110,16 @@ namespace Frontier.UI
             if( bonusValue == 0 ) { return string.Empty; }
 
             return ( bonusValue < 0 ) ? $"- {-bonusValue}" : $"+ {bonusValue}";
+        }
+
+        /// <summary>
+        /// 表示する状態異常のアイコンを設定します。空の場合は表示しません
+        /// </summary>
+        /// <param name="icons">表示するアイコン(複数の場合はこの順に切り替えます)</param>
+        /// <param name="switchInterval">アイコンを切り替える間隔(秒)</param>
+        public void SetStatusEffectIcons( IReadOnlyList<Sprite> icons, float switchInterval )
+        {
+            if( _statusEffectIcon != null ) { _statusEffectIcon.SetIcons( icons, switchInterval ); }
         }
 
         /// <summary>

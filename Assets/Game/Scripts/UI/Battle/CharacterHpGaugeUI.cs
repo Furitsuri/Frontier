@@ -1,4 +1,6 @@
 ﻿using Frontier.Entities;
+using Frontier.UI;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,6 +16,8 @@ using UnityEngine.UI;
 /// ばってん目のドクロ、Assets/Game/Textures/UI/DefeatIcon.png)を表示します。
 /// 加えて、対象が暫定的に移動している間は、ゲージの上部に暫定移動アイコン(丸いバッジ+折り返し矢印)を表示します。
 /// こちらは生死に関わる情報ではないため、ゲージには連ねず離して配置します。
+/// 状態異常が付与されている場合は、ゲージの左隣(ゲージに重ならない位置)に状態異常のアイコンを表示します
+/// (撃破確定アイコンと位置が重なるため、撃破確定アイコンを表示している間は、そちらを優先して状態異常のアイコンを隠します)。
 /// </summary>
 public class CharacterHpGaugeUI : UiMonoBehaviour
 {
@@ -24,6 +28,11 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     [Tooltip( "移動が確定していない(キャンセルで移動前に戻せる)キャラクターの頭上に表示するアイコン。" +
               "HPゲージの子オブジェクトとして配置し、位置・大きさ・画像・明滅アニメーションはオブジェクト側で設定します" )]
     [SerializeField] private GameObject _provisionalMoveIcon;
+
+    [Header( "状態異常アイコン" )]
+    [Tooltip( "付与されている状態異常のアイコン。HPゲージの子オブジェクトとしてゲージの左隣に配置し、" +
+              "位置・大きさはオブジェクト側で設定します" )]
+    [SerializeField] private StatusEffectIconView _statusEffectIcon;
 
     private RectTransform _btlUiRectTransform;
     private Camera _btlUiCamera;
@@ -62,6 +71,15 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
         // 撃破確定アイコン(ゲージ本体=transformの子。ゲージ左端に固定サイズのバッジとして表示するため、
         // fillamountで伸縮するFillではなくゲージ全体の左端を基準に配置する)
         _defeatIconImage = CreateDefeatIconImage();
+
+        // 状態異常アイコンはシーン上に配置済みの子のため、上記で実行時に生成したゲージ類よりも奥に描画されてしまう。
+        // ゲージより手前に描画されるよう、撃破確定アイコンの直前へ並び順を移す
+        // (撃破確定アイコンと同じ位置に表示するが、同時には表示しないため前後関係は問わない)
+        if( _statusEffectIcon != null )
+        {
+            _statusEffectIcon.transform.SetAsLastSibling();
+            _defeatIconImage.transform.SetAsLastSibling();
+        }
     }
 
     void Update()
@@ -121,7 +139,7 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
         {
             _fillImage.fillAmount = curRatio;
             _predictedDamageImage.gameObject.SetActive( false );
-            _defeatIconImage.gameObject.SetActive( false );
+            SetDefeatIconActive( false );
             return;
         }
 
@@ -142,7 +160,26 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
 
         // 予測ダメージで対象のHPが0以下になる(倒せる)場合は、撃破確定アイコンを表示する
         bool isLethal = TargetCharacter.GetStatusRef.CurHP <= _predictedDamageAmount;
-        _defeatIconImage.gameObject.SetActive( isLethal );
+        SetDefeatIconActive( isLethal );
+    }
+
+    /// <summary>
+    /// 撃破確定アイコンの表示を切り替えます。同じ位置に表示する状態異常のアイコンは、撃破確定アイコンの表示中は隠します
+    /// </summary>
+    private void SetDefeatIconActive( bool isActive )
+    {
+        _defeatIconImage.gameObject.SetActive( isActive );
+        if( _statusEffectIcon != null ) { _statusEffectIcon.SetSuppressed( isActive ); }
+    }
+
+    /// <summary>
+    /// 表示する状態異常のアイコンを設定します。空の場合は表示しません
+    /// </summary>
+    /// <param name="icons">表示するアイコン(複数の場合はこの順に切り替えます)</param>
+    /// <param name="switchInterval">アイコンを切り替える間隔(秒)</param>
+    public void SetStatusEffectIcons( IReadOnlyList<Sprite> icons, float switchInterval )
+    {
+        if( _statusEffectIcon != null ) { _statusEffectIcon.SetIcons( icons, switchInterval ); }
     }
 
     private void CreateBackgroundImage()
