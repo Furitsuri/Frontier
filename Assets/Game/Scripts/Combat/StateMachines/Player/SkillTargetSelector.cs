@@ -135,6 +135,17 @@ namespace Frontier.Battle
         /// </summary>
         public void UpdateFocusedTarget( Character target, TargetingRangeContext context )
         {
+            // 通常攻撃と同じ選び方では、フォーカス中の1体のみが攻撃対象となるため、攻撃対象の一覧と予測ダメージの表示も更新する
+            // (フォーカスの切り替えはグリッドカーソルの対象を移した後に呼ばれるため、更新処理はカーソルの対象を新たなフォーカスとする)
+            if( TargetingMode.NORMAL_ATTACK == _targetingMode )
+            {
+                _refreshFocusTargetCallbacks[( int ) _targetingMode]?.Invoke(
+                    context, _isMovingSkill, ref _attackTargetCharaKeys, ref _targetCharacter );
+
+                TargetingPreviewHelper.RefreshPredictedDamageGauges( context, _attackTargetCharaKeys );
+                return;
+            }
+
             _targetCharacter = target;
 
             // 直線状のスキル等は使用者の向きによって対象範囲が決まるため、フォーカスの切り替えでは向きを変えない

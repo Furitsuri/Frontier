@@ -37,10 +37,13 @@ namespace Frontier.Entities
 
         static public void RefreshFocusTarget( TargetingRangeContext context, bool isMovingSkill, ref List<CharacterKey> attackTargetCharaKeys, ref Character targetCharacter )
         {
-            attackTargetCharaKeys = context.Owner.BattleLogic.ActionRangeCtrl.GetAttackTargetCharacterKeys();
-
             var prevTargetCharacter = targetCharacter;
             targetCharacter         = context.BtlRtnCtrl.BtlCharaCdr.GetTargetCharacter();
+
+            // 通常攻撃と同じ選び方では、攻撃可能範囲内のキャラクターは選択の候補であり、攻撃するのは選択中の1体のみとなる
+            // (候補の数は ActionableTileData.RefAttackTargetTileIndicies から求める)
+            attackTargetCharaKeys = new List<CharacterKey>( 1 );
+            if( targetCharacter != null ) { attackTargetCharaKeys.Add( targetCharacter.GetCharacterKey() ); }
 
             if( prevTargetCharacter == targetCharacter ) { return; }
 

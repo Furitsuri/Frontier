@@ -287,7 +287,8 @@ namespace Frontier.Battle
             return true;
         }
 
-        protected override bool CanAcceptSub1() { return _phase == PlSkillActionPhase.PL_SKILL_ACTION_SELECT_GRID && 1 < _targetSelector.AttackTargetCharaKeys.Count; }
+        // 切り替え先となる候補の数で判定する(通常攻撃と同じ選び方では、攻撃対象の一覧はフォーカス中の1体のみとなるため)
+        protected override bool CanAcceptSub1() { return _phase == PlSkillActionPhase.PL_SKILL_ACTION_SELECT_GRID && 1 < _plOwner.BattleLogic.ActionRangeCtrl.ActionableTileData.RefAttackTargetTileIndicies.Count; }
         protected override bool CanAcceptSub2() { return CanAcceptSub1(); }
 
         protected override bool CanAcceptSub3() => _phase == PlSkillActionPhase.PL_SKILL_ACTION_SELECT_GRID && _targetSelector.IsAdjustableRange && 1 < _targetSelector.CurrentRange;
@@ -401,6 +402,7 @@ namespace Frontier.Battle
             {
                 _targetSelector.UpdateFocusedTarget( _btlRtnCtrl.BtlCharaCdr.GetTargetCharacter(), BuildTargetingContext() );
                 _btlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( _plOwner, _targetSelector.TargetCharacter );
+                _blinkController.Refresh( _targetSelector.AttackTargetCharaKeys, _useSkillID );    // 攻撃対象が変わると連携可能な味方も変わり得るため
                 RefreshLandingTileDisplay();
             }
         }
