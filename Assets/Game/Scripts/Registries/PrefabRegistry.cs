@@ -55,6 +55,8 @@ namespace Frontier.Registries
         [SerializeField] public GameObject HealEffectPrefab;            // 回復エフェクト用プレハブ(Timeline上のEffectEventMarkerで回復の適用タイミングを指定)
         [SerializeField] public GameObject TrapSetEffectPrefab;         // 罠を仕掛けるタイルに出すエフェクト用プレハブ(Timeline上のEffectEventMarkerで罠の設置タイミングを指定)
         [SerializeField] public GameObject TauntEffectPrefab;           // 挑発の対象に出すエフェクト用プレハブ(Timeline上のEffectEventMarkerで挑発状態の付与タイミングを指定)
+        [SerializeField] public GameObject FireBallPrefab;              // 火球の弾のプレハブ(FireBallコンポーネントを持つ)
+        [SerializeField] public GameObject FireBallExplosionEffectPrefab; // 火球の着弾時の爆発エフェクト用プレハブ(Timeline上のEffectEventMarkerでダメージのタイミングを指定)
 
         [Header( "Option関連" )]
         [SerializeField] public GameObject SliderOptionItemPrefab;      // スライダー形式のオプション項目プレハブ

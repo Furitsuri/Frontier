@@ -132,4 +132,7 @@ public enum LocKey
     EXPL_SKILL_HOLD_LINE,
     EXPL_SKILL_TAUNT,
     EXPL_SKILL_TRAP,
+
+    // 魔法スキル説明文
+    EXPL_SKILL_FIRE_BALL,
 }

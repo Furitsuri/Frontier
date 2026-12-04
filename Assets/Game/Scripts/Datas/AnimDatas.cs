@@ -28,6 +28,7 @@ namespace Frontier
             TELEGRAPH,      // 次のフェーズで使用する攻撃を予約した(予兆を表示した)ことを示す合図。全ての敵で共通して用いる短いモーション
             CAST,           // 回復等、攻撃以外の効果を範囲に及ぼすスキル(PartOfRangeSABase)の使用時のモーション
             SET_TRAP,       // 罠(TrapSA)をタイルに仕掛ける際のモーション
+            MAGIC,          // 魔法スキル(MagicSABase)の使用時のモーション。全ての魔法スキルで共通。魔法の発動タイミングはアニメーションイベント(BattleAnimationEventReceiver.CastMagicOnAnimEvent)で指定する
 
             NUM,
         }
@@ -50,7 +51,8 @@ namespace Frontier
             "Die",
             "Telegraph",
             "Cast",
-            "SetTrap"
+            "SetTrap",
+            "Magic"
         };
 
         /// <summary>
@@ -74,6 +76,7 @@ namespace Frontier
             AnimeConditionsTag.NONE,            // TELEGRAPH (合図のモーションを持たないキャラクターは再生しない。予兆の範囲表示のみとなる)
             AnimeConditionsTag.NONE,            // CAST (モーションを持たないキャラクターは再生しない。スキルのエフェクトのみとなる)
             AnimeConditionsTag.CAST,            // SET_TRAP
+            AnimeConditionsTag.CAST,            // MAGIC (魔法のモーションを持たないキャラクターは詠唱のモーションで代用する)
         };
 
         // 攻撃アニメーションのタグ。添字は、その攻撃の後に残っている追加の攻撃回数を表す

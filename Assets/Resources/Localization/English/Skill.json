@@ -5,6 +5,7 @@
     "EXPL_SKILL_HOLD_LINE": "Until your next phase, enemies pay +1 move cost to enter adjacent tiles. Tiles covered by two lines become impassable",
     "EXPL_SKILL_TAUNT": "Taunts enemies in the chosen area until your next phase, forcing them to attack you if they can",
     "EXPL_SKILL_TRAP": "Sets a trap within 2 tiles that deals 10 damage to an enemy stepping on it (lasts 3 turns, one per unit)",
+    "EXPL_SKILL_FIRE_BALL": "Hurls a fireball at a tile within 5 tiles, blasting everything within 2 tiles of the impact",
     "EXPL_PASSIVE_ATK_UP": "Increases ATK by 20%",
     "EXPL_PASSIVE_DEF_UP": "Increases DEF by 20%",
     "EXPL_UNIQUE_IRON_WILL": "Increases DEF by 10% (20% at Lv10+)",

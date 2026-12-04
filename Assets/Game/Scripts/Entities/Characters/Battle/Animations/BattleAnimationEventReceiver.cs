@@ -20,6 +20,7 @@ namespace Frontier.Entities
 
 
         public bool IsAttacked { get; set; } = false;                               // 攻撃対象にダメージを与えたか
+        public bool IsMagicCast { get; set; } = false;                              // 魔法の発動タイミング(CastMagicOnAnimEvent)に達したか
         public int AtkRemainingNum { get; private set; } = 0;                       // 攻撃シーケンスにおける残り攻撃回数
 
         /// <summary>
@@ -174,6 +175,17 @@ namespace Frontier.Entities
         /// </summary>
         public void SkillStrikeOnAnimEvent()
         {
+        }
+
+        /// <summary>
+        /// 魔法スキルのモーションにおいて、魔法を発動する(エフェクトを発生させる)タイミングを通知します。
+        /// ※各キャラクターの魔法モーション(AnimDatas.AnimeConditionsTag.MAGIC)から呼ばれます。
+        ///   何を発動するかは魔法スキル側(MagicSABase)が IsMagicCast を参照して決めるため、ここでは記録のみ行います。
+        ///   (他のモーションと共用しているクリップでは、魔法スキルの実行中以外にも呼ばれますが、記録するだけのため影響はありません)
+        /// </summary>
+        public void CastMagicOnAnimEvent()
+        {
+            IsMagicCast = true;
         }
 
         /// <summary>

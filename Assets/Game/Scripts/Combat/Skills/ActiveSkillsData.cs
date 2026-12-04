@@ -109,6 +109,7 @@ namespace Frontier.Combat
                 { ActiveSkillID.HEAL,          ( owner, targets, centerTile, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<HealSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.TRAP,          ( owner, targets, centerTile, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<TrapSA>( new object[] { owner, targets, centerTile }, false ) },
                 { ActiveSkillID.TAUNT,         ( owner, targets, centerTile, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<TauntSA>( new object[] { owner, targets }, false ) },
+                { ActiveSkillID.FIRE_BALL,     ( owner, targets, centerTile, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<FireBallSA>( new object[] { owner, targets, centerTile }, false ) },
             };
 
         static ActiveSkillsData()

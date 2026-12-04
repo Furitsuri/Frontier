@@ -16,6 +16,7 @@
         HOLD_LINE,
         TAUNT,
         TRAP,
+        FIRE_BALL,
 
         NUM,
     }

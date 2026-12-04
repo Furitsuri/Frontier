@@ -251,6 +251,28 @@
             "Param3": null,
             "Param4": null,
             "ExplainTextKey": "EXPL_SKILL_TRAP"
+        },
+        {
+            "Name": "FIRE_BALL",
+            "Cost": 3,
+            "SituationType": 0,
+            "ActionType": 2,
+            "Duration": 0,
+            "RangeShape": 0,
+            "RangeValue": 5,
+            "IsAdjustableRange": 0,
+            "TargetingMode": 1,
+            "TargetingRange": 2,
+            "IsMovingSkill": 0,
+            "IsCooperative": 0,
+            "AddAtkMag": 0.2,
+            "AddDefMag": 0,
+            "AddAtkNum": 0,
+            "Param1": null,
+            "Param2": null,
+            "Param3": null,
+            "Param4": null,
+            "ExplainTextKey": "EXPL_SKILL_FIRE_BALL"
         }
     ]
 }
