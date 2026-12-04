@@ -11,15 +11,14 @@ namespace Frontier.Combat
     /// <summary>
     /// 範囲内の敵を挑発状態(StatusEffect.TAUNTED)にするスキルの実行処理です。
     /// 挑発状態の敵は、使用者しか攻撃対象にしなくなります(StatusEffectRegistry.FindTaunter参照)。効果時間はスキルデータのDurationです。
-    /// 使用者はCASTのモーションを再生し、対象ごとにエフェクト(PrefabRegistry.TauntEffectPrefab)を再生します。
+    /// 魔法スキルと同様に、使用者は共通のモーション(CAST)を再生し、モーション内の発動タイミング(MagicSABase参照)で
+    /// 対象ごとにエフェクト(PrefabRegistry.TauntEffectPrefab)を再生します。
     /// エフェクト内に設定された EffectEventID.APPLY_EFFECT のタイミングで、挑発状態を付与します。
     /// </summary>
-    public class TauntSA : PartOfRangeSABase
+    public class TauntSA : MagicSABase
     {
         [Inject] private StatusEffectRegistry _statusEffectReg = null;
         [Inject] private PrefabRegistry _prefabReg              = null;
-
-        protected override AnimDatas.AnimeConditionsTag UseMotionTag => AnimDatas.AnimeConditionsTag.CAST;
 
         [Inject]
         public TauntSA( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
@@ -28,7 +27,7 @@ namespace Frontier.Combat
             _skillID = ActiveSkillID.TAUNT;
         }
 
-        protected override void BeginEffect()
+        protected override void OnCast()
         {
             int turns = ActiveSkillsData.data[( int ) _skillID].Duration;
 
@@ -38,6 +37,6 @@ namespace Frontier.Combat
             }
         }
 
-        protected override bool IsEffectFinished() => IsAllTimelineEffectsFinished();
+        protected override bool IsCastEffectFinished() => IsAllTimelineEffectsFinished();
     }
 }

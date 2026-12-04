@@ -52,7 +52,7 @@ MonoBehaviour:
   CooperativeConvergingLinesPrefab: {fileID: 1902869444003645472, guid: ab9f576b60059f648839937b3d500179, type: 3}
   HealEffectPrefab: {fileID: 3552900591386831566, guid: f21d7100d263d954994001303a2c44b2, type: 3}
   TrapSetEffectPrefab: {fileID: 0}
-  TauntEffectPrefab: {fileID: 0}
+  TauntEffectPrefab: {fileID: 6330397649096807631, guid: c0dd10091b6c0fa48ad413babbd0d3c7, type: 3}
   FireBallPrefab: {fileID: 3017245539195655991, guid: c5e2a844b1217ac4ba147ee4120f2ca9, type: 3}
   FireBallExplosionEffectPrefab: {fileID: 1732460477958620140, guid: 082ff5b12b68ef342915f61a0901d45c, type: 3}
   SliderOptionItemPrefab: {fileID: 4966168016440332519, guid: 503815c979ede584f8181e61a9cf4df9, type: 3}
