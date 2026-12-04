@@ -7,7 +7,7 @@ namespace Frontier.Combat
 {
     /// <summary>
     /// 魔法スキルの共通処理です。
-    /// 使用者は全ての魔法スキルで共通のモーション(AnimDatas.AnimeConditionsTag.MAGIC)を再生し、
+    /// 使用者は全ての魔法スキルで共通のモーション(AnimDatas.AnimeConditionsTag.CAST)を再生し、
     /// モーション内のアニメーションイベント(BattleAnimationEventReceiver.CastMagicOnAnimEvent)のタイミングで魔法を発動(OnCast)します。
     /// 発動後のエフェクトや効果の適用は、派生クラス(魔法ごと)で定義します。
     /// MEMO : イベントを持たないモーションで代用しているキャラクターや、モーション自体を持たないキャラクターの場合は、
@@ -17,7 +17,7 @@ namespace Frontier.Combat
     {
         private bool _isCast;   // 魔法を発動したか
 
-        protected sealed override AnimDatas.AnimeConditionsTag UseMotionTag => AnimDatas.AnimeConditionsTag.MAGIC;
+        protected sealed override AnimDatas.AnimeConditionsTag UseMotionTag => AnimDatas.AnimeConditionsTag.CAST;
 
         protected MagicSABase( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
             : base( owner, targetCharaKeys, btlRtnCtrl, stageCtrl )

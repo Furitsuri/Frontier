@@ -14,9 +14,10 @@ namespace Frontier.Combat
     /// 回復量はスキルデータのHealAmount(汎用パラメータ1)で、最大HPを超えては回復しません。
     /// 対象ごとに回復エフェクト(PrefabRegistry.HealEffectPrefab)を再生し、エフェクト内に設定された
     /// EffectEventID.APPLY_EFFECT のタイミングで回復を適用・回復量を表示します(タイミングはエフェクトのTimeline上のEffectEventMarkerで調整)。
-    /// 使用者はCASTのモーションを再生します(Animatorに無いキャラクターは再生せず、エフェクトのみとなります)。
+    /// 魔法スキルのため、使用者は魔法共通のモーション(CAST)を再生し、モーション内の発動タイミング(MagicSABase参照)でエフェクトの再生を開始します
+    /// (Animatorに無いキャラクターは再生せず、即座に発動します)。
     /// </summary>
-    public class HealSA : PartOfRangeSABase
+    public class HealSA : MagicSABase
     {
         private enum HealSAState
         {
@@ -24,8 +25,6 @@ namespace Frontier.Combat
             WAIT_END,
             END,
         }
-
-        protected override AnimDatas.AnimeConditionsTag UseMotionTag => AnimDatas.AnimeConditionsTag.CAST;
 
         [Inject] private PrefabRegistry _prefabReg = null;
 
@@ -39,7 +38,7 @@ namespace Frontier.Combat
             _skillID = ActiveSkillID.HEAL;
         }
 
-        protected override void BeginEffect()
+        protected override void BeginCasting()
         {
             // 回復量を予測値として設定する
             // MEMO : 実行時点では使用したスキルのフラグが「使用中(ON)」から「使用済み」へ移っており、
@@ -50,7 +49,10 @@ namespace Frontier.Combat
                 int heal = HealForecaster.Forecast( _owner, target, _skillID );
                 target.BattleParams.TmpParam.SetExpectedHpChange( heal, heal );
             }
+        }
 
+        protected override void OnCast()
+        {
             // HPが全快の対象など、実際には回復しない対象にはエフェクトを再生しない(回復量が0のため適用・表示も不要)
             foreach( var target in _targetCharacters )
             {
@@ -63,7 +65,7 @@ namespace Frontier.Combat
             _state          = HealSAState.WAIT_EFFECT;
         }
 
-        protected override void UpdateEffect()
+        protected override void UpdateCastEffect()
         {
             _elapsedTime += DeltaTimeProvider.DeltaTime;
 
@@ -88,7 +90,7 @@ namespace Frontier.Combat
             }
         }
 
-        protected override bool IsEffectFinished()
+        protected override bool IsCastEffectFinished()
         {
             return _state == HealSAState.END;
         }

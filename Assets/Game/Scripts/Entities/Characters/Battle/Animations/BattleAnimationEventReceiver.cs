@@ -179,7 +179,7 @@ namespace Frontier.Entities
 
         /// <summary>
         /// 魔法スキルのモーションにおいて、魔法を発動する(エフェクトを発生させる)タイミングを通知します。
-        /// ※各キャラクターの魔法モーション(AnimDatas.AnimeConditionsTag.MAGIC)から呼ばれます。
+        /// ※各キャラクターの魔法モーション(AnimDatas.AnimeConditionsTag.CAST)から呼ばれます。
         ///   何を発動するかは魔法スキル側(MagicSABase)が IsMagicCast を参照して決めるため、ここでは記録のみ行います。
         ///   (他のモーションと共用しているクリップでは、魔法スキルの実行中以外にも呼ばれますが、記録するだけのため影響はありません)
         /// </summary>
