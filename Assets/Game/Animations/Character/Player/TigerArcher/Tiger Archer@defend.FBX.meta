@@ -1,221 +1,596 @@
 fileFormatVersion: 2
 guid: b01fcf90e16248245bd69118afc59a87
 ModelImporter:
-  serializedVersion: 21
-  fileIDToRecycleName:
-    100000: arrow
-    100002: ArrowBone01
-    100004: bow
-    100006: BowBone01
-    100008: BowBone02
-    100010: BowBone03
-    100012: BowBone04
-    100014: Falkonian
-    100016: //RootNode
-    100018: FalkonianRig
-    100020: FalkonianRigHead
-    100022: FalkonianRigLArm1
-    100024: FalkonianRigLArm2
-    100026: FalkonianRigLArmCollarbone
-    100028: FalkonianRigLArmFinger1
-    100030: FalkonianRigLArmFinger2
-    100032: FalkonianRigLArmPalm
-    100034: FalkonianRigLArmThumb1
-    100036: FalkonianRigLArmThumb2
-    100038: FalkonianRigLLeg1
-    100040: FalkonianRigLLeg2
-    100042: FalkonianRigLLegAnkle
-    100044: FalkonianRigLLegFoot1
-    100046: FalkonianRigLLegPlatform
-    100048: FalkonianRigMace
-    100050: FalkonianRigNeck
-    100052: FalkonianRigPelvis
-    100054: FalkonianRigRArm1
-    100056: FalkonianRigRArm2
-    100058: FalkonianRigRArmCollarbone
-    100060: FalkonianRigRArmFinger1
-    100062: FalkonianRigRArmFinger2
-    100064: FalkonianRigRArmPalm
-    100066: FalkonianRigRArmThumb1
-    100068: FalkonianRigRArmThumb2
-    100070: FalkonianRigRibcage
-    100072: FalkonianRigRLeg1
-    100074: FalkonianRigRLeg2
-    100076: FalkonianRigRLegAnkle
-    100078: FalkonianRigRLegFoot1
-    100080: FalkonianRigRLegPlatform
-    100082: FalkonianRigShield
-    100084: FalkonianRigSpine1
-    100086: FalkonianRigSpine2
-    100088: FalkonianRigTail1
-    100090: FalkonianRigTail2
-    100092: FalkonianRigTail3
-    100094: FalkonianRigTail4
-    100096: FalkonianRigTail5
-    100098: IK Chain001
-    100100: Rig
-    100102: RigHead
-    100104: RigLArm1
-    100106: RigLArm2
-    100108: RigLArmCollarbone
-    100110: RigLArmFinger1
-    100112: RigLArmFinger2
-    100114: RigLArmPalm
-    100116: RigLArmThumb1
-    100118: RigLArmThumb2
-    100120: RigLLeg1
-    100122: RigLLeg2
-    100124: RigLLegAnkle
-    100126: RigLLegFoot1
-    100128: RigLLegPlatform
-    100130: RigMace
-    100132: RigNeck
-    100134: RigPelvis
-    100136: RigRArm1
-    100138: RigRArm2
-    100140: RigRArmCollarbone
-    100142: RigRArmFinger1
-    100144: RigRArmFinger2
-    100146: RigRArmPalm
-    100148: RigRArmThumb1
-    100150: RigRArmThumb2
-    100152: RigRibcage
-    100154: RigRLeg1
-    100156: RigRLeg2
-    100158: RigRLegAnkle
-    100160: RigRLegFoot1
-    100162: RigRLegPlatform
-    100164: RigShield
-    100166: RigSpine1
-    100168: RigSpine2
-    100170: RigTail1
-    100172: RigTail2
-    100174: RigTail3
-    100176: RigTail4
-    100178: RigTail5
-    400000: arrow
-    400002: ArrowBone01
-    400004: bow
-    400006: BowBone01
-    400008: BowBone02
-    400010: BowBone03
-    400012: BowBone04
-    400014: Falkonian
-    400016: //RootNode
-    400018: FalkonianRig
-    400020: FalkonianRigHead
-    400022: FalkonianRigLArm1
-    400024: FalkonianRigLArm2
-    400026: FalkonianRigLArmCollarbone
-    400028: FalkonianRigLArmFinger1
-    400030: FalkonianRigLArmFinger2
-    400032: FalkonianRigLArmPalm
-    400034: FalkonianRigLArmThumb1
-    400036: FalkonianRigLArmThumb2
-    400038: FalkonianRigLLeg1
-    400040: FalkonianRigLLeg2
-    400042: FalkonianRigLLegAnkle
-    400044: FalkonianRigLLegFoot1
-    400046: FalkonianRigLLegPlatform
-    400048: FalkonianRigMace
-    400050: FalkonianRigNeck
-    400052: FalkonianRigPelvis
-    400054: FalkonianRigRArm1
-    400056: FalkonianRigRArm2
-    400058: FalkonianRigRArmCollarbone
-    400060: FalkonianRigRArmFinger1
-    400062: FalkonianRigRArmFinger2
-    400064: FalkonianRigRArmPalm
-    400066: FalkonianRigRArmThumb1
-    400068: FalkonianRigRArmThumb2
-    400070: FalkonianRigRibcage
-    400072: FalkonianRigRLeg1
-    400074: FalkonianRigRLeg2
-    400076: FalkonianRigRLegAnkle
-    400078: FalkonianRigRLegFoot1
-    400080: FalkonianRigRLegPlatform
-    400082: FalkonianRigShield
-    400084: FalkonianRigSpine1
-    400086: FalkonianRigSpine2
-    400088: FalkonianRigTail1
-    400090: FalkonianRigTail2
-    400092: FalkonianRigTail3
-    400094: FalkonianRigTail4
-    400096: FalkonianRigTail5
-    400098: IK Chain001
-    400100: Rig
-    400102: RigHead
-    400104: RigLArm1
-    400106: RigLArm2
-    400108: RigLArmCollarbone
-    400110: RigLArmFinger1
-    400112: RigLArmFinger2
-    400114: RigLArmPalm
-    400116: RigLArmThumb1
-    400118: RigLArmThumb2
-    400120: RigLLeg1
-    400122: RigLLeg2
-    400124: RigLLegAnkle
-    400126: RigLLegFoot1
-    400128: RigLLegPlatform
-    400130: RigMace
-    400132: RigNeck
-    400134: RigPelvis
-    400136: RigRArm1
-    400138: RigRArm2
-    400140: RigRArmCollarbone
-    400142: RigRArmFinger1
-    400144: RigRArmFinger2
-    400146: RigRArmPalm
-    400148: RigRArmThumb1
-    400150: RigRArmThumb2
-    400152: RigRibcage
-    400154: RigRLeg1
-    400156: RigRLeg2
-    400158: RigRLegAnkle
-    400160: RigRLegFoot1
-    400162: RigRLegPlatform
-    400164: RigShield
-    400166: RigSpine1
-    400168: RigSpine2
-    400170: RigTail1
-    400172: RigTail2
-    400174: RigTail3
-    400176: RigTail4
-    400178: RigTail5
-    4300000: Falkonian
-    4300002: bow
-    4300004: arrow
-    7400000: defend
-    9500000: //RootNode
-    11100000: //RootNode
-    13700000: arrow
-    13700002: bow
-    13700004: Falkonian
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      1: 100000
+    second: arrow
+  - first:
+      1: 100002
+    second: ArrowBone01
+  - first:
+      1: 100004
+    second: bow
+  - first:
+      1: 100006
+    second: BowBone01
+  - first:
+      1: 100008
+    second: BowBone02
+  - first:
+      1: 100010
+    second: BowBone03
+  - first:
+      1: 100012
+    second: BowBone04
+  - first:
+      1: 100014
+    second: Falkonian
+  - first:
+      1: 100016
+    second: //RootNode
+  - first:
+      1: 100018
+    second: FalkonianRig
+  - first:
+      1: 100020
+    second: FalkonianRigHead
+  - first:
+      1: 100022
+    second: FalkonianRigLArm1
+  - first:
+      1: 100024
+    second: FalkonianRigLArm2
+  - first:
+      1: 100026
+    second: FalkonianRigLArmCollarbone
+  - first:
+      1: 100028
+    second: FalkonianRigLArmFinger1
+  - first:
+      1: 100030
+    second: FalkonianRigLArmFinger2
+  - first:
+      1: 100032
+    second: FalkonianRigLArmPalm
+  - first:
+      1: 100034
+    second: FalkonianRigLArmThumb1
+  - first:
+      1: 100036
+    second: FalkonianRigLArmThumb2
+  - first:
+      1: 100038
+    second: FalkonianRigLLeg1
+  - first:
+      1: 100040
+    second: FalkonianRigLLeg2
+  - first:
+      1: 100042
+    second: FalkonianRigLLegAnkle
+  - first:
+      1: 100044
+    second: FalkonianRigLLegFoot1
+  - first:
+      1: 100046
+    second: FalkonianRigLLegPlatform
+  - first:
+      1: 100048
+    second: FalkonianRigMace
+  - first:
+      1: 100050
+    second: FalkonianRigNeck
+  - first:
+      1: 100052
+    second: FalkonianRigPelvis
+  - first:
+      1: 100054
+    second: FalkonianRigRArm1
+  - first:
+      1: 100056
+    second: FalkonianRigRArm2
+  - first:
+      1: 100058
+    second: FalkonianRigRArmCollarbone
+  - first:
+      1: 100060
+    second: FalkonianRigRArmFinger1
+  - first:
+      1: 100062
+    second: FalkonianRigRArmFinger2
+  - first:
+      1: 100064
+    second: FalkonianRigRArmPalm
+  - first:
+      1: 100066
+    second: FalkonianRigRArmThumb1
+  - first:
+      1: 100068
+    second: FalkonianRigRArmThumb2
+  - first:
+      1: 100070
+    second: FalkonianRigRibcage
+  - first:
+      1: 100072
+    second: FalkonianRigRLeg1
+  - first:
+      1: 100074
+    second: FalkonianRigRLeg2
+  - first:
+      1: 100076
+    second: FalkonianRigRLegAnkle
+  - first:
+      1: 100078
+    second: FalkonianRigRLegFoot1
+  - first:
+      1: 100080
+    second: FalkonianRigRLegPlatform
+  - first:
+      1: 100082
+    second: FalkonianRigShield
+  - first:
+      1: 100084
+    second: FalkonianRigSpine1
+  - first:
+      1: 100086
+    second: FalkonianRigSpine2
+  - first:
+      1: 100088
+    second: FalkonianRigTail1
+  - first:
+      1: 100090
+    second: FalkonianRigTail2
+  - first:
+      1: 100092
+    second: FalkonianRigTail3
+  - first:
+      1: 100094
+    second: FalkonianRigTail4
+  - first:
+      1: 100096
+    second: FalkonianRigTail5
+  - first:
+      1: 100098
+    second: IK Chain001
+  - first:
+      1: 100100
+    second: Rig
+  - first:
+      1: 100102
+    second: RigHead
+  - first:
+      1: 100104
+    second: RigLArm1
+  - first:
+      1: 100106
+    second: RigLArm2
+  - first:
+      1: 100108
+    second: RigLArmCollarbone
+  - first:
+      1: 100110
+    second: RigLArmFinger1
+  - first:
+      1: 100112
+    second: RigLArmFinger2
+  - first:
+      1: 100114
+    second: RigLArmPalm
+  - first:
+      1: 100116
+    second: RigLArmThumb1
+  - first:
+      1: 100118
+    second: RigLArmThumb2
+  - first:
+      1: 100120
+    second: RigLLeg1
+  - first:
+      1: 100122
+    second: RigLLeg2
+  - first:
+      1: 100124
+    second: RigLLegAnkle
+  - first:
+      1: 100126
+    second: RigLLegFoot1
+  - first:
+      1: 100128
+    second: RigLLegPlatform
+  - first:
+      1: 100130
+    second: RigMace
+  - first:
+      1: 100132
+    second: RigNeck
+  - first:
+      1: 100134
+    second: RigPelvis
+  - first:
+      1: 100136
+    second: RigRArm1
+  - first:
+      1: 100138
+    second: RigRArm2
+  - first:
+      1: 100140
+    second: RigRArmCollarbone
+  - first:
+      1: 100142
+    second: RigRArmFinger1
+  - first:
+      1: 100144
+    second: RigRArmFinger2
+  - first:
+      1: 100146
+    second: RigRArmPalm
+  - first:
+      1: 100148
+    second: RigRArmThumb1
+  - first:
+      1: 100150
+    second: RigRArmThumb2
+  - first:
+      1: 100152
+    second: RigRibcage
+  - first:
+      1: 100154
+    second: RigRLeg1
+  - first:
+      1: 100156
+    second: RigRLeg2
+  - first:
+      1: 100158
+    second: RigRLegAnkle
+  - first:
+      1: 100160
+    second: RigRLegFoot1
+  - first:
+      1: 100162
+    second: RigRLegPlatform
+  - first:
+      1: 100164
+    second: RigShield
+  - first:
+      1: 100166
+    second: RigSpine1
+  - first:
+      1: 100168
+    second: RigSpine2
+  - first:
+      1: 100170
+    second: RigTail1
+  - first:
+      1: 100172
+    second: RigTail2
+  - first:
+      1: 100174
+    second: RigTail3
+  - first:
+      1: 100176
+    second: RigTail4
+  - first:
+      1: 100178
+    second: RigTail5
+  - first:
+      4: 400000
+    second: arrow
+  - first:
+      4: 400002
+    second: ArrowBone01
+  - first:
+      4: 400004
+    second: bow
+  - first:
+      4: 400006
+    second: BowBone01
+  - first:
+      4: 400008
+    second: BowBone02
+  - first:
+      4: 400010
+    second: BowBone03
+  - first:
+      4: 400012
+    second: BowBone04
+  - first:
+      4: 400014
+    second: Falkonian
+  - first:
+      4: 400016
+    second: //RootNode
+  - first:
+      4: 400018
+    second: FalkonianRig
+  - first:
+      4: 400020
+    second: FalkonianRigHead
+  - first:
+      4: 400022
+    second: FalkonianRigLArm1
+  - first:
+      4: 400024
+    second: FalkonianRigLArm2
+  - first:
+      4: 400026
+    second: FalkonianRigLArmCollarbone
+  - first:
+      4: 400028
+    second: FalkonianRigLArmFinger1
+  - first:
+      4: 400030
+    second: FalkonianRigLArmFinger2
+  - first:
+      4: 400032
+    second: FalkonianRigLArmPalm
+  - first:
+      4: 400034
+    second: FalkonianRigLArmThumb1
+  - first:
+      4: 400036
+    second: FalkonianRigLArmThumb2
+  - first:
+      4: 400038
+    second: FalkonianRigLLeg1
+  - first:
+      4: 400040
+    second: FalkonianRigLLeg2
+  - first:
+      4: 400042
+    second: FalkonianRigLLegAnkle
+  - first:
+      4: 400044
+    second: FalkonianRigLLegFoot1
+  - first:
+      4: 400046
+    second: FalkonianRigLLegPlatform
+  - first:
+      4: 400048
+    second: FalkonianRigMace
+  - first:
+      4: 400050
+    second: FalkonianRigNeck
+  - first:
+      4: 400052
+    second: FalkonianRigPelvis
+  - first:
+      4: 400054
+    second: FalkonianRigRArm1
+  - first:
+      4: 400056
+    second: FalkonianRigRArm2
+  - first:
+      4: 400058
+    second: FalkonianRigRArmCollarbone
+  - first:
+      4: 400060
+    second: FalkonianRigRArmFinger1
+  - first:
+      4: 400062
+    second: FalkonianRigRArmFinger2
+  - first:
+      4: 400064
+    second: FalkonianRigRArmPalm
+  - first:
+      4: 400066
+    second: FalkonianRigRArmThumb1
+  - first:
+      4: 400068
+    second: FalkonianRigRArmThumb2
+  - first:
+      4: 400070
+    second: FalkonianRigRibcage
+  - first:
+      4: 400072
+    second: FalkonianRigRLeg1
+  - first:
+      4: 400074
+    second: FalkonianRigRLeg2
+  - first:
+      4: 400076
+    second: FalkonianRigRLegAnkle
+  - first:
+      4: 400078
+    second: FalkonianRigRLegFoot1
+  - first:
+      4: 400080
+    second: FalkonianRigRLegPlatform
+  - first:
+      4: 400082
+    second: FalkonianRigShield
+  - first:
+      4: 400084
+    second: FalkonianRigSpine1
+  - first:
+      4: 400086
+    second: FalkonianRigSpine2
+  - first:
+      4: 400088
+    second: FalkonianRigTail1
+  - first:
+      4: 400090
+    second: FalkonianRigTail2
+  - first:
+      4: 400092
+    second: FalkonianRigTail3
+  - first:
+      4: 400094
+    second: FalkonianRigTail4
+  - first:
+      4: 400096
+    second: FalkonianRigTail5
+  - first:
+      4: 400098
+    second: IK Chain001
+  - first:
+      4: 400100
+    second: Rig
+  - first:
+      4: 400102
+    second: RigHead
+  - first:
+      4: 400104
+    second: RigLArm1
+  - first:
+      4: 400106
+    second: RigLArm2
+  - first:
+      4: 400108
+    second: RigLArmCollarbone
+  - first:
+      4: 400110
+    second: RigLArmFinger1
+  - first:
+      4: 400112
+    second: RigLArmFinger2
+  - first:
+      4: 400114
+    second: RigLArmPalm
+  - first:
+      4: 400116
+    second: RigLArmThumb1
+  - first:
+      4: 400118
+    second: RigLArmThumb2
+  - first:
+      4: 400120
+    second: RigLLeg1
+  - first:
+      4: 400122
+    second: RigLLeg2
+  - first:
+      4: 400124
+    second: RigLLegAnkle
+  - first:
+      4: 400126
+    second: RigLLegFoot1
+  - first:
+      4: 400128
+    second: RigLLegPlatform
+  - first:
+      4: 400130
+    second: RigMace
+  - first:
+      4: 400132
+    second: RigNeck
+  - first:
+      4: 400134
+    second: RigPelvis
+  - first:
+      4: 400136
+    second: RigRArm1
+  - first:
+      4: 400138
+    second: RigRArm2
+  - first:
+      4: 400140
+    second: RigRArmCollarbone
+  - first:
+      4: 400142
+    second: RigRArmFinger1
+  - first:
+      4: 400144
+    second: RigRArmFinger2
+  - first:
+      4: 400146
+    second: RigRArmPalm
+  - first:
+      4: 400148
+    second: RigRArmThumb1
+  - first:
+      4: 400150
+    second: RigRArmThumb2
+  - first:
+      4: 400152
+    second: RigRibcage
+  - first:
+      4: 400154
+    second: RigRLeg1
+  - first:
+      4: 400156
+    second: RigRLeg2
+  - first:
+      4: 400158
+    second: RigRLegAnkle
+  - first:
+      4: 400160
+    second: RigRLegFoot1
+  - first:
+      4: 400162
+    second: RigRLegPlatform
+  - first:
+      4: 400164
+    second: RigShield
+  - first:
+      4: 400166
+    second: RigSpine1
+  - first:
+      4: 400168
+    second: RigSpine2
+  - first:
+      4: 400170
+    second: RigTail1
+  - first:
+      4: 400172
+    second: RigTail2
+  - first:
+      4: 400174
+    second: RigTail3
+  - first:
+      4: 400176
+    second: RigTail4
+  - first:
+      4: 400178
+    second: RigTail5
+  - first:
+      43: 4300000
+    second: Falkonian
+  - first:
+      43: 4300002
+    second: bow
+  - first:
+      43: 4300004
+    second: arrow
+  - first:
+      74: 7400000
+    second: defend
+  - first:
+      95: 9500000
+    second: //RootNode
+  - first:
+      111: 11100000
+    second: //RootNode
+  - first:
+      137: 13700000
+    second: arrow
+  - first:
+      137: 13700002
+    second: bow
+  - first:
+      137: 13700004
+    second: Falkonian
+  externalObjects: {}
   materials:
-    importMaterials: 0
+    materialImportMode: 0
     materialName: 0
     materialSearch: 1
+    materialLocation: 0
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
     resampleCurves: 1
     optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
     motionNodeName: 
     rigImportErrors: 
-    rigImportWarnings: "Copied Avatar Rig Configuration mis-match. Inbetween bone
-      rotation in copied configuration does not match rotation in animation file:\n\t'RigSpine1'
-      : rotation error = 7.236226 deg\n\t'RigRibcage' : rotation error = 24.459023
-      deg\n"
+    rigImportWarnings: 
     animationImportErrors: 
-    animationImportWarnings: "\nClip 'Take 001' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar to
-      improve retargeting quality.\n\t'RigLLegFoot1' has translation animation that
-      will be discarded.\n\t'RigSpine1' is inbetween humanoid transforms and has rotation
-      animation that will be discarded.\n\t'RigRibcage' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n"
+    animationImportWarnings: 
     animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
     animationCompression: 3
     animationRotationError: 0.5
     animationPositionError: 0.5
@@ -227,6 +602,7 @@ ModelImporter:
     - serializedVersion: 16
       name: defend
       takeName: Take 001
+      internalID: 7400000
       firstFrame: 0
       lastFrame: 40
       wrapMode: 2
@@ -247,7 +623,14 @@ ModelImporter:
       mirror: 0
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
-      events: []
+      events:
+      - time: 0.45
+        functionName: CastMagicOnAnimEvent
+        data: 
+        objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       transformMask: []
       maskType: 0
       maskSource: {instanceID: 0}
@@ -258,263 +641,50 @@ ModelImporter:
     globalScale: 0.01
     meshCompression: 0
     addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 0
     importVisibility: 0
     importBlendShapes: 1
     importCameras: 0
     importLights: 0
+    nodeNameCollisionStrategy: 0
+    fileIdsGeneration: 1
     swapUVChannels: 0
     generateSecondaryUV: 0
     useFileUnits: 1
-    optimizeMeshForGPU: 1
     keepQuads: 0
     weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    meshOptimizationFlags: -1
+    indexFormat: 1
     secondaryUVAngleDistortion: 8
     secondaryUVAreaDistortion: 15.000001
     secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 0
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
     secondaryUVPackMargin: 4
     useFileScale: 0
+    strictVertexDataChecks: 0
   tangentSpace:
     normalSmoothAngle: 60
     normalImportMode: 0
     tangentImportMode: 4
     normalCalculationMode: 0
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 1
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
   importAnimation: 1
-  copyAvatar: 0
   humanDescription:
-    serializedVersion: 2
-    human:
-    - boneName: RigPelvis
-      humanName: Hips
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLLeg1
-      humanName: LeftUpperLeg
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRLeg1
-      humanName: RightUpperLeg
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLLeg2
-      humanName: LeftLowerLeg
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRLeg2
-      humanName: RightLowerLeg
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLLegAnkle
-      humanName: LeftFoot
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRLegAnkle
-      humanName: RightFoot
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigSpine2
-      humanName: Spine
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigNeck
-      humanName: Neck
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigHead
-      humanName: Head
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRArmCollarbone
-      humanName: RightShoulder
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLArm1
-      humanName: LeftUpperArm
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRArm1
-      humanName: RightUpperArm
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLArm2
-      humanName: LeftLowerArm
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRArm2
-      humanName: RightLowerArm
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLArmPalm
-      humanName: LeftHand
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRArmPalm
-      humanName: RightHand
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLLegFoot1
-      humanName: LeftToes
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRLegFoot1
-      humanName: RightToes
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLArmThumb1
-      humanName: Left Thumb Proximal
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLArmThumb2
-      humanName: Left Thumb Intermediate
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: BowBone01
-      humanName: Left Little Proximal
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: BowBone02
-      humanName: Left Little Intermediate
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: BowBone03
-      humanName: Left Little Distal
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRArmThumb1
-      humanName: Right Thumb Proximal
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRArmThumb2
-      humanName: Right Thumb Intermediate
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRArmFinger1
-      humanName: Right Little Proximal
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigRArmFinger2
-      humanName: Right Little Intermediate
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RigLArmCollarbone
-      humanName: LeftShoulder
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
+    serializedVersion: 3
+    human: []
     skeleton:
     - name: Tiger Archer(Clone)
       parentName: 
@@ -773,14 +943,19 @@ ModelImporter:
     armStretch: 0.05
     legStretch: 0.05
     feetSpacing: 0
+    globalScale: 0.01
     rootMotionBoneName: 
-    rootMotionBoneRotation: {x: 0, y: 0, z: 0, w: 1}
     hasTranslationDoF: 0
     hasExtraRoot: 1
     skeletonHasParents: 0
   lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 2
   humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 0
+  importBlendShapeDeformPercent: 0
+  remapMaterialsIfMaterialImportModeIsNone: 1
   additionalBone: 1
   userData: 
   assetBundleName: 
