@@ -247,7 +247,7 @@ namespace Frontier.Battle
             // 防御側が自己バフスキル(GUARD等)を使用している場合はバフシーケンスを登録する(必ずスキルのシーケンスより先に登録する)
             foreach( var defender in _interveningPlayers ) { defender.BattleLogic.RegistSelfBuffSequences(); }
 
-            _sequenceFcd.RegistSkillAction( _attackCharacter, _targetCharacter, _attackOption.SkillID, _attackOption.AttackTargetKeys ?? new List<CharacterKey>() );    // スキルのシーケンス処理に移行
+            _sequenceFcd.RegistSkillAction( _attackCharacter, _targetCharacter, _attackOption.SkillID, _attackOption.AttackTargetKeys ?? new List<CharacterKey>(), _attackOption.CenterTileIndex );    // スキルのシーケンス処理に移行
 
             _phase = EmSkillPhase.EM_SKILL_EXECUTE;
         }

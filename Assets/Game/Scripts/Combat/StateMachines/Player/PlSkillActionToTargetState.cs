@@ -524,6 +524,10 @@ namespace Frontier.Battle
 
         private void ExecuteSkill()
         {
+            // 範囲の一部を選ぶスキル(TargetingMode.PART_OF_RANGE)は、グリッドカーソルの位置が範囲の中心となる(PartOfRangeTargetingRange参照)。
+            // 火球等、範囲の中心を用いるスキルのため、カーソルを動かす処理の前に取得しておく
+            int centerTileIndex = ( TargetingMode.PART_OF_RANGE == _targetSelector.TargetingMode ) ? _stageCtrl.GetCurrentGridIndex() : -1;
+
             CommitSkillUse();
 
             _plOwner.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.ATTACKABLE | TileMapType.TARGETABLE | TileMapType.QUEUED );
@@ -533,7 +537,7 @@ namespace Frontier.Battle
 
             RegisterSelfBuffIfNeeded();
 
-            _sequenceFcd.RegistSkillAction( _plOwner, _targetSelector.TargetCharacter, _useSkillID, _targetSelector.AttackTargetCharaKeys );
+            _sequenceFcd.RegistSkillAction( _plOwner, _targetSelector.TargetCharacter, _useSkillID, _targetSelector.AttackTargetCharaKeys, centerTileIndex );
 
             _phase = PlSkillActionPhase.PL_SKILL_ACTION_EXECUTE;
         }
