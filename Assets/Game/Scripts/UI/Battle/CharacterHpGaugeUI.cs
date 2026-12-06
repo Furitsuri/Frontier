@@ -18,6 +18,8 @@ using UnityEngine.UI;
 /// こちらは生死に関わる情報ではないため、ゲージには連ねず離して配置します。
 /// 撃破確定アイコンと状態異常のアイコンは、ゲージの左隣(ゲージに重ならない位置)の同じ枠(StatusEffectIconView)に表示し、
 /// 複数ある場合は一定時間おきに切り替えます(撃破確定アイコンは先頭に置き、表示され始めた時点で最初に見せます)。
+/// この枠は、他のキャラクターのHPゲージよりも手前に描画するため、HPゲージの子ではなく別の親に配置されたものを
+/// AttachStatusEffectIcon()で受け取り、位置と表示・非表示をこのHPゲージに追従させます。
 /// </summary>
 public class CharacterHpGaugeUI : UiMonoBehaviour
 {
@@ -30,17 +32,14 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
               "HPゲージの子オブジェクトとして配置し、位置・大きさ・画像・明滅アニメーションはオブジェクト側で設定します" )]
     [SerializeField] private GameObject _provisionalMoveIcon;
 
-    [Header( "状態異常アイコン" )]
-    [Tooltip( "付与されている状態異常・撃破確定のアイコンを表示する枠。HPゲージの子オブジェクトとしてゲージの左隣に配置し、" +
-              "位置・大きさはオブジェクト側で設定します" )]
-    [SerializeField] private StatusEffectIconView _statusEffectIcon;
-
     private RectTransform _btlUiRectTransform;
     private Camera _btlUiCamera;
     private RectTransform _selfRectTransform;
     private Image _fillImage;
     private Image _predictedDamageImage;
     private int _predictedDamageAmount;
+    private StatusEffectIconView _statusEffectIcon;     // 付与されている状態異常・撃破確定のアイコンを表示する枠(別の親に配置される)
+    private Vector3 _statusEffectIconOffset;            // このHPゲージのローカル座標系における、上記の枠の位置
     private bool _isProvisionalMoveIconVisible = true;  // 既定は表示可。操作中のキャラクターのみ一時的に不可とされる
     public Character TargetCharacter { get; private set; }
 
@@ -67,20 +66,13 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
         // そのままアンカーを指定できる。Image.Type.Filledによる描画クロップは子オブジェクトのRectTransform
         // 計算には影響しないため、Fillのfillamountを縮めた状態でもこの子は正しい位置に描画される)
         _predictedDamageImage = CreatePredictedDamageImage();
-
-        // 状態異常・撃破確定のアイコンの枠はシーン上に配置済みの子のため、上記で実行時に生成したゲージ類よりも奥に描画されてしまう。
-        // ゲージより手前に描画されるよう、並び順を末尾へ移す
-        if( _statusEffectIcon != null )
-        {
-            _statusEffectIcon.transform.SetAsLastSibling();
-        }
     }
 
     void Update()
     {
         if( TargetCharacter == null )
         {
-            gameObject.SetActive( false );
+            SetActive( false );
             return;
         }
 
@@ -89,6 +81,7 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
         var screenPos   = RectTransformUtility.WorldToScreenPoint( worldCamera, worldPos );
         RectTransformUtility.ScreenPointToLocalPointInRectangle( _btlUiRectTransform, screenPos, _btlUiCamera, out var pos );
         _selfRectTransform.localPosition = pos;
+        UpdateStatusEffectIconPosition();
 
         var status = TargetCharacter.GetStatusRef;
         float curRatio = ( status.MaxHP <= 0 ) ? 0f : ( float ) status.CurHP / status.MaxHP;
@@ -120,6 +113,36 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     public void SetProvisionalMoveIconVisible( bool isVisible )
     {
         _isProvisionalMoveIconVisible = isVisible;
+    }
+
+    /// <summary>
+    /// 状態異常・撃破確定のアイコンを表示する枠を設定します。
+    /// 枠は他のキャラクターのHPゲージよりも手前に描画するため別の親に配置されており、位置と表示・非表示をこのHPゲージに追従させます
+    /// </summary>
+    /// <param name="icon">アイコンを表示する枠</param>
+    /// <param name="offset">このHPゲージのローカル座標系における枠の位置</param>
+    public void AttachStatusEffectIcon( StatusEffectIconView icon, Vector3 offset )
+    {
+        _statusEffectIcon       = icon;
+        _statusEffectIconOffset = offset;
+        _statusEffectIcon.gameObject.SetActive( gameObject.activeSelf );
+        UpdateStatusEffectIconPosition();
+    }
+
+    private void UpdateStatusEffectIconPosition()
+    {
+        if( _statusEffectIcon == null ) { return; }
+
+        _statusEffectIcon.transform.position = transform.TransformPoint( _statusEffectIconOffset );
+    }
+
+    /// <summary>
+    /// HPゲージの表示・非表示を切り替えます。状態異常アイコンの枠も合わせて切り替えます
+    /// </summary>
+    public void SetActive( bool isActive )
+    {
+        gameObject.SetActive( isActive );
+        if( _statusEffectIcon != null ) { _statusEffectIcon.gameObject.SetActive( isActive ); }
     }
 
     /// <summary>
@@ -314,7 +337,7 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
 
         TargetCharacter   = chara;
         _fillImage.color  = GetGaugeColor( chara.GetStatusRef.characterTag );
-        gameObject.SetActive( true );
+        SetActive( true );
     }
 
     /// <summary>
@@ -323,7 +346,7 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     public void Hide()
     {
         TargetCharacter = null;
-        gameObject.SetActive( false );
+        SetActive( false );
     }
 
     /// <summary>

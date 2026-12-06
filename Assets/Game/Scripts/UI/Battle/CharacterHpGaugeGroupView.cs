@@ -6,16 +6,30 @@ namespace Frontier.UI
 {
     /// <summary>
     /// 戦闘に参加している全キャラクターの頭上HPゲージ(CharacterHpGaugeUI)を、キャラクター単位で生成・管理します。
-    /// 子に配置したテンプレートを複製して、キャラクターごとのHPゲージを自身の子として生成します。
+    /// テンプレートを複製して、キャラクターごとのHPゲージと状態異常アイコンを生成します。
     /// BattleUIのCharacterFollowLayer(パラメータ・コマンド等のHUDより奥)に配置してください。
+    /// 状態異常アイコンを他のキャラクターのHPゲージよりも手前に描画するため、HPゲージと状態異常アイコンは
+    /// それぞれ別の親(_gaugeLayer・_statusEffectIconLayer)へまとめて配置し、描画順はその親の並び順で決めます
+    /// (状態異常アイコンの親を、HPゲージの親よりも後ろに並べてください)。
     /// </summary>
     public class CharacterHpGaugeGroupView : MonoBehaviour
     {
+        [Header( "配置先" )]
+        [Tooltip( "キャラクターごとのHPゲージを配置する親。状態異常アイコンの親と同じ位置・大きさにしてください" )]
+        [SerializeField] private RectTransform _gaugeLayer;
+        [Tooltip( "キャラクターごとの状態異常アイコンを配置する親。HPゲージの親よりも後ろ(手前に描画される側)に並べてください" )]
+        [SerializeField] private RectTransform _statusEffectIconLayer;
+
         [Header( "テンプレート" )]
-        [Tooltip( "キャラクターごとのHPゲージの複製元。自身の子として配置し、非表示の状態で保持します" )]
+        [Tooltip( "キャラクターごとのHPゲージの複製元。HPゲージの親の子として配置し、非表示の状態で保持します" )]
         [SerializeField] private CharacterHpGaugeUI _template;
+        [Tooltip( "キャラクターごとの状態異常アイコンの複製元。状態異常アイコンの親の子として、HPゲージのテンプレートの左隣に配置し、" +
+                  "非表示の状態で保持します。テンプレート同士の位置関係が、そのまま各HPゲージに対するアイコンの位置となります" )]
+        [SerializeField] private StatusEffectIconView _statusEffectIconTemplate;
 
         private PerCharacterUiPool<CharacterHpGaugeUI> _pool;
+        private PerCharacterUiPool<StatusEffectIconView> _statusEffectIconPool;
+        private Vector3 _statusEffectIconOffset;    // HPゲージのローカル座標系における状態異常アイコンの位置
 
         /// <summary>
         /// 初期化します
@@ -27,7 +41,10 @@ namespace Frontier.UI
             _template.Setup();
             _template.Init( btlUiRect, uiCamera );
 
-            _pool = new PerCharacterUiPool<CharacterHpGaugeUI>( _template, transform, ui => ui.Init( btlUiRect, uiCamera ) );
+            _statusEffectIconOffset = _template.transform.InverseTransformPoint( _statusEffectIconTemplate.transform.position );
+
+            _pool                   = new PerCharacterUiPool<CharacterHpGaugeUI>( _template, _gaugeLayer, ui => ui.Init( btlUiRect, uiCamera ) );
+            _statusEffectIconPool   = new PerCharacterUiPool<StatusEffectIconView>( _statusEffectIconTemplate, _statusEffectIconLayer, null );
         }
 
         /// <summary>
@@ -35,7 +52,9 @@ namespace Frontier.UI
         /// </summary>
         public void Show( Character chara )
         {
-            _pool.GetOrCreate( chara ).ShowFor( chara );
+            var gauge = _pool.GetOrCreate( chara );
+            gauge.AttachStatusEffectIcon( _statusEffectIconPool.GetOrCreate( chara ), _statusEffectIconOffset );
+            gauge.ShowFor( chara );
         }
 
         /// <summary>
@@ -45,6 +64,7 @@ namespace Frontier.UI
         public void Remove( Character chara )
         {
             _pool.Remove( chara );
+            _statusEffectIconPool.Remove( chara );
         }
 
         /// <summary>
@@ -55,7 +75,7 @@ namespace Frontier.UI
         {
             foreach( var ui in _pool.Values )
             {
-                ui.gameObject.SetActive( isActive );
+                ui.SetActive( isActive );
             }
         }
 
@@ -123,6 +143,7 @@ namespace Frontier.UI
         public void Cleanup()
         {
             _pool.Clear();
+            _statusEffectIconPool.Clear();
         }
     }
 }
