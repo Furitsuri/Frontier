@@ -14,7 +14,7 @@ namespace Frontier.Entities
     /// タイル選択中(PlSelectTileState)と移動の操作中(PlMoveState)はカーソル位置、グループ移動の操作中(PlGroupMoveState)は各キャラクターの移動先、
     /// 移動を伴うスキルの対象選択中(PlSkillActionToTargetState)は着地先のタイルを対象とし、それらが変わる度に呼び出すことで、常に現在の状況に対応した表示を維持します。
     /// 線を伸ばしているキャラクターが画面から見切れている場合は、そのキャラクターの顔アイコンが線上に表示されます(AttackForecastIconPresenter)。
-    /// ただし、挑発されているキャラクターは挑発しているキャラクターしか攻撃しないため、対象のタイルではなく挑発しているキャラクターへ向けて、
+    /// ただし、挑発されているキャラクターは挑発しているキャラクターしか攻撃しないため、対象のタイルに依らず常に、挑発しているキャラクターへ向けて
     /// 通常とは異なる見た目の線(PrefabRegistry.TauntedAttackForecastLinePrefab)を表示します。
     ///
     /// 各キャラクターが攻撃出来るタイルは、初回の表示時に求めた結果を使い回します(カーソル移動の度に全員分を求め直すと負荷が大きいため)。
@@ -66,8 +66,6 @@ namespace Frontier.Entities
         private readonly List<AttackForecastLine> _lines = new List<AttackForecastLine>();
         // 生成済みの、挑発しているキャラクターへ向ける線(同上)
         private readonly List<AttackForecastLine> _tauntedLines = new List<AttackForecastLine>();
-        // 今回のRefreshで、挑発しているキャラクターへ向けて線を表示済みのキャラクター(対象のタイルが複数ある場合に重複して表示しないため)
-        private readonly HashSet<Character> _tauntedLineShownAttackers = new HashSet<Character>();
         // 対象のタイルが1つの場合に、複数タイル用の処理へ渡すための使い回しの配列
         private readonly int[] _singleTargetBuffer = new int[1];
         // 表示中の線と、その線を伸ばしている攻撃側のキャラクターの組(顔アイコンの表示対象として渡すための使い回しのリスト)
@@ -114,10 +112,11 @@ namespace Frontier.Entities
         {
             Debug.Assert( 0 == movingCharaKeys.Count || targetTileIndices.Count == movingCharaKeys.Count, "移動操作中のキャラクターの数が、対象のタイルの数と一致していません。" );
 
-            int lineCount           = 0;
-            int tauntedLineCount    = 0;
+            int lineCount = 0;
             _shownLines.Clear();
-            _tauntedLineShownAttackers.Clear();
+
+            // 挑発されているキャラクターの線は、対象のタイルに依らず表示する
+            int tauntedLineCount = ShowTauntedLines( targetTileIndices, movingCharaKeys );
 
             PrepareRefineOverride( targetTileIndices, movingCharaKeys );
 
@@ -139,22 +138,12 @@ namespace Frontier.Entities
                 {
                     // 表示中に撃破等で戦闘から離脱したキャラクターは対象外とする
                     if( null == entry.Attacker || null == entry.Attacker.BattleLogic ) { continue; }
+                    // 挑発されているキャラクターは、対象のタイルではなく挑発しているキャラクターへ線を表示済みのため対象外とする
+                    if( null != _statusEffectReg.FindTaunter( entry.Attacker ) ) { continue; }
                     // 使い回している結果で攻撃出来ないタイルは、移動先を塞いでも攻撃出来ないため、求め直さずに対象外とする
                     if( !entry.AttackableTiles.Contains( targetTileIndex ) ) { continue; }
                     // 移動先を塞いだことで攻撃出来なくなる場合は対象外とする
                     if( !GetEffectiveAttackableTiles( entry ).Contains( targetTileIndex ) ) { continue; }
-
-                    // 挑発されている場合は、対象のタイルではなく、挑発しているキャラクターへ向けて線を表示する
-                    var taunter = _statusEffectReg.FindTaunter( entry.Attacker );
-                    if( null != taunter )
-                    {
-                        if( !_tauntedLineShownAttackers.Add( entry.Attacker ) ) { continue; }
-
-                        var tauntedLine = GetOrCreateLine( _tauntedLines, tauntedLineCount++, _prefabReg.TauntedAttackForecastLinePrefab );
-                        tauntedLine.Show( entry.Attacker.transform.position, GetStandPosition( taunter, targetTileIndices, movingCharaKeys ) );
-                        _shownLines.Add( (tauntedLine, entry.Attacker) );
-                        continue;
-                    }
 
                     var line = GetOrCreateLine( _lines, lineCount++, _prefabReg.AttackForecastLinePrefab );
                     line.Show( entry.Attacker.transform.position, targetPos );
@@ -177,13 +166,36 @@ namespace Frontier.Entities
             HideFrom( _lines, 0 );
             HideFrom( _tauntedLines, 0 );
             _shownLines.Clear();
-            _tauntedLineShownAttackers.Clear();
             _iconPresenter.Clear();
 
             _dangerEntries = null;
             _baseOverride.Clear();
             _refineOverride.Clear();
             _placedTiles.Clear();
+        }
+
+        /// <summary>
+        /// 挑発されている敵対勢力の各キャラクターから、挑発しているキャラクターへ向けて線を表示します。
+        /// 挑発されているキャラクターは挑発しているキャラクターしか攻撃しないため、対象のタイルや攻撃出来る範囲に依らず表示します
+        /// </summary>
+        /// <returns>表示した線の本数</returns>
+        private int ShowTauntedLines( IReadOnlyList<int> targetTileIndices, IReadOnlyList<CharacterKey> movingCharaKeys )
+        {
+            int count = 0;
+
+            foreach( Character character in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ENEMY, CHARACTER_TAG.OTHER ) )
+            {
+                if( null == character.BattleLogic ) { continue; }
+
+                var taunter = _statusEffectReg.FindTaunter( character );
+                if( null == taunter ) { continue; }
+
+                var line = GetOrCreateLine( _tauntedLines, count++, _prefabReg.TauntedAttackForecastLinePrefab );
+                line.Show( character.transform.position, GetStandPosition( taunter, targetTileIndices, movingCharaKeys ) );
+                _shownLines.Add( (line, character) );
+            }
+
+            return count;
         }
 
         /// <summary>
