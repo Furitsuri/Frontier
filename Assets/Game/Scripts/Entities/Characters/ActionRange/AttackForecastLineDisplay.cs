@@ -14,6 +14,8 @@ namespace Frontier.Entities
     /// タイル選択中(PlSelectTileState)と移動の操作中(PlMoveState)はカーソル位置、グループ移動の操作中(PlGroupMoveState)は各キャラクターの移動先、
     /// 移動を伴うスキルの対象選択中(PlSkillActionToTargetState)は着地先のタイルを対象とし、それらが変わる度に呼び出すことで、常に現在の状況に対応した表示を維持します。
     /// 線を伸ばしているキャラクターが画面から見切れている場合は、そのキャラクターの顔アイコンが線上に表示されます(AttackForecastIconPresenter)。
+    /// ただし、挑発されているキャラクターは挑発しているキャラクターしか攻撃しないため、対象のタイルではなく挑発しているキャラクターへ向けて、
+    /// 通常とは異なる見た目の線(PrefabRegistry.TauntedAttackForecastLinePrefab)を表示します。
     ///
     /// 各キャラクターが攻撃出来るタイルは、初回の表示時に求めた結果を使い回します(カーソル移動の度に全員分を求め直すと負荷が大きいため)。
     /// この結果は「移動操作中のキャラクターが盤面上にいない」状態で求めたものです。
@@ -46,6 +48,7 @@ namespace Frontier.Entities
         [Inject] private HierarchyBuilderBase _hierarchyBld     = null;
         [Inject] private PrefabRegistry _prefabReg              = null;
         [Inject] private AttackForecastIconPresenter _iconPresenter = null;
+        [Inject] private StatusEffectRegistry _statusEffectReg  = null;
 
         // 敵対勢力の各キャラクターの計算結果。nullの場合は未計算
         private List<DangerEntry> _dangerEntries = null;
@@ -61,6 +64,10 @@ namespace Frontier.Entities
         private static readonly CharacterKey[] NoMovingKeys = new CharacterKey[0];
         // 生成済みの線(表示する本数が増えた場合のみ追加で生成し、以降は使い回す)
         private readonly List<AttackForecastLine> _lines = new List<AttackForecastLine>();
+        // 生成済みの、挑発しているキャラクターへ向ける線(同上)
+        private readonly List<AttackForecastLine> _tauntedLines = new List<AttackForecastLine>();
+        // 今回のRefreshで、挑発しているキャラクターへ向けて線を表示済みのキャラクター(対象のタイルが複数ある場合に重複して表示しないため)
+        private readonly HashSet<Character> _tauntedLineShownAttackers = new HashSet<Character>();
         // 対象のタイルが1つの場合に、複数タイル用の処理へ渡すための使い回しの配列
         private readonly int[] _singleTargetBuffer = new int[1];
         // 表示中の線と、その線を伸ばしている攻撃側のキャラクターの組(顔アイコンの表示対象として渡すための使い回しのリスト)
@@ -107,8 +114,10 @@ namespace Frontier.Entities
         {
             Debug.Assert( 0 == movingCharaKeys.Count || targetTileIndices.Count == movingCharaKeys.Count, "移動操作中のキャラクターの数が、対象のタイルの数と一致していません。" );
 
-            int lineCount = 0;
+            int lineCount           = 0;
+            int tauntedLineCount    = 0;
             _shownLines.Clear();
+            _tauntedLineShownAttackers.Clear();
 
             PrepareRefineOverride( targetTileIndices, movingCharaKeys );
 
@@ -135,20 +144,26 @@ namespace Frontier.Entities
                     // 移動先を塞いだことで攻撃出来なくなる場合は対象外とする
                     if( !GetEffectiveAttackableTiles( entry ).Contains( targetTileIndex ) ) { continue; }
 
-                    if( _lines.Count <= lineCount )
+                    // 挑発されている場合は、対象のタイルではなく、挑発しているキャラクターへ向けて線を表示する
+                    var taunter = _statusEffectReg.FindTaunter( entry.Attacker );
+                    if( null != taunter )
                     {
-                        _lines.Add( _hierarchyBld.CreateComponentAndOrganize<AttackForecastLine>( _prefabReg.AttackForecastLinePrefab, false ) );
+                        if( !_tauntedLineShownAttackers.Add( entry.Attacker ) ) { continue; }
+
+                        var tauntedLine = GetOrCreateLine( _tauntedLines, tauntedLineCount++, _prefabReg.TauntedAttackForecastLinePrefab );
+                        tauntedLine.Show( entry.Attacker.transform.position, GetStandPosition( taunter, targetTileIndices, movingCharaKeys ) );
+                        _shownLines.Add( (tauntedLine, entry.Attacker) );
+                        continue;
                     }
-                    var line = _lines[lineCount++];
+
+                    var line = GetOrCreateLine( _lines, lineCount++, _prefabReg.AttackForecastLinePrefab );
                     line.Show( entry.Attacker.transform.position, targetPos );
                     _shownLines.Add( (line, entry.Attacker) );
                 }
             }
 
-            for( int i = lineCount; i < _lines.Count; ++i )
-            {
-                _lines[i].Hide();
-            }
+            HideFrom( _lines, lineCount );
+            HideFrom( _tauntedLines, tauntedLineCount );
 
             // 線を伸ばしているキャラクターが画面から見切れている場合に、線上へ顔アイコンを表示させる
             _iconPresenter.SetTargets( _shownLines );
@@ -159,18 +174,55 @@ namespace Frontier.Entities
         /// </summary>
         public void Clear()
         {
-            foreach( var line in _lines )
-            {
-                // シーンの破棄等で既に破棄されている場合は対象外とする
-                if( null != line ) { line.Hide(); }
-            }
+            HideFrom( _lines, 0 );
+            HideFrom( _tauntedLines, 0 );
             _shownLines.Clear();
+            _tauntedLineShownAttackers.Clear();
             _iconPresenter.Clear();
 
             _dangerEntries = null;
             _baseOverride.Clear();
             _refineOverride.Clear();
             _placedTiles.Clear();
+        }
+
+        /// <summary>
+        /// 指定番目の線を取得します。生成済みの本数が足りない場合は、指定のプレハブから生成します
+        /// </summary>
+        private AttackForecastLine GetOrCreateLine( List<AttackForecastLine> lines, int index, GameObject prefab )
+        {
+            if( lines.Count <= index )
+            {
+                lines.Add( _hierarchyBld.CreateComponentAndOrganize<AttackForecastLine>( prefab, false ) );
+            }
+            return lines[index];
+        }
+
+        /// <summary>
+        /// 指定番目以降の線を非表示にします
+        /// </summary>
+        private static void HideFrom( List<AttackForecastLine> lines, int startIndex )
+        {
+            for( int i = startIndex; i < lines.Count; ++i )
+            {
+                // シーンの破棄等で既に破棄されている場合は対象外とする
+                if( null != lines[i] ) { lines[i].Hide(); }
+            }
+        }
+
+        /// <summary>
+        /// 指定のキャラクターが立つ位置を取得します。
+        /// 移動操作中のキャラクターであれば、移動前の位置ではなく、対応する対象のタイルに立つものとします
+        /// </summary>
+        private Vector3 GetStandPosition( Character character, IReadOnlyList<int> targetTileIndices, IReadOnlyList<CharacterKey> movingCharaKeys )
+        {
+            var key = character.GetCharacterKey();
+            for( int i = 0; i < movingCharaKeys.Count; ++i )
+            {
+                if( movingCharaKeys[i] == key ) { return _stageCtrl.GetTileStaticData( targetTileIndices[i] ).CursorStandPos; }
+            }
+
+            return character.transform.position;
         }
 
         /// <summary>
