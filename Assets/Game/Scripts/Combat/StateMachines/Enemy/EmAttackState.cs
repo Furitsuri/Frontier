@@ -13,7 +13,7 @@ namespace Frontier.Battle
 {
     /// <summary>
     /// 敵が通常攻撃を行うステートです。
-    /// 攻撃を受けるプレイヤーが防御スキルを使用出来る場合は防御スキルの選択へ移り、出来ない場合は攻撃の内容を一定時間表示した後に実行します
+    /// 攻撃を受けるプレイヤーが防御スキルを使用出来る場合は防御スキルの選択へ移り、出来ない場合はパラメータウィンドウを表示せずに実行します
     /// (実行前の流れはNpcActionStateBaseで共通化しています)
     /// </summary>
     public class EmAttackState : NpcActionStateBase
@@ -68,7 +68,6 @@ namespace Frontier.Battle
             if( 0 < tileIndicies.Count )
             {
                 _stageCtrl.ApplyTargetCursor2CharacterTile( true, _attackCharacter.BattleLogic.GetAi().GetTargetCharacter() );
-                _presenter.SetActiveActionResultExpect( true, ParameterWindowType.Right );
             }
 
             _targetCharacter = _attackCharacter.BattleLogic.GetAi().GetTargetCharacter();
@@ -76,10 +75,6 @@ namespace Frontier.Battle
 
             // 攻撃者と攻撃対象を向かい合わせる
             CharacterFacing.FaceEachOther( _attackCharacter, _targetCharacter, _stageCtrl );
-
-            // 攻撃対象をパラメータビュー(左)に表示する
-            // (攻撃する敵自身(右)の表示と、行動終了後に左右を閉じる処理はEmSelectStateが行う)
-            ShowParameterWindow( ParameterWindowType.Left, _targetCharacter );
 
             // 防御側のスキルの使用可否を、その他のフェーズ(防御時)の場面で更新する
             // (プレイヤーフェーズ中の自フェーズの場面での判定結果が残ったままだと、防御スキルが使用不可のままになるため)
@@ -92,8 +87,9 @@ namespace Frontier.Battle
             // 予測ダメージを適応し、HPゲージに予測ダメージ分の点滅を反映する
             RefreshNormalAttackDamageExpect( _attackCharacter, _targetCharacter );
 
-            // 攻撃対象のプレイヤーが防御時に使用可能なスキルを持つかで、防御スキルの選択を挟むか、確認を挟まずに実行するかが決まる
-            BeginActionConfirm( 0 < CollectInterveningPlayers( new[] { _targetCharacter } ).Count );
+            // 攻撃対象のプレイヤーが防御時に使用可能なスキルを持つかで、防御スキルの選択を挟むか、確認を挟まずに実行するかが決まる。
+            // 防御スキルの選択を挟む場合のみ、攻撃対象をパラメータビュー(左)に表示する
+            BeginActionConfirm( 0 < CollectInterveningPlayers( new[] { _targetCharacter } ).Count, _targetCharacter );
 
             _phase = EmAttackPhase.EM_ATTACK_CONFIRM;
         }
@@ -124,7 +120,7 @@ namespace Frontier.Battle
                             SetSendTransitionContext( new EmDefenceSkillSelectState.TransitContext { Attacker = _attackCharacter, Defender = ( Player ) _targetCharacter } );
                             TransitState( ( int ) TransitTag.DEFENCE_SKILL_SELECT );
                             break;
-                        // 介入の手立てが無い場合は、攻撃の内容を一定時間表示した後にそのまま攻撃を実行する
+                        // 介入の手立てが無い場合は、そのまま攻撃を実行する
                         case ActionConfirmResult.EXECUTE:
                             ExecuteAttack();
                             break;

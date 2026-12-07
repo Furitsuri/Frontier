@@ -169,12 +169,16 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 左右のパラメータウィンドウの表示・非表示をまとめて切り替えます
+        /// 左右のパラメータウィンドウの表示・非表示をまとめて切り替えます。
+        /// 表示する場合も、キャラクターが割り当てられていない(閉じている)ウィンドウは表示しません
+        /// (シーケンスのカメラ演出が終了時に再表示する際、閉じていたウィンドウまで表示しないため)
         /// </summary>
         public void SetActiveParameterWindows( bool isActive )
         {
-            _uiSystem.BattleUi.SetActiveLeftParameterWindow( isActive );
-            _uiSystem.BattleUi.SetActiveRightParameterWindow( isActive );
+            foreach( var paramPresenter in _parameterPresenters )
+            {
+                paramPresenter.SetActive( isActive && paramPresenter.HasCharacter );
+            }
         }
 
         /// <summary>

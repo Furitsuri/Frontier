@@ -1,6 +1,6 @@
 ﻿using Frontier.Entities;
+using Frontier.UI;
 using System.Collections.Generic;
-using static Constants;
 
 namespace Frontier.Battle
 {
@@ -10,9 +10,8 @@ namespace Frontier.Battle
     /// 実行前の流れ:
     ///   ・プレイヤーが介入する手立てがある場合(攻撃対象のプレイヤーが防御スキルを使用出来る等)は、介入の操作(防御スキルの選択等)へ移り、
     ///     その操作を終えた時点で実行します。
-    ///   ・介入する手立てが無い場合は、確認の入力を待たず、行動の内容(パラメータウィンドウ・範囲等)を一定時間(NPC_ACTION_AUTO_EXECUTE_DISPLAY_TIME)
-    ///     表示し、かつ向き直り等の準備が整った時点で実行します。
-    /// 派生クラスは、Init内で行動の表示を終えた後にBeginActionConfirmを呼び、Update内でUpdateActionConfirmの結果に従って介入の操作または実行を行います。
+    ///   ・介入する手立てが無い場合は、パラメータウィンドウを表示せず、確認の入力も待たずに、向き直り等の準備が整った時点で実行します。
+    /// 派生クラスは、Init内で範囲等の表示を終えた後にBeginActionConfirmを呼び、Update内でUpdateActionConfirmの結果に従って介入の操作または実行を行います。
     /// </summary>
     public abstract class NpcActionStateBase : UnitPhaseState
     {
@@ -26,8 +25,7 @@ namespace Frontier.Battle
             EXECUTE,                // 行動を実行する
         }
 
-        private bool _canPlayerIntervene    = false;
-        private float _elapsedTime          = 0f;   // 行動の内容の表示を開始してからの経過時間
+        private bool _canPlayerIntervene = false;
 
         /// <summary>
         /// NPCの行動に介入する手立てがあるプレイヤーを求めます。
@@ -51,13 +49,27 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 実行前の確認を開始します。行動の内容の表示を終えた時点で呼び出してください
+        /// 実行前の確認を開始し、行動の内容をパラメータウィンドウに表示します。範囲等の表示を終えた時点で呼び出してください。
+        /// パラメータウィンドウは介入の手立てがある場合のみ表示します。無い場合は、行動するキャラクター自身(右)の表示も閉じます
+        /// (右はEmSelectStateが行動の開始時に表示し、行動の終了時に閉じます)
         /// </summary>
         /// <param name="canPlayerIntervene">プレイヤーが介入する手立てがあるか(CollectInterveningPlayersで1人以上見つかったか)</param>
-        protected void BeginActionConfirm( bool canPlayerIntervene )
+        /// <param name="mainTarget">主となる行動の対象。いない場合はnull</param>
+        protected void BeginActionConfirm( bool canPlayerIntervene, Character mainTarget )
         {
             _canPlayerIntervene = canPlayerIntervene;
-            _elapsedTime        = 0f;
+
+            if( canPlayerIntervene && null != mainTarget )
+            {
+                ShowParameterWindow( ParameterWindowType.Left, mainTarget );
+                _presenter.SetActiveActionResultExpect( true, ParameterWindowType.Right );
+            }
+            else
+            {
+                CloseParameterWindow( ParameterWindowType.Left );
+                _presenter.SetActiveActionResultExpect( false, ParameterWindowType.Right );
+                if( !canPlayerIntervene ) { CloseParameterWindow( ParameterWindowType.Right ); }
+            }
         }
 
         /// <summary>
@@ -67,14 +79,9 @@ namespace Frontier.Battle
         /// <returns>確認の進行結果</returns>
         protected ActionConfirmResult UpdateActionConfirm( bool isReady )
         {
-            _elapsedTime += DeltaTimeProvider.DeltaTime;
-
             if( !isReady ) { return ActionConfirmResult.WAITING; }
 
-            // 介入の手立てがある場合は、表示の時間を待たずに介入の操作へ移る(操作の間も行動の内容は表示されたままのため)
-            if( _canPlayerIntervene ) { return ActionConfirmResult.REQUEST_INTERVENTION; }
-
-            return ( NPC_ACTION_AUTO_EXECUTE_DISPLAY_TIME <= _elapsedTime ) ? ActionConfirmResult.EXECUTE : ActionConfirmResult.WAITING;
+            return _canPlayerIntervene ? ActionConfirmResult.REQUEST_INTERVENTION : ActionConfirmResult.EXECUTE;
         }
     }
 }

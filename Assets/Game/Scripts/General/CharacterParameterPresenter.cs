@@ -107,6 +107,11 @@ public class CharacterParameterPresenter : PhasePresenterBase
     }
 
     /// <summary>
+    /// 表示するキャラクターが割り当てられているかを取得します(ClearCharacterで閉じたウィンドウはfalse)
+    /// </summary>
+    public bool HasCharacter => null != _character;
+
+    /// <summary>
     /// 背景色をキャラクターに応じて決定する処理を差し込みます。未設定(null)のままなら背景色は変更しません。
     /// 「勢力」や「戦闘」といった概念はこのクラスの外(呼び出し元)で完結させてください。
     /// </summary>

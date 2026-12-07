@@ -16,7 +16,7 @@ namespace Frontier.Battle
     /// 使用するスキル・向き・攻撃対象などは、AIが選択した攻撃(AttackOption)に従います。
     /// 実行前の流れはNpcActionStateBaseで共通化しています。
     /// 攻撃を受けるプレイヤーが防御スキル(スキルによる攻撃に効果を持つもの)を使用出来る場合は、該当するプレイヤー1人ずつに防御スキルを選択させた後に実行し、
-    /// 介入する手立てが無い場合は、確認の入力を待たずに一定時間表示した後に実行します。
+    /// 介入する手立てが無い場合は、パラメータウィンドウを表示せず、確認の入力も待たずに実行します。
     /// 予兆を伴うスキルは、予兆を示した範囲に攻撃対象がいなくなっても実行するため、主となる攻撃対象(_targetCharacter)がnullの場合があります
     /// </summary>
     public class EmSkillState : NpcActionStateBase
@@ -111,13 +111,6 @@ namespace Frontier.Battle
             // 対象選択中はカメラを少しだけ近づける
             _btlRtnCtrl.GetBtlCameraCtrl.SetTargetSelectZoomActive( true );
 
-            // 主となる攻撃対象をパラメータビュー(左)に表示する
-            // (スキルを使用する敵自身(右)の表示と、行動終了後に左右を閉じる処理はEmSelectStateが行う)
-            // 攻撃対象がいない場合は、左のパラメータビュー・ダメージ予測を表示しない
-            if( _targetCharacter != null ) { ShowParameterWindow( ParameterWindowType.Left, _targetCharacter ); }
-            else { CloseParameterWindow( ParameterWindowType.Left ); }
-            _presenter.SetActiveActionResultExpect( _targetCharacter != null, ParameterWindowType.Right );
-
             // 攻撃を受ける側のスキルの使用可否を、その他のフェーズ(防御時)の場面(スキルによる攻撃に効果を持つ種類のみ)で更新する
             // (プレイヤーフェーズ終了時の更新結果のままだと、防御時に使用出来ないスキルまで使用可能な表示になるため。通常攻撃(EmAttackState)と揃える)。
             // 回復等の自軍を対象とするスキルは攻撃ではないため、防御スキルの選択の対象としない
@@ -138,7 +131,9 @@ namespace Frontier.Battle
             _targetingContext = new TargetingRangeContext { BtlRtnCtrl = _btlRtnCtrl, Presenter = _presenter, Owner = _attackCharacter, StageCtrl = _stageCtrl };
             RefreshSkillDamageExpect();
 
-            BeginActionConfirm( 0 < _interveningPlayers.Count );
+            // 防御スキルを選択させるプレイヤーがいる場合のみ、主となる攻撃対象をパラメータビュー(左)に表示する
+            // (攻撃対象がいない場合は、左のパラメータビュー・ダメージ予測を表示しない)
+            BeginActionConfirm( 0 < _interveningPlayers.Count, _targetCharacter );
 
             _phase = EmSkillPhase.EM_SKILL_CONFIRM;
         }
@@ -151,7 +146,7 @@ namespace Frontier.Battle
                     if( _isWaitingForDefenceSkillSelect ) { break; }
 
                     // 対象への向き直りが終わった時点で、介入の手立てがあるプレイヤーには防御スキルを選択させ、
-                    // 無い場合はスキルの内容を一定時間表示した時点で実行する
+                    // 無い場合はそのまま実行する
                     switch( UpdateActionConfirm( !_attackCharacter.IsRotationOrdered() ) )
                     {
                         case ActionConfirmResult.REQUEST_INTERVENTION:
