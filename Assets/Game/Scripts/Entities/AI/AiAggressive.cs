@@ -164,14 +164,16 @@ namespace Frontier.Entities.Ai
             {
                 return _stageDataProvider.CurrentData.DeepCloneStageDynamicData();
             };
-            // 移動値を無視した上で、進行可能なタイル全てをルート候補とする条件
+            // 移動値を無視した上で、進行可能なタイル全てをルート候補とする条件。
+            // 敵対勢力のキャラクターが存在するタイルは通り抜けられないため候補から外す(通常の移動範囲(RegisterMoveableTiles)と同じ扱い)。
+            // ただし、向かう対象のキャラクターが存在するタイル(args[0])は経路の終点となるため候補に含める
+            var isOpponent = BattleLogicBase.IsOpponentFaction[( int ) _owner.GetCharacterKey().CharacterTag];
             Func<TileDynamicData, object[], bool> condition = ( tileDynamicData, args ) =>
             {
-                var flag = TileBitFlag.CANNOT_MOVE;
-                return ( !Methods.HasAnyFlag( tileDynamicData.Flag, flag ) );
-            };
+                if( Methods.HasAnyFlag( tileDynamicData.Flag, TileBitFlag.CANNOT_MOVE ) ) { return false; }
 
-            _owner.BattleLogic.ActionRangeCtrl.SetupMoveableRangeDataFilterByCondition( setup, condition );
+                return !isOpponent( tileDynamicData.CharaKey.CharacterTag ) || tileDynamicData.CharaKey == ( CharacterKey ) args[0];
+            };
 
             // 挑発されている場合は、挑発しているキャラクターのみを向かう対象とする
             var taunter = _statusEffectReg.FindTaunter( _owner );
@@ -186,6 +188,9 @@ namespace Frontier.Entities.Ai
                 ref float evaluateValue = ref _gridEvaluationValues[destGridIndex];
 
                 evaluateValue += CalcurateEvaluateAttack( chara );  // 攻撃による評価値を加算
+
+                // 対象ごとに、その対象以外の敵対キャラクターを避けたルート候補を設定する
+                _owner.BattleLogic.ActionRangeCtrl.SetupMoveableRangeDataFilterByCondition( setup, condition, chara.GetCharacterKey() );
 
                 // 経路コストの逆数を乗算(経路コストが低い、つまりターゲットが存在するタイルの中でも、近ければ近いものほど評価値を大きくするため)
                 // 高低差等で到達出来ない対象は候補から外す
