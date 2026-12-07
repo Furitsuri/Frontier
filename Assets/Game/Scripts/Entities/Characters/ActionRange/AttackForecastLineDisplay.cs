@@ -14,8 +14,11 @@ namespace Frontier.Entities
     /// タイル選択中(PlSelectTileState)と移動の操作中(PlMoveState)はカーソル位置、グループ移動の操作中(PlGroupMoveState)は各キャラクターの移動先、
     /// 移動を伴うスキルの対象選択中(PlSkillActionToTargetState)は着地先のタイルを対象とし、それらが変わる度に呼び出すことで、常に現在の状況に対応した表示を維持します。
     /// 線を伸ばしているキャラクターが画面から見切れている場合は、そのキャラクターの顔アイコンが線上に表示されます(AttackForecastIconPresenter)。
+    /// 線は、攻撃側のキャラクターから対象へ向けて伸びていく軌跡のアニメーションで表示します。
     /// ただし、挑発されているキャラクターは挑発しているキャラクターしか攻撃しないため、対象のタイルに依らず常に、挑発しているキャラクターへ向けて
     /// 通常とは異なる見た目の線(PrefabRegistry.TauntedAttackForecastLinePrefab)を表示します。
+    /// こちらは、挑発しているキャラクターが攻撃出来る範囲内にいる(移動操作中であれば、移動先が範囲内にある)場合のみ軌跡のアニメーションで、
+    /// そうでない場合は静止した線で表示します。
     ///
     /// 各キャラクターが攻撃出来るタイルは、初回の表示時に求めた結果を使い回します(カーソル移動の度に全員分を求め直すと負荷が大きいため)。
     /// この結果は「移動操作中のキャラクターが盤面上にいない」状態で求めたものです。
@@ -115,22 +118,16 @@ namespace Frontier.Entities
             int lineCount = 0;
             _shownLines.Clear();
 
+            PrepareRefineOverride( targetTileIndices, movingCharaKeys );
+
             // 挑発されているキャラクターの線は、対象のタイルに依らず表示する
             int tauntedLineCount = ShowTauntedLines( targetTileIndices, movingCharaKeys );
-
-            PrepareRefineOverride( targetTileIndices, movingCharaKeys );
 
             foreach( int targetTileIndex in targetTileIndices )
             {
                 if( IsOpponentOfPlayer( _stageCtrl.GetTileDynamicData( targetTileIndex ).CharaKey ) ) { continue; }
 
-                // 未計算、または前回の計算時から移動操作中のキャラクターが変わった場合は計算し直す
-                if( null == _dangerEntries || !_baseOverride.HasSameIgnored( movingCharaKeys ) )
-                {
-                    _baseOverride.Clear();
-                    foreach( var key in movingCharaKeys ) { _baseOverride.AddIgnored( key ); }
-                    _dangerEntries = ExtractDangerEntries( _baseOverride );
-                }
+                EnsureDangerEntries( movingCharaKeys );
 
                 var targetPos = _stageCtrl.GetTileStaticData( targetTileIndex ).CursorStandPos;
 
@@ -146,7 +143,7 @@ namespace Frontier.Entities
                     if( !GetEffectiveAttackableTiles( entry ).Contains( targetTileIndex ) ) { continue; }
 
                     var line = GetOrCreateLine( _lines, lineCount++, _prefabReg.AttackForecastLinePrefab );
-                    line.Show( entry.Attacker.transform.position, targetPos );
+                    line.Show( entry.Attacker.transform.position, targetPos, true );
                     _shownLines.Add( (line, entry.Attacker) );
                 }
             }
@@ -175,8 +172,21 @@ namespace Frontier.Entities
         }
 
         /// <summary>
+        /// 未計算、または前回の計算時から移動操作中のキャラクターが変わった場合に、敵対勢力の各キャラクターが攻撃出来るタイルを求め直します
+        /// </summary>
+        private void EnsureDangerEntries( IReadOnlyList<CharacterKey> movingCharaKeys )
+        {
+            if( null != _dangerEntries && _baseOverride.HasSameIgnored( movingCharaKeys ) ) { return; }
+
+            _baseOverride.Clear();
+            foreach( var key in movingCharaKeys ) { _baseOverride.AddIgnored( key ); }
+            _dangerEntries = ExtractDangerEntries( _baseOverride );
+        }
+
+        /// <summary>
         /// 挑発されている敵対勢力の各キャラクターから、挑発しているキャラクターへ向けて線を表示します。
-        /// 挑発されているキャラクターは挑発しているキャラクターしか攻撃しないため、対象のタイルや攻撃出来る範囲に依らず表示します
+        /// 挑発されているキャラクターは挑発しているキャラクターしか攻撃しないため、対象のタイルに依らず表示します。
+        /// 挑発しているキャラクターが攻撃出来る範囲内に立つ場合のみ、軌跡のアニメーションで表示します
         /// </summary>
         /// <returns>表示した線の本数</returns>
         private int ShowTauntedLines( IReadOnlyList<int> targetTileIndices, IReadOnlyList<CharacterKey> movingCharaKeys )
@@ -190,12 +200,33 @@ namespace Frontier.Entities
                 var taunter = _statusEffectReg.FindTaunter( character );
                 if( null == taunter ) { continue; }
 
+                int taunterTileIndex = GetStandTileIndex( taunter, targetTileIndices, movingCharaKeys );
+                bool isInRange       = IsAttackable( character, taunterTileIndex, movingCharaKeys );
+
                 var line = GetOrCreateLine( _tauntedLines, count++, _prefabReg.TauntedAttackForecastLinePrefab );
-                line.Show( character.transform.position, GetStandPosition( taunter, targetTileIndices, movingCharaKeys ) );
+                line.Show( character.transform.position, _stageCtrl.GetTileStaticData( taunterTileIndex ).CursorStandPos, isInRange );
                 _shownLines.Add( (line, character) );
             }
 
             return count;
+        }
+
+        /// <summary>
+        /// 指定のキャラクターが、移動した上で指定のタイルを攻撃出来るかを取得します。
+        /// 移動操作中のキャラクターの配置は、対象のタイルの線と同様に、移動先に立つものとして判定します
+        /// </summary>
+        private bool IsAttackable( Character attacker, int tileIndex, IReadOnlyList<CharacterKey> movingCharaKeys )
+        {
+            EnsureDangerEntries( movingCharaKeys );
+
+            foreach( var entry in _dangerEntries )
+            {
+                if( entry.Attacker != attacker ) { continue; }
+
+                return entry.AttackableTiles.Contains( tileIndex ) && GetEffectiveAttackableTiles( entry ).Contains( tileIndex );
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -223,18 +254,18 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 指定のキャラクターが立つ位置を取得します。
+        /// 指定のキャラクターが立つタイルを取得します。
         /// 移動操作中のキャラクターであれば、移動前の位置ではなく、対応する対象のタイルに立つものとします
         /// </summary>
-        private Vector3 GetStandPosition( Character character, IReadOnlyList<int> targetTileIndices, IReadOnlyList<CharacterKey> movingCharaKeys )
+        private int GetStandTileIndex( Character character, IReadOnlyList<int> targetTileIndices, IReadOnlyList<CharacterKey> movingCharaKeys )
         {
             var key = character.GetCharacterKey();
             for( int i = 0; i < movingCharaKeys.Count; ++i )
             {
-                if( movingCharaKeys[i] == key ) { return _stageCtrl.GetTileStaticData( targetTileIndices[i] ).CursorStandPos; }
+                if( movingCharaKeys[i] == key ) { return targetTileIndices[i]; }
             }
 
-            return character.transform.position;
+            return character.BattleParams.TmpParam.CurrentTileIndex;
         }
 
         /// <summary>
