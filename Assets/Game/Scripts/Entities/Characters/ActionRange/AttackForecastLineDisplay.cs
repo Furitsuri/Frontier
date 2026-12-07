@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Frontier.Battle;
+using Frontier.Entities.Ai;
 using Frontier.Registries;
 using Frontier.Stage;
 using Frontier.UI;
@@ -19,6 +20,7 @@ namespace Frontier.Entities
     /// 通常とは異なる見た目の線(PrefabRegistry.TauntedAttackForecastLinePrefab)を表示します。
     /// こちらは、挑発しているキャラクターが攻撃出来る範囲内にいる(移動操作中であれば、移動先が範囲内にある)場合のみ軌跡のアニメーションで、
     /// そうでない場合は静止した線で表示します。
+    /// 次の行動を予約し予兆を表示しているキャラクター(AttackTelegraphRegistry)は、予兆の通りに行動し線の対象を攻撃しないため、線を表示しません。
     ///
     /// 各キャラクターが攻撃出来るタイルは、初回の表示時に求めた結果を使い回します(カーソル移動の度に全員分を求め直すと負荷が大きいため)。
     /// この結果は「移動操作中のキャラクターが盤面上にいない」状態で求めたものです。
@@ -52,6 +54,7 @@ namespace Frontier.Entities
         [Inject] private PrefabRegistry _prefabReg              = null;
         [Inject] private AttackForecastIconPresenter _iconPresenter = null;
         [Inject] private StatusEffectRegistry _statusEffectReg  = null;
+        [Inject] private AttackTelegraphRegistry _telegraphReg  = null;
 
         // 敵対勢力の各キャラクターの計算結果。nullの場合は未計算
         private List<DangerEntry> _dangerEntries = null;
@@ -135,6 +138,8 @@ namespace Frontier.Entities
                 {
                     // 表示中に撃破等で戦闘から離脱したキャラクターは対象外とする
                     if( null == entry.Attacker || null == entry.Attacker.BattleLogic ) { continue; }
+                    // 予兆を表示しているキャラクターは、予兆の通りに行動するため対象外とする
+                    if( _telegraphReg.Has( entry.Attacker ) ) { continue; }
                     // 挑発されているキャラクターは、対象のタイルではなく挑発しているキャラクターへ線を表示済みのため対象外とする
                     if( null != _statusEffectReg.FindTaunter( entry.Attacker ) ) { continue; }
                     // 使い回している結果で攻撃出来ないタイルは、移動先を塞いでも攻撃出来ないため、求め直さずに対象外とする
@@ -196,6 +201,8 @@ namespace Frontier.Entities
             foreach( Character character in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ENEMY, CHARACTER_TAG.OTHER ) )
             {
                 if( null == character.BattleLogic ) { continue; }
+                // 予兆を表示しているキャラクターは、予兆の通りに行動するため対象外とする
+                if( _telegraphReg.Has( character ) ) { continue; }
 
                 var taunter = _statusEffectReg.FindTaunter( character );
                 if( null == taunter ) { continue; }
