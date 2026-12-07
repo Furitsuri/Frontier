@@ -10,6 +10,7 @@ public class TransformHandler
     private Quaternion _prevRotation;                       // 1フレーム前の回転
     private Quaternion _baseRotation;                       // ターン開始時や移動完了時など、回転命令が発行されていない状態の回転量(キャラクターの向き)を保存する(回転命令が発行されたときに、回転命令実行前の回転量を保存するために用いる)
     private Quaternion? _orderdRotation         = null;     // 指示されている回転量(nullは指示がないことを示す)
+    private Quaternion? _heldRotation           = null;     // 維持を指示されている向き(攻撃の予兆を示している間の向き等。nullは指示がないことを示す)
     private float _maxMoveDeltaTime             = float.MaxValue;   // 速度・位置の更新に用いる1フレームあたりの最大経過時間
 
     public void Init()
@@ -19,6 +20,7 @@ public class TransformHandler
         _prevPosition   = _readOnlyTransform.Value.position;
         _prevRotation   = _readOnlyTransform.Value.rotation;
         _orderdRotation = null;
+        _heldRotation   = null;
         _maxMoveDeltaTime = float.MaxValue;
     }
 
@@ -53,9 +55,42 @@ public class TransformHandler
         _readOnlyTransform = new ReadOnlyReference<Transform>( transform );
     }
 
+    /// <summary>
+    /// 現在の向きを、回転命令が発行されていない状態の向きとして保存します。
+    /// 維持を指示されている向きがある場合は、そちらを保存します(向き直りの途中で呼ばれても、維持する向きからずれないようにするため)
+    /// </summary>
     public void EstablishBaseRotation()
     {
-        _baseRotation = _readOnlyTransform.Value.rotation;
+        _baseRotation = _heldRotation ?? _readOnlyTransform.Value.rotation;
+    }
+
+    /// <summary>
+    /// 指定の向きへの向き直りを指示し、ReleaseHeldRotation() を呼ぶまでその向きを維持します。
+    /// 他のキャラクターの方への向き直り等で一時的に向きが変わっても、ResetRotationOrder() / RestoreHeldRotation() でこの向きへ戻ります
+    /// </summary>
+    public void HoldRotation( in Quaternion rotation )
+    {
+        _heldRotation   = rotation;
+        _baseRotation   = rotation;
+        OrderRotate( rotation );
+    }
+
+    /// <summary>
+    /// 向きの維持の指示を解除します(向きは変えません)
+    /// </summary>
+    public void ReleaseHeldRotation()
+    {
+        _heldRotation = null;
+    }
+
+    /// <summary>
+    /// 維持を指示されている向きがある場合、その向きへの向き直りを指示します(無い場合は何もしません)
+    /// </summary>
+    public void RestoreHeldRotation()
+    {
+        if( _heldRotation == null ) { return; }
+
+        OrderRotate( _heldRotation.Value );
     }
 
     public void SetVelocityAndAcceleration( in Vector3 velocity, in Vector3 accel )

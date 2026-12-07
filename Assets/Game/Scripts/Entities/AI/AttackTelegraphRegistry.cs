@@ -126,8 +126,13 @@ namespace Frontier.Entities.Ai
 
             _stageCtrl.TileDataHdlr().ReserveTile( option.LandingTileIndex, owner.GetCharacterKey() );
 
-            var landingTile = _stageCtrl.GetTileStaticData( option.LandingTileIndex );
-            owner.ShowGhostAt( option.LandingTileIndex, landingTile.CharaStandPos, Quaternion.Euler( 0f, StageDirectionConverter.DirectionAngles[( int ) option.Direction], 0f ) );
+            var landingTile     = _stageCtrl.GetTileStaticData( option.LandingTileIndex );
+            var moveRotation    = Quaternion.Euler( 0f, StageDirectionConverter.DirectionAngles[( int ) option.Direction], 0f );
+            owner.ShowGhostAt( option.LandingTileIndex, landingTile.CharaStandPos, moveRotation );
+
+            // 移動する方向が分かるよう、移動する方向へ向き直らせ、予約が解除されるまでその向きを維持させる
+            // (攻撃を受ける際等に相手の方へ向き直っても、戦闘の終了時にこの向きへ戻る)
+            owner.HoldRotation( moveRotation );
         }
 
         /// <summary>
@@ -136,7 +141,11 @@ namespace Frontier.Entities.Ai
         private void Release( Character owner, in Reservation reservation )
         {
             if( reservation.AreaView != null ) { reservation.AreaView.Remove(); }
-            if( owner != null ) { owner.SetGhostActive( false ); }
+            if( owner != null )
+            {
+                owner.SetGhostActive( false );
+                owner.ReleaseHeldRotation();
+            }
             if( 0 <= reservation.Option.LandingTileIndex ) { _stageCtrl.TileDataHdlr().ReleaseTile( reservation.Option.LandingTileIndex ); }
         }
     }

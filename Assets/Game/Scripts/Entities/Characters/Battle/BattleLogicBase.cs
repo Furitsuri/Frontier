@@ -514,6 +514,8 @@ protected Character _opponent                                       = null;
             owner.BattleParams.ResetAppliedSkills( owner.GetStatusRef );
             // スキルの効果を取り除いたため、バフエフェクトも併せて取り除く
             RemoveBuffEffect();
+            // 戦闘のために相手の方へ向き直っていても、維持を指示されている向き(攻撃の予兆を示している移動方向等)があれば戻す
+            owner.RestoreHeldRotation();
         }
 
         public void RevertSkillsToggledOn()
