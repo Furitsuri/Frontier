@@ -384,11 +384,6 @@ namespace Frontier.Stage
             // 侵入不可のタイルへの移動は不可
             if( Methods.HasAnyFlag( _stageDataProvider.CurrentData.GetTileDynamicData( destIndex ).Flag, TileBitFlag.CANNOT_MOVE ) ) { return ( short.MaxValue, false ); }
 
-            // 目的地のタイルのタイプから移動コストを取得
-            var destTileData        = _stageDataProvider.CurrentData.GetTile( destIndex ).StaticData();
-            TileType destTileType   = destTileData.TileType;
-            int tileCost            = ownerTileCosts[( int ) destTileType];
-
             // 高低差がジャンプ力を超過している場合は移動不可(ジャンプ力以内であればコストには影響しない)
             if( !IsWithinJumpHeight( dprtIndex, destIndex, jumpForce ) ) { return ( short.MaxValue, false ); }
 
@@ -397,7 +392,7 @@ namespace Frontier.Stage
             //  移動可能範囲(RegisterMoveableTiles)には含まれないため、実際に進入することはない)
             if( _groundworkReg.IsMoveBlocked( destIndex, moverTag ) ) { return ( GROUNDWORK_BLOCKED_TILE_PATH_COST, true ); }
 
-            return ( tileCost + _groundworkReg.GetExtraMoveCost( destIndex, moverTag ), true );
+            return ( CalcurateEnterCost( destIndex, in ownerTileCosts, moverTag ), true );
         }
 
         /// <summary>
@@ -413,6 +408,21 @@ namespace Frontier.Stage
         #endregion PUBLIC_METHOD
 
         #region PRIVATE_METHOD
+
+        /// <summary>
+        /// 指定のタイルへ進入する際の移動コストを計算します。
+        /// 移動可能範囲の算出(RegisterMoveableTiles)と経路探索(CalcurateTileCost)で同じコストとなるよう、両者から用いられます
+        /// </summary>
+        /// <param name="tileIndex">進入するタイルのインデックス</param>
+        /// <param name="ownerTileCosts">移動を行うキャラクターのタイルコスト</param>
+        /// <param name="moverTag">移動を行うキャラクターの勢力</param>
+        /// <returns>進入する際の移動コスト(タイプごとのコスト×移動阻害値+布石による追加コスト)</returns>
+        private int CalcurateEnterCost( int tileIndex, in int[] ownerTileCosts, CHARACTER_TAG moverTag )
+        {
+            var staticData = _stageDataProvider.CurrentData.GetTileStaticData( tileIndex );
+
+            return ownerTileCosts[( int ) staticData.TileType] * staticData.MoveResist + _groundworkReg.GetExtraMoveCost( tileIndex, moverTag );
+        }
 
         private void ExpandTargetableTilesWithPartOfRange( TileDynamicDataOverlay overlay, int tileIndex, int expandRange, Func<CHARACTER_TAG, bool> isTargetTag, ActionableTileData actionableTileData )
         {
@@ -555,8 +565,7 @@ namespace Frontier.Stage
             if( !IsWithinJumpHeight( prevHeight, curHeight, jmp ) ) { return; }
 
             // 現在グリッドの移動抵抗値を更新( 出発グリッドではmoveRangeの値をそのまま適応する )
-            int tileTypeIndex           = Convert.ToInt32( staticData.TileType );
-            int currentMoveRange        = mvRng - tileCosts[tileTypeIndex] * staticData.MoveResist - _groundworkReg.GetExtraMoveCost( tileIdx, charaKey.CharacterTag );
+            int currentMoveRange        = mvRng - CalcurateEnterCost( tileIdx, in tileCosts, charaKey.CharacterTag );
             tileDynamicData             = overlay.GetWritable( tileIdx );
             tileDynamicData.EstimatedMoveRange = currentMoveRange;
 
