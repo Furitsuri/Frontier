@@ -41,6 +41,7 @@ namespace Frontier.Registries
         [SerializeField] private GameObject _tauntedAttackForecastLineObject;   // 挑発されている敵対勢力から、挑発しているキャラクターへ伸びる攻撃予告線プレハブ(色違い)
         [SerializeField] private GameObject _attackForecastIconObject;  // 攻撃予告線を伸ばしているキャラクターが画面から見切れている場合に表示する顔アイコン(UI)プレハブ
         [SerializeField] private Material _stageBackgroundGradientMaterial; // ステージ背景(Skybox)グラデーション用マテリアル
+        [SerializeField] private Material _attackTelegraphRimMaterial;  // 移動を伴う攻撃を予約したキャラクターのモデルに重ねて、ふちを染めるマテリアル(Frontier/Character/RimLightOverlay)
 
         [Header( "布石関連" )]
         [SerializeField] private GameObject _groundworkHoldLineAreaObject;  // 防衛線の範囲を示すプレハブ
@@ -87,5 +88,6 @@ namespace Frontier.Registries
         public GameObject TauntedAttackForecastLinePrefab => _tauntedAttackForecastLineObject;
         public GameObject AttackForecastIconPrefab => _attackForecastIconObject;
         public Material StageBackgroundGradientMaterial => _stageBackgroundGradientMaterial;
+        public Material AttackTelegraphRimMaterial => _attackTelegraphRimMaterial;
     }
 }

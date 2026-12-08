@@ -37,6 +37,8 @@ namespace Frontier.Entities
         private CharacterParameterPresenter _parameterPresenter = null;
         private readonly TimeScale _timeScale                   = new TimeScale();
         private List<(Material material, Color originalColor)> _textureMaterialsAndColors   = new List<(Material, Color)>();
+        private readonly List<Renderer> _overlayRenderers                                   = new List<Renderer>();    // 重ね描きマテリアルを追加したレンダラー
+        private Material _overlayMaterial                                                   = null;     // モデルに重ねて描画しているマテリアル(無い場合はnull)
         protected FieldLogicBase _fieldLogic                                                = null;
         protected BattleLogicBase _battleLogic                                              = null;
         protected BattleAnimationEventReceiver _animReceiver                                = null;
@@ -274,6 +276,57 @@ namespace Frontier.Entities
             ghost.TileIndex = tileIndex;
             ghost.transform.SetPositionAndRotation( position, rotation );
             ghost.gameObject.SetActive( true );
+        }
+
+        /// <summary>
+        /// キャラクターモデルに、指定のマテリアルを重ねて描画させます(モデルのふちを染める等の、元の見た目に加える表現に用います)。
+        /// 元のマテリアルは差し替えず、各レンダラーのマテリアルの末尾に追加するため、半透明化・グレー化等の色の変更とは独立して機能します。
+        /// 別のマテリアルを重ねている場合は置き換えます。
+        /// 対象は、ゴースト(GhostObject.Create)と同じく、キャラクター配下の全てのSkinnedMeshRenderer・MeshRendererです
+        /// (色の変更に用いるタグ付きのレンダラーのみでは、タグが設定されていないモデル(敵等)に効かないため)。
+        /// MEMO : 末尾に追加したマテリアルは、メッシュの最後のサブメッシュにのみ描画されます。キャラクターモデルは1レンダラー1マテリアルの構成を前提とします
+        /// </summary>
+        /// <param name="overlay">重ねて描画するマテリアル</param>
+        public void AttachOverlayMaterial( Material overlay )
+        {
+            if( overlay == null || overlay == _overlayMaterial ) { return; }
+
+            DetachOverlayMaterial();
+
+            _overlayRenderers.AddRange( GetComponentsInChildren<SkinnedMeshRenderer>() );
+            _overlayRenderers.AddRange( GetComponentsInChildren<MeshRenderer>() );
+
+            foreach( var renderer in _overlayRenderers )
+            {
+                var materials   = renderer.sharedMaterials;
+                var appended    = new Material[materials.Length + 1];
+                materials.CopyTo( appended, 0 );
+                appended[materials.Length] = overlay;
+                renderer.sharedMaterials = appended;
+            }
+            _overlayMaterial = overlay;
+        }
+
+        /// <summary>
+        /// AttachOverlayMaterialで重ねていたマテリアルを取り除きます(重ねていない場合は何もしません)
+        /// </summary>
+        public void DetachOverlayMaterial()
+        {
+            if( _overlayMaterial == null ) { return; }
+
+            foreach( var renderer in _overlayRenderers )
+            {
+                if( renderer == null ) { continue; }
+
+                var materials = renderer.sharedMaterials;
+                if( 0 < materials.Length && materials[materials.Length - 1] == _overlayMaterial )
+                {
+                    System.Array.Resize( ref materials, materials.Length - 1 );
+                    renderer.sharedMaterials = materials;
+                }
+            }
+            _overlayRenderers.Clear();
+            _overlayMaterial = null;
         }
 
         public void SetMaterialsSemiTransparent( float alpha = 0.5f )

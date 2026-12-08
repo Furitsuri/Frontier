@@ -15,6 +15,9 @@ namespace Frontier.Entities.Ai
     /// 移動を伴うスキルの場合は、着地先のタイルを予約したキャラクター以外が立てないよう予約し(TileDataHandler.ReserveTile)、
     /// 着地先にそのキャラクターのゴースト(これからの位置を示す半透明の姿)を表示します(ゴーストはキャラクターが保持するものを用い、表示・非表示のみを切り替えます)。
     /// 着地先を他のキャラクターで塞いで射程を縮める(予兆の通りに実行させない)ことが出来ないようにするためです。
+    /// また、合図のモーションの後(StartMoveAttackMarkers)から、予兆の範囲の塗りを、移動を始めるタイルから着地先へ向けて塗り進めることを繰り返し、
+    /// 移動の軌跡を示します(StopMoveSweepsで止めるまで)。同時に、予約したキャラクターには予約が解除される(行動を開始する)まで、
+    /// モデルのふちを染めるリムライトを付加します(点滅はさせません)。
     /// </summary>
     public class AttackTelegraphRegistry
     {
@@ -118,6 +121,18 @@ namespace Frontier.Entities.Ai
         }
 
         /// <summary>
+        /// 移動を伴うスキルの場合、予兆の範囲の塗りを、予約したキャラクターの立つタイルから着地先へ向けて塗り進めることを繰り返させます
+        /// </summary>
+        private void PlayMoveSweep( Character owner, in AttackOption option, AttackTelegraphAreaView areaView )
+        {
+            if( option.LandingTileIndex < 0 || areaView == null ) { return; }
+
+            var standPos    = _stageCtrl.GetTileStaticData( owner.BattleParams.TmpParam.CurrentTileIndex ).CharaStandPos;
+            var landingPos  = _stageCtrl.GetTileStaticData( option.LandingTileIndex ).CharaStandPos;
+            areaView.PlaySweep( standPos, landingPos - standPos );
+        }
+
+        /// <summary>
         /// 移動を伴うスキルの場合、着地先のタイルを予約したキャラクター以外が立てないよう予約し、着地先にゴーストを表示します
         /// </summary>
         private void ReserveLanding( Character owner, in AttackOption option )
@@ -136,6 +151,34 @@ namespace Frontier.Entities.Ai
         }
 
         /// <summary>
+        /// 移動を伴う攻撃を予約している全てのキャラクターについて、移動攻撃であることを示す表示を開始します。
+        /// 予兆の範囲の塗りの軌跡のアニメーション(StopMoveSweepsで止めるまで)と、
+        /// 予約が解除される(行動を開始する)までモデルのふちを染めるリムライトです。予約時の合図のモーションを終えた後に呼び出してください
+        /// </summary>
+        // MEMO : ゴーストはキャラクターのマテリアルを複製して生成されるため、ゴーストへ紛れないよう、リムライトはゴーストの表示(予約)より後に付加する
+        public void StartMoveAttackMarkers()
+        {
+            foreach( var reservation in _reservations )
+            {
+                if( reservation.Value.Option.LandingTileIndex < 0 ) { continue; }
+
+                PlayMoveSweep( reservation.Key, reservation.Value.Option, reservation.Value.AreaView );
+                reservation.Key.AttachOverlayMaterial( _prefabReg.AttackTelegraphRimMaterial );
+            }
+        }
+
+        /// <summary>
+        /// 全ての予兆の塗りの軌跡のアニメーションを止め、範囲全体を塗った状態に戻します
+        /// </summary>
+        public void StopMoveSweeps()
+        {
+            foreach( var reservation in _reservations )
+            {
+                if( reservation.Value.AreaView != null ) { reservation.Value.AreaView.StopSweep(); }
+            }
+        }
+
+        /// <summary>
         /// 予約の表示を消去し、着地先のタイルの予約を解除します
         /// </summary>
         private void Release( Character owner, in Reservation reservation )
@@ -145,6 +188,7 @@ namespace Frontier.Entities.Ai
             {
                 owner.SetGhostActive( false );
                 owner.ReleaseHeldRotation();
+                owner.DetachOverlayMaterial();
             }
             if( 0 <= reservation.Option.LandingTileIndex ) { _stageCtrl.TileDataHdlr().ReleaseTile( reservation.Option.LandingTileIndex ); }
         }

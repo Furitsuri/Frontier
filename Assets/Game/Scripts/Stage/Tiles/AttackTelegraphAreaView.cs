@@ -10,6 +10,9 @@ namespace Frontier.Stage
     /// 見た目(塗り・縁取りの色や描画順はマテリアル、縁取りの太さやタイル表面からの高さはこのコンポーネントの値)はすべて
     /// プレハブ(AttackTelegraphArea.prefab)側で設定し、このクラスは指定されたタイル群の形状からメッシュを組み立てることのみを担います。
     /// 生成はPrefabRegistry.AttackTelegraphAreaPrefabを基に、HierarchyBuilderBase経由で行ってください。
+    ///
+    /// 塗りは、指定の始点から指定の方向へ向けて範囲を塗り進め、塗り終えたら始点から塗り直すことを繰り返す(軌跡のアニメーション)ことも出来ます(PlaySweep)。
+    /// 移動を伴う攻撃の予兆で、移動の軌跡を示すために用います。縁取りは常に範囲全体を表示します。
     /// </summary>
     public class AttackTelegraphAreaView : MonoBehaviour
     {
@@ -25,8 +28,25 @@ namespace Frontier.Stage
         [Tooltip( "タイル表面から縁取りまでの高さ。塗りより大きくしてください" )]
         [SerializeField] private float _outlineHeightOffset                         = 0.045f;
 
+        [Header( "塗りの軌跡のアニメーション(PlaySweepを呼び出した場合のみ)" )]
+        [Tooltip( "始点から範囲の端まで塗り進めるのにかける時間(秒)" )]
+        [SerializeField, Min( 0.01f )] private float _sweepDuration                 = 0.9f;
+        [Tooltip( "塗り終えた後、始点から塗り直すまでの時間(秒)" )]
+        [SerializeField, Min( 0f )] private float _sweepHoldDuration                = 0.4f;
+
         private Mesh _fillMesh      = null;
         private Mesh _outlineMesh   = null;
+
+        // 塗りを構成するタイル1枚分の四角形(ワールド座標。軌跡のアニメーションで、塗り進めた位置に合わせて切り詰めて組み立て直すために保持する)
+        private readonly List<(float x0, float x1, float z0, float z1, float y)> _fillQuads = new List<(float, float, float, float, float)>();
+        private readonly List<Vector3> _fillVertices    = new List<Vector3>();
+        private readonly List<int> _fillTriangles       = new List<int>();
+        private bool _isSweeping        = false;    // 塗りの軌跡のアニメーションを行うか
+        private Vector3 _sweepOrigin;               // 塗り始める位置
+        private bool _isSweepAlongX;                // 塗り進める方向がX軸に沿うか(falseの場合はZ軸)
+        private float _sweepSign;                   // 塗り進める方向の、軸上の向き(+1 / -1)
+        private float _sweepLength;                 // 塗り始める位置から、範囲の最も遠い端までの距離
+        private float _sweepElapsed     = 0f;       // アニメーションの経過時間(秒)
 
         // タイル上で見た上下左右の隣接方向(x, y)。順番は北(+Z)・東(+X)・南(-Z)・西(-X)
         private static readonly Vector2Int[] SideOffsets = { new Vector2Int( 0, 1 ), new Vector2Int( 1, 0 ), new Vector2Int( 0, -1 ), new Vector2Int( -1, 0 ) };
@@ -44,8 +64,9 @@ namespace Frontier.Stage
 
             var region = new HashSet<int>( tileIndices );
 
-            var fillVertices        = new List<Vector3>();
-            var fillTriangles       = new List<int>();
+            _fillQuads.Clear();
+            _isSweeping = false;
+
             var outlineVertices     = new List<Vector3>();
             var outlineTriangles    = new List<int>();
 
@@ -64,7 +85,7 @@ namespace Frontier.Stage
                 float x0 = center.x - half, x1 = center.x + half;
                 float z0 = center.z - half, z1 = center.z + half;
 
-                AddQuad( fillVertices, fillTriangles, x0, x1, z0, z1, center.y + _fillHeightOffset );
+                _fillQuads.Add( (x0, x1, z0, z1, center.y + _fillHeightOffset) );
 
                 // 隣接タイルが範囲外の辺を外周として縁取る
                 bool[] isEdge = new bool[SideOffsets.Length];
@@ -89,10 +110,95 @@ namespace Frontier.Stage
                 if( !isEdge[NORTH] && !isEdge[WEST] && !Contains( region, x - 1, y + 1, colNum, rowNum ) ) { AddQuad( outlineVertices, outlineTriangles, x0, x0 + w, z1 - w, z1, h ); }
             }
 
-            ApplyMesh( ref _fillMesh, _fillMeshFilter, fillVertices, fillTriangles );
+            BuildFill( float.PositiveInfinity );
             ApplyMesh( ref _outlineMesh, _outlineMeshFilter, outlineVertices, outlineTriangles );
 
             gameObject.SetActive( true );
+        }
+
+        /// <summary>
+        /// 塗りを、指定の始点から指定の方向へ向けて塗り進め、範囲の端まで塗り終えたら始点から塗り直すことを繰り返します。
+        /// 方向はグリッドの縦軸・横軸のうち近い方に揃えます。Showの後に呼び出してください(Showを呼び出すと解除されます)
+        /// </summary>
+        /// <param name="origin">塗り始める位置(移動を始めるタイルの中心など)</param>
+        /// <param name="direction">塗り進める方向</param>
+        public void PlaySweep( in Vector3 origin, in Vector3 direction )
+        {
+            _sweepOrigin    = origin;
+            _isSweepAlongX  = Mathf.Abs( direction.z ) < Mathf.Abs( direction.x );
+            _sweepSign      = ( ( _isSweepAlongX ? direction.x : direction.z ) < 0f ) ? -1f : 1f;
+
+            _sweepLength = 0f;
+            foreach( var quad in _fillQuads )
+            {
+                _sweepLength = Mathf.Max( _sweepLength, ToSweepDistance( _isSweepAlongX ? quad.x0 : quad.z0 ), ToSweepDistance( _isSweepAlongX ? quad.x1 : quad.z1 ) );
+            }
+
+            _sweepElapsed   = 0f;
+            _isSweeping     = true;
+            BuildFill( 0f );
+        }
+
+        /// <summary>
+        /// 塗りの軌跡のアニメーションを止め、範囲全体を塗った状態に戻します(PlaySweepを呼び出していない場合は何もしません)
+        /// </summary>
+        public void StopSweep()
+        {
+            if( !_isSweeping ) { return; }
+
+            _isSweeping = false;
+            BuildFill( float.PositiveInfinity );
+        }
+
+        private void Update()
+        {
+            if( !_isSweeping ) { return; }
+
+            // 戦闘の早送り(timeScaleの変更)の影響を受けずに読める速さとするため、unscaledDeltaTimeを用いる
+            _sweepElapsed = ( _sweepElapsed + Time.unscaledDeltaTime ) % ( _sweepDuration + _sweepHoldDuration );
+            BuildFill( _sweepLength * Mathf.Clamp01( _sweepElapsed / _sweepDuration ) );
+        }
+
+        /// <summary>
+        /// 塗りのメッシュを組み立てます。各タイルの四角形のうち、塗り始める位置から指定の距離までの部分のみを含めます
+        /// (軌跡のアニメーションを行わない場合は、距離に無限大を指定して範囲全体を含めます)
+        /// </summary>
+        /// <param name="sweepDistance">塗り始める位置から、塗り進めた距離</param>
+        private void BuildFill( float sweepDistance )
+        {
+            _fillVertices.Clear();
+            _fillTriangles.Clear();
+
+            foreach( var quad in _fillQuads )
+            {
+                float x0 = quad.x0, x1 = quad.x1, z0 = quad.z0, z1 = quad.z1;
+
+                if( _isSweeping )
+                {
+                    // 塗り進めた位置より先の部分を切り詰める
+                    float limit = ( _isSweepAlongX ? _sweepOrigin.x : _sweepOrigin.z ) + _sweepSign * sweepDistance;
+                    if( _isSweepAlongX )
+                    {
+                        if( 0f < _sweepSign ) { x1 = Mathf.Min( x1, limit ); } else { x0 = Mathf.Max( x0, limit ); }
+                    }
+                    else
+                    {
+                        if( 0f < _sweepSign ) { z1 = Mathf.Min( z1, limit ); } else { z0 = Mathf.Max( z0, limit ); }
+                    }
+                }
+
+                AddQuad( _fillVertices, _fillTriangles, x0, x1, z0, z1, quad.y );
+            }
+
+            ApplyMesh( ref _fillMesh, _fillMeshFilter, _fillVertices, _fillTriangles );
+        }
+
+        /// <summary>
+        /// 塗り進める方向の軸上の座標を、塗り始める位置からの距離に変換します
+        /// </summary>
+        private float ToSweepDistance( float axisValue )
+        {
+            return ( axisValue - ( _isSweepAlongX ? _sweepOrigin.x : _sweepOrigin.z ) ) * _sweepSign;
         }
 
         /// <summary>

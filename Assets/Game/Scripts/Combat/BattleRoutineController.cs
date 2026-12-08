@@ -272,6 +272,9 @@ namespace Frontier.Battle
                     if( _telegraphPlanner.IsPlayingSignal ) { return false; }
                     _isPlanningTelegraphs = false;
 
+                    // 合図のモーションを終えた直後から、移動攻撃の軌跡の表示と、予約したキャラクターのモデルのふちを染める表示を開始する
+                    _telegraphRegistry.StartMoveAttackMarkers();
+
                     // 予兆が初めて表示された際に、予兆攻撃の説明を表示する(表示済みの場合はTutorialFacade側で無視される)。
                     // 予約の判断・合図の間はフェーズのステートのLateUpdate(チュートリアルの表示を試行する箇所)を止めているため、
                     // 実際の表示は合図を終えて次のフェーズへ切り替わった後になる
@@ -290,6 +293,8 @@ namespace Frontier.Battle
                 handler.Exit();
                 _currentPhase = GetNextPhase( _currentPhase );
                 if( _currentPhase == BattlePhaseType.Player ) { _turnCount++; }  // プレイヤーフェーズが1巡するごとにターン数を加算
+                // 予兆の移動の軌跡は、ユーザーが対策を考える間(敵のフェーズより前)のみ示し、敵のフェーズでは範囲を塗っただけの状態に戻す
+                if( _currentPhase == BattlePhaseType.Enemy ) { _telegraphRegistry.StopMoveSweeps(); }
                 _phaseHandlers[_currentPhase].Enter();
             }
 
