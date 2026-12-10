@@ -127,9 +127,7 @@ namespace Frontier.Entities.Ai
         {
             if( option.LandingTileIndex < 0 || areaView == null ) { return; }
 
-            var standPos    = _stageCtrl.GetTileStaticData( owner.BattleParams.TmpParam.CurrentTileIndex ).CharaStandPos;
-            var landingPos  = _stageCtrl.GetTileStaticData( option.LandingTileIndex ).CharaStandPos;
-            areaView.PlaySweep( standPos, landingPos - standPos );
+            areaView.PlaySweep( owner.BattleParams.TmpParam.CurrentTileIndex, option.LandingTileIndex );
         }
 
         /// <summary>

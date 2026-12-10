@@ -7,11 +7,11 @@ namespace Frontier.Combat
 {
     /// <summary>
     /// 移動を伴うスキルの移動経路の種別です。
-    /// 範囲の表示において、経路の示し方を区別するために用います(ActionRangeController.PlaceMoveDirectionArrows参照)
+    /// 範囲の表示において、経路の示し方を区別するために用います(ActionRangeController.ShowMovingSkillPath参照)
     /// </summary>
     public enum MovePathStyle
     {
-        GROUND = 0, // 地上を移動する(経路上のタイルを通過する)。経路は地面に沿った矢印で示す
+        GROUND = 0, // 地上を移動する(経路上のタイルを通過する)。経路は経路上のタイルを塗り進める軌跡(敵の予兆と同じ表示)で示す
         AIR,        // 空中を移動する(経路上のタイルを飛び越える)。経路は山なりの軌道に沿って流れる点の軌跡で示す
     }
 

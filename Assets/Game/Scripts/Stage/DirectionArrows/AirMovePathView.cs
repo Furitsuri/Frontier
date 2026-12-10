@@ -36,21 +36,16 @@ namespace Frontier.Stage
 
         private readonly List<GameObject> _dots = new List<GameObject>();
         private readonly List<Vector3> _arcSamples = new List<Vector3>( ARC_SAMPLE_NUM + 1 );
-        private bool _isShowing = false;
-        private Vector3 _shownStart;
-        private Vector3 _shownEnd;
 
         /// <summary>
         /// 出発地点から着地点までの山なりの軌道を、点で表示します。
-        /// 表示中と同じ出発地点・着地点が指定された場合は、軌跡のアニメーションを途切れさせないよう、表示を維持します
+        /// 呼び出す度に軌跡のアニメーションを始めからやり直すため、同じ経路での呼び出しは呼び出し側で省いてください(MovingSkillPathPlacer参照)
         /// </summary>
         /// <param name="start">出発地点(キャラクターの立ち位置)</param>
         /// <param name="end">着地点(キャラクターの立ち位置)</param>
         /// <param name="obstacleTops">飛び越える障害物(途中のタイル及びそこに立つキャラクター)の上端の位置。軌道はこれらの上を通ります</param>
         public void Show( Vector3 start, Vector3 end, IReadOnlyList<Vector3> obstacleTops )
         {
-            if( _isShowing && start == _shownStart && end == _shownEnd ) { return; }
-
             Hide();
             if( _dotPrefab == null ) { return; }
 
@@ -85,10 +80,6 @@ namespace Frontier.Stage
                     animator.SetFloat( CycleOffsetHash, Mathf.Repeat( -delay, 1f ) );
                 }
             }
-
-            _isShowing  = true;
-            _shownStart = start;
-            _shownEnd   = end;
         }
 
         /// <summary>
@@ -100,8 +91,6 @@ namespace Frontier.Stage
             {
                 if( dot != null ) { dot.SetActive( false ); }
             }
-
-            _isShowing = false;
         }
 
         /// <summary>

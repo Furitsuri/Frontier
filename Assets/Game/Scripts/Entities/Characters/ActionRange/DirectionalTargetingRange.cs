@@ -37,8 +37,8 @@ namespace Frontier.Entities
 			if( isMovingSkill )
 			{
 				RefreshGhostPreview( context, ghostTileIdx );
-				// 移動経路を示す(地上を移動するスキルは地面に沿った矢印で、空中を移動するスキルは山なりの点の軌跡で示す。着地先が無い場合は消去される)
-				context.Owner.BattleLogic.ActionRangeCtrl.PlaceMoveDirectionArrows( tileIndex, ghostTileIdx, context.Rules.PathStyle );
+				// 移動経路を示す(地上を移動するスキルは経路上のタイルの塗りの軌跡で、空中を移動するスキルは山なりの点の軌跡で示す。着地先が無い場合は消去される)
+				context.Owner.BattleLogic.ActionRangeCtrl.ShowMovingSkillPath( tileIndex, ghostTileIdx, context.Rules.PathStyle );
 			}
 		}
 

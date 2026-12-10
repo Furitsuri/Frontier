@@ -34,6 +34,7 @@ namespace Frontier.Registries
         [SerializeField] private GameObject tileMeshObject;             // TileMeshプレハブ
         [SerializeField] private GameObject[] _tilePrefabs;             // タイルプレハブ配列
         [SerializeField] private GameObject[] _moveDirectionPrefabs;    // 移動方向プレハブ配列
+        [SerializeField] private GameObject _groundMovePathAreaObject;  // 地上を移動するスキルの移動経路を、経路上のタイルの塗りの軌跡で示すプレハブ(AttackTelegraphAreaView。敵の予兆の表示から縁取りを除いたバリアント)
         [SerializeField] private GameObject _airMovePathObject;         // 空中を移動するスキルの移動経路を、山なりの軌道に沿って流れる点の軌跡で示すプレハブ(AirMovePathView)
         [FormerlySerializedAs( "_tileHighlightMarkerObject" )]
         [SerializeField] private GameObject _tileOutlineMarkerObject;   // 特定タイルの位置を外枠で示す汎用マーカープレハブ
@@ -79,6 +80,7 @@ namespace Frontier.Registries
         public GameObject[] TilePrefabs => _tilePrefabs;
         public GameObject[] MoveDirectionPrefabs => _moveDirectionPrefabs;
         public GameObject AirMovePathPrefab => _airMovePathObject;
+        public GameObject GroundMovePathAreaPrefab => _groundMovePathAreaObject;
         public GameObject TileOutlineMarkerPrefab => _tileOutlineMarkerObject;
         public GameObject AttackTelegraphAreaPrefab => _attackTelegraphAreaObject;
         public GameObject GroundworkHoldLineAreaPrefab => _groundworkHoldLineAreaObject;

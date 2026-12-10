@@ -34,6 +34,7 @@ namespace Frontier.Stage
         [Tooltip( "塗り終えた後、始点から塗り直すまでの時間(秒)" )]
         [SerializeField, Min( 0f )] private float _sweepHoldDuration                = 0.4f;
 
+        private StageData _stageData = null;   // 表示中のステージ(Showで受け取る。塗りの軌跡の始点・方向をタイルから求めるために保持する)
         private Mesh _fillMesh      = null;
         private Mesh _outlineMesh   = null;
 
@@ -59,6 +60,8 @@ namespace Frontier.Stage
         /// <param name="tileIndices">予兆の範囲に含まれるタイルのインデックス</param>
         public void Show( StageData stageData, IReadOnlyCollection<int> tileIndices )
         {
+            _stageData = stageData;
+
             // メッシュはワールド座標で組み立てるため、配置先の親に関わらず原点に置く
             transform.SetPositionAndRotation( Vector3.zero, Quaternion.identity );
 
@@ -117,13 +120,17 @@ namespace Frontier.Stage
         }
 
         /// <summary>
-        /// 塗りを、指定の始点から指定の方向へ向けて塗り進め、範囲の端まで塗り終えたら始点から塗り直すことを繰り返します。
+        /// 塗りを、出発タイルに立つキャラクターの位置から着地タイルへ向けて塗り進め、範囲の端まで塗り終えたら始点から塗り直すことを繰り返します。
+        /// 移動を伴う攻撃の範囲で、移動の軌跡を示すために用います(敵の予兆・味方の対象選択及び予約の表示で共通)。
         /// 方向はグリッドの縦軸・横軸のうち近い方に揃えます。Showの後に呼び出してください(Showを呼び出すと解除されます)
         /// </summary>
-        /// <param name="origin">塗り始める位置(移動を始めるタイルの中心など)</param>
-        /// <param name="direction">塗り進める方向</param>
-        public void PlaySweep( in Vector3 origin, in Vector3 direction )
+        /// <param name="departureTileIndex">移動を始めるタイル</param>
+        /// <param name="landingTileIndex">着地先のタイル</param>
+        public void PlaySweep( int departureTileIndex, int landingTileIndex )
         {
+            Vector3 origin      = _stageData.GetTile( departureTileIndex ).StaticData().CharaStandPos;
+            Vector3 direction   = _stageData.GetTile( landingTileIndex ).StaticData().CharaStandPos - origin;
+
             _sweepOrigin    = origin;
             _isSweepAlongX  = Mathf.Abs( direction.z ) < Mathf.Abs( direction.x );
             _sweepSign      = ( ( _isSweepAlongX ? direction.x : direction.z ) < 0f ) ? -1f : 1f;
@@ -199,6 +206,15 @@ namespace Frontier.Stage
         private float ToSweepDistance( float axisValue )
         {
             return ( axisValue - ( _isSweepAlongX ? _sweepOrigin.x : _sweepOrigin.z ) ) * _sweepSign;
+        }
+
+        /// <summary>
+        /// 表示を非表示にします(破棄せず、再びShowを呼び出すことで使い回せます)
+        /// </summary>
+        public void Hide()
+        {
+            _isSweeping = false;
+            gameObject.SetActive( false );
         }
 
         /// <summary>

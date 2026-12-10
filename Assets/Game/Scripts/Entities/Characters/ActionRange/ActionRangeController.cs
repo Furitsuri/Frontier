@@ -18,7 +18,7 @@ namespace Frontier.Entities
         private ActionableTileData       _actionableTileData      = null;
         private ActionableRangeRenderer  _actionableRangeRdr     = null;
         private MoveDirectionArrowPlacer _moveDirectionArrowPlacer = null;
-        private AirMovePathPlacer        _airMovePathPlacer       = null;
+        private MovingSkillPathPlacer    _movingSkillPathPlacer   = null;
         private SkillRangeRules          _skillRangeRules         = SkillRangeRules.Default;
         private int                      _skillMaxRange           = 0;
         private Action<TargetingRangeContext, bool, bool, int, int, ActionableTileData>[] RefreshTargetableRangeCallbacks;
@@ -41,7 +41,7 @@ namespace Frontier.Entities
             LazyInject.GetOrCreate( ref _movePathHandler,          () => hierarchyBld.InstantiateWithDiContainer<MovePathHandler>( false ) );
             LazyInject.GetOrCreate( ref _actionableRangeRdr,       () => hierarchyBld.InstantiateWithDiContainer<ActionableRangeRenderer>( false ) );
             LazyInject.GetOrCreate( ref _moveDirectionArrowPlacer, () => hierarchyBld.InstantiateWithDiContainer<MoveDirectionArrowPlacer>( false ) );
-            LazyInject.GetOrCreate( ref _airMovePathPlacer,        () => hierarchyBld.InstantiateWithDiContainer<AirMovePathPlacer>( false ) );
+            LazyInject.GetOrCreate( ref _movingSkillPathPlacer,    () => hierarchyBld.InstantiateWithDiContainer<MovingSkillPathPlacer>( false ) );
 
             RefreshTargetableRangeCallbacks = new Action<TargetingRangeContext, bool, bool, int, int, ActionableTileData>[( int ) TargetingMode.NUM]
             {
@@ -68,14 +68,14 @@ namespace Frontier.Entities
             _actionableTileData.Dispose();
             _movePathHandler.Dispose();
             _moveDirectionArrowPlacer.ClearArrows();
-            _airMovePathPlacer.Dispose();
+            _movingSkillPathPlacer.Dispose();
 
             _owner                    = null;
             _actionableRangeRdr       = null;
             _actionableTileData       = null;
             _movePathHandler          = null;
             _moveDirectionArrowPlacer = null;
-            _airMovePathPlacer        = null;
+            _movingSkillPathPlacer    = null;
         }
         public void SetupActionableRangeData( int dprtTileIdx, float dprtTileHeight )
         {
@@ -344,7 +344,7 @@ namespace Frontier.Entities
         /// 移動を伴うスキルの対象選択中(着地先が定まっている間)は、以下の表示規格に従い、ターゲット可能範囲を内訳ごとに描き分けます。
         ///  ・赤(濃)   : 攻撃が及ぶタイル。この色のタイルにいる相手のみがダメージを受ける(赤はダメージの発生のみを表す)
         ///  ・黄       : 着地先のタイル
-        ///  ・塗り無し : 移動で通過する、または飛び越えるだけのタイル。経路は別途示す(PlaceMoveDirectionArrows参照。地上は地面に沿った矢印、空中は山なりの点の軌跡で示す)
+        ///  ・塗り無し : 移動で通過する、または飛び越えるだけのタイル。経路は別途示す(ShowMovingSkillPath参照。地上は経路上のタイルの塗りの軌跡、空中は山なりの点の軌跡で示す)
         ///  ・赤(薄)   : 向きを変えた場合に範囲となり得るタイル(現在の向きでは攻撃は及ばない)
         /// </summary>
         public void DrawAttackableRange()
@@ -375,8 +375,8 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// スキルキュー時の QUEUED 範囲を描画し、直線移動スキルの場合は進行方向矢印を配置します。
-        /// skillDestinationTileIndex に -1 を渡すと矢印はクリアされます（移動なしスキル）。
+        /// スキルキュー時の QUEUED 範囲を描画し、直線移動スキルの場合は移動経路を示します(ShowMovingSkillPath参照。経路の軌跡のアニメーションは予約中も続けます)。
+        /// skillDestinationTileIndex に -1 を渡すと経路の表示はクリアされます（移動なしスキル）。
         /// </summary>
         public void DrawTargetableRangeAsQueued( int skillDestinationTileIndex = -1 )
         {
@@ -393,16 +393,16 @@ namespace Frontier.Entities
                 ( MeshType.QUEUED, true ),
             } );
 
-            PlaceMoveDirectionArrows( _owner.BattleParams.TmpParam.CurrentTileIndex, skillDestinationTileIndex, _skillRangeRules.PathStyle );
+            ShowMovingSkillPath( _owner.BattleParams.TmpParam.CurrentTileIndex, skillDestinationTileIndex, _skillRangeRules.PathStyle );
         }
 
         /// <summary>
         /// 直線移動スキル用。出発タイルから目的タイルまでの直線経路を示します。
-        /// 地上を移動するスキル(MovePathStyle.GROUND)は経路上のタイルに進行方向矢印を配置し、
-        /// 空中を移動するスキル(MovePathStyle.AIR)は出発地点から着地点までの山なりの軌道を点の軌跡で示します(AirMovePathPlacer参照)。
+        /// 地上を移動するスキル(MovePathStyle.GROUND)は、経路上のタイルを出発地点から着地点へ塗り進める軌跡(敵の予兆と同じ表示)で示し(MovingSkillPathPlacer参照)、
+        /// 空中を移動するスキル(MovePathStyle.AIR)は、出発地点から着地点までの山なりの軌道を点の軌跡で示します(MovingSkillPathPlacer参照)。
         /// destinationTileIndex が負の場合は表示をクリアします。
         /// </summary>
-        public void PlaceMoveDirectionArrows( int departureTileIndex, int destinationTileIndex, MovePathStyle pathStyle = MovePathStyle.GROUND )
+        public void ShowMovingSkillPath( int departureTileIndex, int destinationTileIndex, MovePathStyle pathStyle )
         {
             if ( destinationTileIndex < 0 || destinationTileIndex == departureTileIndex )
             {
@@ -410,46 +410,8 @@ namespace Frontier.Entities
                 return;
             }
 
-            int colNum = _stageCtrl.GetGridNumsXZ().Item2;
-            int delta  = destinationTileIndex - departureTileIndex;
-
-            int step, dx, dz;
-            if ( delta % colNum == 0 )
-            {
-                int sign = Math.Sign( delta / colNum );
-                step = colNum * sign;
-                dx = 0; dz = sign;
-            }
-            else
-            {
-                int sign = Math.Sign( delta );
-                step = sign;
-                dx = sign; dz = 0;
-            }
-
-            int tileCount = Math.Abs( delta / step );
-
-            if( MovePathStyle.AIR == pathStyle )
-            {
-                _moveDirectionArrowPlacer.ClearArrows();
-                _airMovePathPlacer.Place( departureTileIndex, destinationTileIndex, step, tileCount );
-                return;
-            }
-
-            _airMovePathPlacer.Clear();
-
-            var rotation  = Quaternion.LookRotation( new Vector3( dx, 0f, dz ) );
-            var entries   = new List<MoveDirectionArrowPlacer.Entry>( tileCount );
-
-            for ( int i = 1; i < tileCount; ++i )
-            {
-                int  tileIndex = departureTileIndex + step * i;
-                bool isLast    = ( i == tileCount - 1 );
-                var  dirType   = isLast ? MoveDirectionType.ARROW_STRAIGHT : MoveDirectionType.ARROW_BODY;
-                entries.Add( new MoveDirectionArrowPlacer.Entry( tileIndex, dirType, rotation ) );
-            }
-
-            _moveDirectionArrowPlacer.PlaceArrows( entries );
+            _moveDirectionArrowPlacer.ClearArrows();
+            _movingSkillPathPlacer.Place( departureTileIndex, destinationTileIndex, pathStyle );
         }
 
         /// <summary>
@@ -516,12 +478,12 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// このキャラクターの移動方向矢印(空中を移動するスキルの点の軌跡を含む)をすべて消去します。
+        /// このキャラクターの移動方向矢印(移動を伴うスキルの経路の表示(塗りの軌跡・点の軌跡)を含む)をすべて消去します。
         /// </summary>
         public void ClearMoveDirectionArrows()
         {
             _moveDirectionArrowPlacer.ClearArrows();
-            _airMovePathPlacer.Clear();
+            _movingSkillPathPlacer.Clear();
         }
 
         /// <summary>
