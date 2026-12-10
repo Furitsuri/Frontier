@@ -260,7 +260,7 @@ static public class Constants
     // ダッシュスラッシュ: ダッシュ開始時の前方向速度
     public const float DASH_SLASH_INITIAL_SPEED             = 10f;
     // ジャンプスラッシュ: ジャンプ開始時の前方向速度
-    public const float JUMP_SLASH_INITIAL_SPEED             = 3.33f;
+    public const float JUMP_SLASH_INITIAL_SPEED             = 5.0f;
     // ジャンプスラッシュ: 放物運動の1フレームあたりの最大経過時間。フレームが飛んだ際に軌道の途中まで一気に進むことを防ぐ
     public const float JUMP_SLASH_MAX_DELTA_TIME            = 1f / 30f;
     // ダッシュスラッシュ: ターゲット不在時に前方へ進むゴール距離
