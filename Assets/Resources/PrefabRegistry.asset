@@ -37,6 +37,7 @@ MonoBehaviour:
   - {fileID: 3031794303955203918, guid: 46a378ce0a22cc1419360d7bb4669b0a, type: 3}
   - {fileID: 344701643484161572, guid: 013ba61ab1329b34d9e8e3bb1785d99b, type: 3}
   - {fileID: 4823171488380538497, guid: efa4b96ed25f5d741ba6ef932c287529, type: 3}
+  _airMovePathObject: {fileID: 897314513143715201, guid: 682511f1acda17e449fcee1821da7549, type: 3}
   _tileOutlineMarkerObject: {fileID: 2262055101388945574, guid: 41b83774db52f1146a07386d1654e0d2, type: 3}
   _attackTelegraphAreaObject: {fileID: 1209094035243534173, guid: e621f299da0ce70459e8a19fc4b8e711, type: 3}
   _attackForecastLineObject: {fileID: 4120586731905246811, guid: 651b0eccc3f84268890d179a7430ff48, type: 3}

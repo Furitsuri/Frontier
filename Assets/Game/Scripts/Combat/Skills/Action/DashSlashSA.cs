@@ -18,7 +18,8 @@ namespace Frontier.Combat
         {
             return new SkillRangeRules(
                 reachability  : ( dprtIdx, prevIdx, tgtIdx, remainingRange ) => IsPassableByDash( prevIdx, tgtIdx, stageCtrl ),
-                postProcessor : FilterAttackTargets );
+                postProcessor : FilterAttackTargets,
+                pathStyle     : MovePathStyle.GROUND );  // 地面を走って移動し、経路上の相手を攻撃するため
         }
 
         // 地面を走って移動するため、直前のタイルとの高低差が一定未満である場合のみ先へ進める

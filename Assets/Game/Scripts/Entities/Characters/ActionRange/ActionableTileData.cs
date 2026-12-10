@@ -23,11 +23,27 @@ namespace Frontier.Entities
 
         private List<int> _attackTargetTileIndicies = new List<int>();
 
+        // 移動を伴うスキルの対象選択時の、範囲の表示に用いる情報(ターゲット可能タイルの内訳)。
+        // 着地先のタイルと、攻撃が及ぶタイル(相手がいれば攻撃対象となるタイル)を保持する。
+        // ターゲット可能タイルのうち、いずれにも該当しないタイルは、移動で通過する(または飛び越える)だけのタイルとなる
+        private int _movingSkillLandingTileIndex = -1;
+        private HashSet<int> _movingSkillDamageTileIndices = new HashSet<int>();
+
         // 後方互換プロパティ
         public Dictionary<int, TileDynamicData> MoveableTileMap   => GetTileMap( TileMapType.MOVEABLE );
         public Dictionary<int, TileDynamicData> AttackableTileMap => GetTileMap( TileMapType.ATTACKABLE );
         public Dictionary<int, TileDynamicData> TargetableTileMap => GetTileMap( TileMapType.TARGETABLE );
         public ReadOnlyCollection<int> RefAttackTargetTileIndicies => new ReadOnlyCollection<int>( _attackTargetTileIndicies );
+
+        /// <summary>
+        /// 移動を伴うスキルの着地先のタイル。設定されていない場合は-1
+        /// </summary>
+        public int MovingSkillLandingTileIndex => _movingSkillLandingTileIndex;
+
+        /// <summary>
+        /// 移動を伴うスキルの、ターゲット可能タイルの内訳(着地先・攻撃が及ぶタイル)が設定されているか
+        /// </summary>
+        public bool HasMovingSkillTiles => 0 <= _movingSkillLandingTileIndex;
 
         /// <summary>
         /// 指定タイプのタイルマップを返します（単一ビット値のみ有効）
@@ -42,6 +58,7 @@ namespace Frontier.Entities
                 _tileMaps[i].Clear();
             }
             _attackTargetTileIndicies.Clear();
+            ClearMovingSkillTiles();
         }
 
         public void Dispose()
@@ -89,6 +106,34 @@ namespace Frontier.Entities
         public void ClearTargetableTile()
         {
             _tileMaps[TileMapTypeToIndex( TileMapType.TARGETABLE )].Clear();
+            // 内訳はターゲット可能タイルに付随する情報のため、併せて消去する
+            ClearMovingSkillTiles();
+        }
+
+        /// <summary>
+        /// 移動を伴うスキルについて、ターゲット可能タイルの内訳(着地先・攻撃が及ぶタイル)を設定します
+        /// </summary>
+        /// <param name="landingTileIndex">着地先のタイル</param>
+        /// <param name="damageTileIndices">攻撃が及ぶタイル(相手の有無は問わない)</param>
+        public void SetMovingSkillTiles( int landingTileIndex, IEnumerable<int> damageTileIndices )
+        {
+            _movingSkillLandingTileIndex = landingTileIndex;
+            _movingSkillDamageTileIndices.Clear();
+            _movingSkillDamageTileIndices.UnionWith( damageTileIndices );
+        }
+
+        /// <summary>
+        /// 指定のタイルが、移動を伴うスキルの攻撃が及ぶタイルかを返します
+        /// </summary>
+        public bool IsMovingSkillDamageTile( int index )
+        {
+            return _movingSkillDamageTileIndices.Contains( index );
+        }
+
+        private void ClearMovingSkillTiles()
+        {
+            _movingSkillLandingTileIndex = -1;
+            _movingSkillDamageTileIndices.Clear();
         }
 
         public void ClearAttackTargetTileIndicies()

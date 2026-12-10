@@ -87,6 +87,15 @@ namespace Frontier.Entities
         /// </summary>
         public void DrawRange( TileMapType tileMapType, Func<TileDynamicData, (MeshType meshType, bool condition)[]> conditionBuilder )
         {
+            DrawRange( tileMapType, ( _, tileData ) => conditionBuilder( tileData ) );
+        }
+
+        /// <summary>
+        /// Characterの持つActionableTileDataのうち、指定されたTileMapTypeに該当する範囲を描画します。
+        /// 描画条件の判定に、タイルインデックスも用いる場合に使用します
+        /// </summary>
+        public void DrawRange( TileMapType tileMapType, Func<int, TileDynamicData, (MeshType meshType, bool condition)[]> conditionBuilder )
+        {
             if( !_drawnTileIndices.ContainsKey( tileMapType ) )
             {
                 _drawnTileIndices[tileMapType] = new HashSet<int>();
@@ -94,7 +103,7 @@ namespace Frontier.Entities
 
             foreach( var data in _readOnlyActionableTileData.Value.GetTileMap( tileMapType ) )
             {
-                var meshTypeAndConditions = conditionBuilder( data.Value );
+                var meshTypeAndConditions = conditionBuilder( data.Key, data.Value );
 
                 for( int i = 0; i < meshTypeAndConditions.Length; ++i )
                 {

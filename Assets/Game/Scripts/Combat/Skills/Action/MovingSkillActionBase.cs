@@ -58,6 +58,7 @@ namespace Frontier.Combat
             _goalTileIndex  = ghostObject.TileIndex;
             _goalPosition   = ghostObject.transform.position;
             _owner.SetGhostActive( false );   // ゴーストは使い回すため、破棄せず非表示にする
+            _owner.BattleLogic.ActionRangeCtrl.ClearMoveDirectionArrows();    // 着地先と併せて示していた移動経路の矢印も消去する
 
             // 着地予定地を予約し、他キャラクターが移動中に留まれないようにする（EndActionで解除）
             _stageCtrl.TileDataHdlr().ReserveTile( _goalTileIndex );

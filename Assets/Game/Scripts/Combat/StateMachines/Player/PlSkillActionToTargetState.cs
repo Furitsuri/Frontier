@@ -153,6 +153,7 @@ namespace Frontier.Battle
             else
             {
                 _plOwner.SetGhostActive( false );
+                _plOwner.BattleLogic.ActionRangeCtrl.ClearMoveDirectionArrows();    // 着地先と併せて示していた移動経路の矢印も消去する
             }
 
             return base.ExitState();
@@ -530,7 +531,7 @@ namespace Frontier.Battle
 
             CommitSkillUse();
 
-            _plOwner.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.ATTACKABLE | TileMapType.TARGETABLE | TileMapType.QUEUED );
+            ClearRangeDisplayOnExecution();
             _targetSelector.TargetCharacter?.BattleLogic.ConsumeSkillGauge();
 
             FinalizeTargetSelection( ParameterWindowType.Left );
@@ -540,6 +541,17 @@ namespace Frontier.Battle
             _sequenceFcd.RegistSkillAction( _plOwner, _targetSelector.TargetCharacter, _useSkillID, _targetSelector.AttackTargetCharaKeys, centerTileIndex );
 
             _phase = PlSkillActionPhase.PL_SKILL_ACTION_EXECUTE;
+        }
+
+        /// <summary>
+        /// 実行が決まった時点で、範囲の表示と、移動を伴うスキルの経路の表示(矢印・点の軌跡)を消去します。
+        /// 経路の表示は、移動の開始(MovingSkillActionBase.StartAction)を待たずに消去します(演出の開始までの間、表示が残らないようにするため)
+        /// </summary>
+        private void ClearRangeDisplayOnExecution()
+        {
+            var actionRangeCtrl = _plOwner.BattleLogic.ActionRangeCtrl;
+            actionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.ATTACKABLE | TileMapType.TARGETABLE | TileMapType.QUEUED );
+            actionRangeCtrl.ClearMoveDirectionArrows();
         }
 
         private void EnqueueSkillAction()
@@ -662,7 +674,7 @@ namespace Frontier.Battle
             }
 
             _plOwner.BattleLogic.ConsumeSkillGaugeForSkill();
-            _plOwner.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.ATTACKABLE | TileMapType.TARGETABLE | TileMapType.QUEUED );
+            ClearRangeDisplayOnExecution();
             _targetSelector.TargetCharacter?.BattleLogic.ConsumeSkillGauge();
 
             FinalizeTargetSelection( ParameterWindowType.Left );

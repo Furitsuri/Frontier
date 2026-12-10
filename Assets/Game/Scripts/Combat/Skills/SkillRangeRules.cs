@@ -6,6 +6,16 @@ using System.Collections.Generic;
 namespace Frontier.Combat
 {
     /// <summary>
+    /// 移動を伴うスキルの移動経路の種別です。
+    /// 範囲の表示において、経路の示し方を区別するために用います(ActionRangeController.PlaceMoveDirectionArrows参照)
+    /// </summary>
+    public enum MovePathStyle
+    {
+        GROUND = 0, // 地上を移動する(経路上のタイルを通過する)。経路は地面に沿った矢印で示す
+        AIR,        // 空中を移動する(経路上のタイルを飛び越える)。経路は山なりの軌道に沿って流れる点の軌跡で示す
+    }
+
+    /// <summary>
     /// スキル固有の範囲計算ルールをまとめたものです。
     /// 範囲の到達判定・攻撃対象の絞り込み・着地先の決定・射程調整時の絞り込みを1か所で管理し、
     /// ActionRangeController 等でスキルIDによる分岐が散らばらないようにします。
@@ -66,6 +76,11 @@ namespace Frontier.Combat
         /// </summary>
         public readonly TargetFaction TargetFaction;
 
+        /// <summary>
+        /// 移動を伴うスキルの移動経路の種別。範囲の表示で、経路を地面に沿って示すか、山なりに示すかを決めるために用います
+        /// </summary>
+        public readonly MovePathStyle PathStyle;
+
         // スキルIDごとのルール生成処理
         // 高さ情報やジャンプ力の参照など、StageController・使用者を必要とするルールがあるため生成時に受け取る
         private static readonly Dictionary<ActiveSkillID, Func<StageController, Character, SkillRangeRules>> _factories = new Dictionary<ActiveSkillID, Func<StageController, Character, SkillRangeRules>>
@@ -82,7 +97,8 @@ namespace Frontier.Combat
             TileDataHandler.AttackTargetFilter          attackTargetFilter    = null,
             Func<int, int>                              maxRangeResolver      = null,
             int                                         targetableRangeMargin = 0,
-            TargetFaction                               targetFaction         = TargetFaction.OPPONENT )
+            TargetFaction                               targetFaction         = TargetFaction.OPPONENT,
+            MovePathStyle                               pathStyle             = MovePathStyle.GROUND )
         {
             Reachability          = reachability;
             PostProcessor         = postProcessor;
@@ -92,6 +108,7 @@ namespace Frontier.Combat
             MaxRangeResolver      = maxRangeResolver;
             TargetableRangeMargin = targetableRangeMargin;
             TargetFaction         = targetFaction;
+            PathStyle             = pathStyle;
         }
 
         /// <summary>

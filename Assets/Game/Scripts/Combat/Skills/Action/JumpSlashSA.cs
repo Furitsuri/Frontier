@@ -26,15 +26,17 @@ namespace Frontier.Combat
                 rangeAdjustmentFilter : IsKeepTileBeyondGhost,
                 attackTargetFilter    : IsAttackTargetFromGhost,
                 maxRangeResolver      : dprtIdx => CalcurateMaxLandingRange( dprtIdx, owner.GetStatusRef.jumpForce, stageCtrl ),
-                targetableRangeMargin : 1 );    // 着地タイルの1つ先の相手を攻撃するため
+                targetableRangeMargin : 1,      // 着地タイルの1つ先の相手を攻撃するため
+                pathStyle             : MovePathStyle.AIR );    // 経路上の相手は飛び越えるだけで攻撃しないため
         }
 
         // ゴースト距離より遠いタイルの保持・除外を判定するスキル固有フィルタ
-        // ゴーストの直後 1 マスかつ攻撃対象フラグがある場合のみ保持する
+        // ゴーストの直後 1 マスを保持する。
+        // 攻撃が及ぶタイルを、相手の有無に依らず攻撃範囲として表示するため、攻撃対象フラグの有無は問わない
+        // (攻撃対象とするかどうかは、ATTACKABLE_TARGET_EXIST を基に ExtractTargetableTiles で別途判定される)
         private static bool IsKeepTileBeyondGhost( int candidateIdx, int ghostRange, int candidateDist, TileDynamicData candidateTileData )
         {
-            return candidateDist == ghostRange + 1 &&
-                Methods.HasAnyFlag( candidateTileData.Flag, TileBitFlag.ATTACKABLE_TARGET_EXIST );
+            return candidateDist == ghostRange + 1;
         }
 
         // 着地タイルの直後 1 マスの相手のみを攻撃対象とする

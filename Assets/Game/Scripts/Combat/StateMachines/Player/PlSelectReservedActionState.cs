@@ -153,9 +153,6 @@ namespace Frontier.Battle
         /// </summary>
         private void ExecuteReservedAction()
         {
-            // 移動を伴うスキルの経路表示矢印は、即時実行を選んだ時点で不要になるため消去する
-            _plOwner.BattleLogic.ActionRangeCtrl.ClearMoveDirectionArrows();
-
             if( !_reservationQueue.TryDequeueByAttackerKey( _plOwner.GetCharacterKey(), out var data ) )
             {
                 _phase = Phase.END;

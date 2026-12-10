@@ -37,6 +37,8 @@ namespace Frontier.Entities
 			if( isMovingSkill )
 			{
 				RefreshGhostPreview( context, ghostTileIdx );
+				// 移動経路を示す(地上を移動するスキルは地面に沿った矢印で、空中を移動するスキルは山なりの点の軌跡で示す。着地先が無い場合は消去される)
+				context.Owner.BattleLogic.ActionRangeCtrl.PlaceMoveDirectionArrows( tileIndex, ghostTileIdx, context.Rules.PathStyle );
 			}
 		}
 
@@ -220,6 +222,14 @@ namespace Frontier.Entities
                         actionableTileData.DeleteAttackTargetTileIndex( idx );
                     }
                 }
+
+                // 範囲の表示に用いるため、ターゲット可能タイルの内訳として、着地先と攻撃が及ぶタイルを記録する。
+                // 攻撃が及ぶタイルは、相手の有無に依らず「そのタイルに相手がいれば攻撃対象となるタイル」とする
+                var damageTileIndices = actionableTileData.TargetableTileMap
+                    .Where( pair => pair.Key != ghostTileIdx && IsDamageTile( pair.Key, ghostRange, stageCtrl.CalculateTotalRange( tileIndex, pair.Key ), pair.Value, targetFilter ) )
+                    .Select( pair => pair.Key )
+                    .ToList();
+                actionableTileData.SetMovingSkillTiles( ghostTileIdx, damageTileIndices );
             }
             else
             {
@@ -228,6 +238,16 @@ namespace Frontier.Entities
             }
 
             return ghostTileIdx;
+        }
+
+        /// <summary>
+        /// 移動を伴うスキルについて、着地先以外のターゲット可能タイルが、攻撃が及ぶタイルかを判定します。
+        /// スキル固有の判定(AttackTargetFilter)があればそれに従い、無ければ着地先より手前の、移動で通過するタイルを攻撃が及ぶタイルとします
+        /// (AdjustRangeForMoveで、攻撃対象を着地先より手前に絞り込むデフォルトの処理と同じ条件)
+        /// </summary>
+        static private bool IsDamageTile( int tileIdx, int ghostRange, int tileDist, TileDynamicData tileData, TileDataHandler.AttackTargetFilter targetFilter )
+        {
+            return ( targetFilter != null ) ? targetFilter( tileIdx, ghostRange, tileDist, tileData ) : tileDist < ghostRange;
         }
 
         /// <summary>

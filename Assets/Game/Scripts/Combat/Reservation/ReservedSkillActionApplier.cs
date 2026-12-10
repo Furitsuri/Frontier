@@ -36,7 +36,9 @@ namespace Frontier.Battle
             }
             attacker.BattleParams.TmpParam.IsSkillQueued = false;
 
+            // 予約時に表示した範囲と、移動を伴うスキルの経路の表示(矢印・点の軌跡)は、実行が決まった時点で不要になるため消去する
             attacker.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.QUEUED );
+            attacker.BattleLogic.ActionRangeCtrl.ClearMoveDirectionArrows();
             attacker.BattleLogic.ConsumeSkillGaugeForSkill();
 
             var target = data.FocusedTargetCharaKey.IsValid()
