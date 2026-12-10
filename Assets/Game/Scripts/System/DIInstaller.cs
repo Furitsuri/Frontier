@@ -33,6 +33,7 @@ namespace Frontier
             Container.Bind<HoveredCharacterRangeDisplay>().AsSingle();
             Container.Bind<ProvisionalMoveOriginDisplay>().AsSingle();
             Container.Bind<AttackForecastLineDisplay>().AsSingle();
+            Container.Bind<OperatingCharacterArrowDisplay>().AsSingle();
             Container.Bind<Frontier.Entities.Ai.TroopActionCoordinator>().AsSingle();
             Container.Bind<Frontier.Entities.Ai.AttackTelegraphRegistry>().AsSingle();
             Container.Bind<Frontier.Entities.Ai.AttackTelegraphPlanner>().AsSingle();

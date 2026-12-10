@@ -318,13 +318,17 @@ namespace Frontier.Entities
             return (dangerTileData.AttackableTileMap.Keys, dangerTileData.MoveableTileMap.Keys);
         }
 
-        public void DrawMoveableRange()
+        /// <summary>
+        /// 移動可能範囲を描画します
+        /// </summary>
+        /// <param name="style">タイルメッシュの見せ方</param>
+        public void DrawMoveableRange( TileMeshStyle style = TileMeshStyle.NORMAL )
         {
             _actionableRangeRdr.DrawRange( TileMapType.MOVEABLE, tileData => new (MeshType, bool)[]
             {
                 ( MeshType.REACHABLE_ATTACK,        Methods.HasAnyFlag(tileData.Flag, TileBitFlag.REACHABLE_ATTACK) ),
                 ( MeshType.MOVE,                    0 <= tileData.EstimatedMoveRange ),
-            } );
+            }, style );
         }
 
         /// <summary>
@@ -347,7 +351,8 @@ namespace Frontier.Entities
         ///  ・塗り無し : 移動で通過する、または飛び越えるだけのタイル。経路は別途示す(ShowMovingSkillPath参照。地上は経路上のタイルの塗りの軌跡、空中は山なりの点の軌跡で示す)
         ///  ・赤(薄)   : 向きを変えた場合に範囲となり得るタイル(現在の向きでは攻撃は及ばない)
         /// </summary>
-        public void DrawAttackableRange()
+        /// <param name="style">タイルメッシュの見せ方</param>
+        public void DrawAttackableRange( TileMeshStyle style = TileMeshStyle.NORMAL )
         {
             bool isMovingSkillPreview = _actionableTileData.HasMovingSkillTiles;
             var  targetableMap        = _actionableTileData.TargetableTileMap;
@@ -359,13 +364,13 @@ namespace Frontier.Entities
             {
                 ( MeshType.ATTACKABLE_TARGET_EXIST, !isMovingSkillPreview && Methods.HasAnyFlag(tileData.Flag, TileBitFlag.ATTACKABLE_TARGET_EXIST) && tileData.EstimatedMoveRange < 0 ),
                 ( MeshType.ATTACKABLE,              Methods.HasAnyFlag(tileData.Flag, TileBitFlag.ATTACKABLE) && tileData.EstimatedMoveRange < 0 && !( isMovingSkillPreview && targetableMap.ContainsKey( tileIndex ) ) )
-            } );
+            }, style );
 
             _actionableRangeRdr.DrawRange( TileMapType.TARGETABLE, ( tileIndex, _ ) => new (MeshType, bool)[]
             {
                 ( MeshType.ATTACKABLE_TARGET_EXIST, isMovingSkillPreview && _actionableTileData.IsMovingSkillDamageTile( tileIndex ) ),
                 ( MeshType.TARGETABLE,              !isMovingSkillPreview || _actionableTileData.MovingSkillLandingTileIndex == tileIndex ),
-            } );
+            }, style );
         }
 
         public void ReDrawAttackableRange()
@@ -497,10 +502,14 @@ namespace Frontier.Entities
             DrawAttackableRange();
         }
 
-        public void DrawActionableRange()
+        /// <summary>
+        /// 移動可能範囲と攻撃可能範囲を描画します
+        /// </summary>
+        /// <param name="style">タイルメッシュの見せ方(カーソルを合わせているだけの参考表示か、移動操作中の表示か等)</param>
+        public void DrawActionableRange( TileMeshStyle style = TileMeshStyle.NORMAL )
         {
-            DrawMoveableRange();
-            DrawAttackableRange();
+            DrawMoveableRange( style );
+            DrawAttackableRange( style );
         }
 
         public bool FindMovePath( int dprtTileIndex, int destTileIndex, int ownerJumpForce, in int[] ownerTileCosts )

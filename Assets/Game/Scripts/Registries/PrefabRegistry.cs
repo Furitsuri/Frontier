@@ -41,6 +41,7 @@ namespace Frontier.Registries
         [SerializeField] private GameObject _attackTelegraphAreaObject; // NPCが予約した攻撃の範囲(予兆)を塗り+外周の縁取りで示すプレハブ
         [SerializeField] private GameObject _attackForecastLineObject;  // 敵対勢力からカーソル位置へ伸びる攻撃予告線プレハブ
         [SerializeField] private GameObject _tauntedAttackForecastLineObject;   // 挑発されている敵対勢力から、挑発しているキャラクターへ伸びる攻撃予告線プレハブ(色違い)
+        [SerializeField] private GameObject _operatingCharacterArrowObject;  // 移動操作中のキャラクターの頭上に表示する矢印プレハブ(OperatingCharacterArrow)
         [SerializeField] private GameObject _attackForecastIconObject;  // 攻撃予告線を伸ばしているキャラクターが画面から見切れている場合に表示する顔アイコン(UI)プレハブ
         [SerializeField] private Material _stageBackgroundGradientMaterial; // ステージ背景(Skybox)グラデーション用マテリアル
         [SerializeField] private Material _attackTelegraphRimMaterial;  // 移動を伴う攻撃を予約したキャラクターのモデルに重ねて、ふちを染めるマテリアル(Frontier/Character/RimLightOverlay)
@@ -91,6 +92,7 @@ namespace Frontier.Registries
         public GameObject AttackForecastLinePrefab => _attackForecastLineObject;
         public GameObject TauntedAttackForecastLinePrefab => _tauntedAttackForecastLineObject;
         public GameObject AttackForecastIconPrefab => _attackForecastIconObject;
+        public GameObject OperatingCharacterArrowPrefab => _operatingCharacterArrowObject;
         public Material StageBackgroundGradientMaterial => _stageBackgroundGradientMaterial;
         public Material AttackTelegraphRimMaterial => _attackTelegraphRimMaterial;
     }

@@ -85,16 +85,18 @@ namespace Frontier.Entities
         /// <summary>
         /// Characterの持つActionableTileDataのうち、指定されたTileMapTypeに該当する範囲を描画します
         /// </summary>
-        public void DrawRange( TileMapType tileMapType, Func<TileDynamicData, (MeshType meshType, bool condition)[]> conditionBuilder )
+        /// <param name="style">タイルメッシュの見せ方</param>
+        public void DrawRange( TileMapType tileMapType, Func<TileDynamicData, (MeshType meshType, bool condition)[]> conditionBuilder, TileMeshStyle style = TileMeshStyle.NORMAL )
         {
-            DrawRange( tileMapType, ( _, tileData ) => conditionBuilder( tileData ) );
+            DrawRange( tileMapType, ( _, tileData ) => conditionBuilder( tileData ), style );
         }
 
         /// <summary>
         /// Characterの持つActionableTileDataのうち、指定されたTileMapTypeに該当する範囲を描画します。
         /// 描画条件の判定に、タイルインデックスも用いる場合に使用します
         /// </summary>
-        public void DrawRange( TileMapType tileMapType, Func<int, TileDynamicData, (MeshType meshType, bool condition)[]> conditionBuilder )
+        /// <param name="style">タイルメッシュの見せ方</param>
+        public void DrawRange( TileMapType tileMapType, Func<int, TileDynamicData, (MeshType meshType, bool condition)[]> conditionBuilder, TileMeshStyle style = TileMeshStyle.NORMAL )
         {
             if( !_drawnTileIndices.ContainsKey( tileMapType ) )
             {
@@ -109,8 +111,10 @@ namespace Frontier.Entities
                 {
                     if( meshTypeAndConditions[i].condition )
                     {
-                        var tile = _stageDataProvider.CurrentData.GetTile( data.Key );
-                        tile.DrawTileMesh( CreateTileMesh(), in TileColors.Colors[( int ) meshTypeAndConditions[i].meshType], _owner.GetCharacterKey(), tileMapType );
+                        var tile        = _stageDataProvider.CurrentData.GetTile( data.Key );
+                        var tileMesh    = CreateTileMesh();
+                        tileMesh.SetStyle( style );
+                        tile.DrawTileMesh( tileMesh, in TileColors.Colors[( int ) meshTypeAndConditions[i].meshType], _owner.GetCharacterKey(), tileMapType );
                         _drawnTileIndices[tileMapType].Add( data.Key );
 
                         break;

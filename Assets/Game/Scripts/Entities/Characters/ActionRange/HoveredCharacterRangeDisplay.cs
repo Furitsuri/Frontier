@@ -43,17 +43,19 @@ namespace Frontier.Entities
 
                 // 移動コマンドを既に使用済みの場合、SetupActionableRangeDataはステータス上の移動力を
                 // そのまま使って範囲を計算してしまい、実際には移動出来ないのに移動可能であるかのような
-                // 範囲が表示されてしまう。その場合は攻撃範囲のみを表示する
+                // 範囲が表示されてしまう。その場合は攻撃範囲のみを表示する。
+                // カーソルを合わせているだけで、まだ操作していないことが分かるよう、参考表示(薄い表示)とする
+                // (移動の操作に入ると、PlMoveStateが操作中の表示で描画し直す)
                 if( hoveredCharacter.BattleParams.TmpParam.IsEndCommand[( int ) COMMAND_TAG.MOVE] )
                 {
                     actionRangeCtrl.SetupAttackableRangeData( dprtIdx );
-                    actionRangeCtrl.DrawAttackableRange();
+                    actionRangeCtrl.DrawAttackableRange( TileMeshStyle.PREVIEW );
                 }
                 else
                 {
                     float dprtHeight = _stageCtrl.GetTileStaticData( dprtIdx ).Height;
                     actionRangeCtrl.SetupActionableRangeData( dprtIdx, dprtHeight );
-                    actionRangeCtrl.DrawActionableRange();
+                    actionRangeCtrl.DrawActionableRange( TileMeshStyle.PREVIEW );
                 }
             }
 

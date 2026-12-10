@@ -38,6 +38,7 @@ namespace Frontier.Battle
 
         [Inject] private ProvisionalMoveOriginDisplay _provisionalOriginDisplay = null;
         [Inject] private AttackForecastLineDisplay _attackForecastDisplay = null;
+        [Inject] private OperatingCharacterArrowDisplay _operatingArrowDisplay = null;
 
         private PlMovePhase _phase          = PlMovePhase.PL_MOVE;
         private int _departTileIndex        = -1;
@@ -176,8 +177,9 @@ namespace Frontier.Battle
 
             // 移動操作を開始する(移動前のタイルを起点とした移動可能範囲のデータ設定と、移動前の位置の表示の開始)
             _moveOperation.Begin();
-            // 移動可能範囲に加え、移動中に直接攻撃できる範囲も表示する
-            _plOwner.BattleLogic.ActionRangeCtrl.DrawActionableRange();
+            // 移動可能範囲に加え、移動中に直接攻撃できる範囲も表示する。
+            // タイル選択でカーソルを合わせているだけの状態(参考表示)と見分けられるよう、操作中の表示(ゆっくり明滅)とする
+            _plOwner.BattleLogic.ActionRangeCtrl.DrawActionableRange( TileMeshStyle.ACTIVE );
             _moveOperation.SetDestination( _stageCtrl.GetCurrentGridIndex() );
 
             // 移動している間は、どこが他の暫定移動中のキャラクターの移動前のタイルなのかが分かるよう、操作中のキャラクター以外の全員分を表示する
@@ -244,6 +246,8 @@ namespace Frontier.Battle
             _moveOperation?.End();
             _provisionalOriginDisplay.Clear();
             _attackForecastDisplay.Clear();
+            // 操作対象を示す頭上の矢印は、このステートの間のみ表示する
+            _operatingArrowDisplay.Hide();
 
             // 選択グリッドを表示
             _stageCtrl.SetActiveGridCursor( true );
@@ -267,6 +271,8 @@ namespace Frontier.Battle
         public override object PauseState()
         {
             _attackForecastDisplay.Clear();
+            // 操作対象を示す頭上の矢印は、このステートがアクティブな間のみ表示する
+            _operatingArrowDisplay.Hide();
 
             return base.PauseState();
         }
@@ -310,6 +316,9 @@ namespace Frontier.Battle
             if( PlMovePhase.PL_MOVE_LEAVE != _phase )
             {
                 _attackForecastDisplay.Refresh( _stageCtrl.GetCurrentGridIndex(), _plOwner.GetCharacterKey() );
+
+                // 操作対象のキャラクターの頭上に矢印を表示する
+                _operatingArrowDisplay.Show( _plOwner );
             }
 
             // 他キャラクターが移動前の位置へ戻せなくなる旨の確認から戻ってきた場合、YESであれば移動を確定する

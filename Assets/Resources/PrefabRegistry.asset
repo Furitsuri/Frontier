@@ -43,6 +43,7 @@ MonoBehaviour:
   _attackTelegraphAreaObject: {fileID: 1209094035243534173, guid: e621f299da0ce70459e8a19fc4b8e711, type: 3}
   _attackForecastLineObject: {fileID: 4120586731905246811, guid: 651b0eccc3f84268890d179a7430ff48, type: 3}
   _tauntedAttackForecastLineObject: {fileID: 8477395850057613108, guid: a50e0db59082a5a419544bb56daca8e3, type: 3}
+  _operatingCharacterArrowObject: {fileID: 1591474916803386446, guid: 7aa3d6b28e1b48b4381694d488d82dd7, type: 3}
   _attackForecastIconObject: {fileID: 3191816481990793792, guid: 2633a6d1280869945b57532dc85cf02a, type: 3}
   _stageBackgroundGradientMaterial: {fileID: 2100000, guid: f8a536aabe111ac4b9ec5ff0cb82859b, type: 2}
   _attackTelegraphRimMaterial: {fileID: 2100000, guid: 5dbe93b4b28c99f4b9cb4d2881c9d498, type: 2}
