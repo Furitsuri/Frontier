@@ -153,7 +153,6 @@ namespace Frontier.Entities.Ai
         /// 予兆の範囲の塗りの軌跡のアニメーション(StopMoveSweepsで止めるまで)と、
         /// 予約が解除される(行動を開始する)までモデルのふちを染めるリムライトです。予約時の合図のモーションを終えた後に呼び出してください
         /// </summary>
-        // MEMO : ゴーストはキャラクターのマテリアルを複製して生成されるため、ゴーストへ紛れないよう、リムライトはゴーストの表示(予約)より後に付加する
         public void StartMoveAttackMarkers()
         {
             foreach( var reservation in _reservations )

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Frontier.Battle
@@ -12,6 +13,11 @@ namespace Frontier.Battle
     {
         private readonly Queue<SkillActionReservationData> _queue = new Queue<SkillActionReservationData>();
 
+        /// <summary>
+        /// 予約の内容(追加・取り出し・攻撃対象の除外)が変化した際に通知されます(予約の表示の更新に用います)
+        /// </summary>
+        public event Action OnChanged;
+
         public int Count => _queue.Count;
         public bool IsEmpty => _queue.Count == 0;
 
@@ -19,12 +25,15 @@ namespace Frontier.Battle
         public void Enqueue( SkillActionReservationData data )
         {
             _queue.Enqueue( data );
+            OnChanged?.Invoke();
         }
 
         /// <summary>キューの先頭からデータを取り出して返します</summary>
         public SkillActionReservationData Dequeue()
         {
-            return _queue.Dequeue();
+            var data = _queue.Dequeue();
+            OnChanged?.Invoke();
+            return data;
         }
 
         /// <summary>キューの先頭のデータを取り出さずに参照します</summary>
@@ -37,6 +46,7 @@ namespace Frontier.Battle
         public void Clear()
         {
             _queue.Clear();
+            OnChanged?.Invoke();
         }
 
         /// <summary>キュー内の全データを列挙します（読み取り専用）</summary>
@@ -48,6 +58,14 @@ namespace Frontier.Battle
         public bool HasReservationTargeting( CharacterKey targetKey )
         {
             return _queue.Any( d => d.AttackTargetCharaKeys.Contains( targetKey ) );
+        }
+
+        /// <summary>
+        /// 指定したキャラクターを攻撃対象としている予約の件数を返します。
+        /// </summary>
+        public int CountReservationsTargeting( CharacterKey targetKey )
+        {
+            return _queue.Count( d => d.AttackTargetCharaKeys.Contains( targetKey ) );
         }
 
         /// <summary>
@@ -77,6 +95,7 @@ namespace Frontier.Battle
             list.RemoveAt( idx );
             _queue.Clear();
             foreach( var item in list ) { _queue.Enqueue( item ); }
+            OnChanged?.Invoke();
             return true;
         }
 
@@ -109,6 +128,7 @@ namespace Frontier.Battle
 
             _queue.Clear();
             foreach( var item in list ) { _queue.Enqueue( item ); }
+            OnChanged?.Invoke();
 
             return exhausted;
         }

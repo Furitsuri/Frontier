@@ -329,6 +329,18 @@ namespace Frontier.Entities
             _overlayMaterial = null;
         }
 
+        /// <summary>
+        /// 指定のマテリアルを重ねている場合に限り、取り除きます(別のマテリアルを重ねている場合は何もしません)。
+        /// 異なる用途で重ねられたマテリアルを、誤って取り除かないために用います
+        /// </summary>
+        /// <param name="overlay">取り除くマテリアル</param>
+        public void DetachOverlayMaterial( Material overlay )
+        {
+            if( overlay == null || overlay != _overlayMaterial ) { return; }
+
+            DetachOverlayMaterial();
+        }
+
         public void SetMaterialsSemiTransparent( float alpha = 0.5f )
         {
             foreach( var (material, originalColor) in _textureMaterialsAndColors )
@@ -457,10 +469,16 @@ namespace Frontier.Entities
             {
                 // ゴーストは生成時点の姿勢を写し取り、以降も使い回すため、待機の姿勢を取らせた上で生成する
                 // (移動・攻撃・合図のモーションには跳ねるものがあり、その途中の姿勢を写し取ると着地先から浮いて見えるため)
+                // ゴーストはキャラクターのマテリアルを複製して生成されるため、重ねているマテリアル(リムライト等)が紛れないよう、生成の間だけ取り除く
+                var overlay = _overlayMaterial;
+                DetachOverlayMaterial();
+
                 System.Action create = () => _ghostObject = GhostObject.Create( this.transform, gameObject.name );
                 if( _animCtrl != null ) { _animCtrl.InvokeWithPoseOf( AnimDatas.AnimeConditionsTag.WAIT, create ); }
                 else { create(); }
                 _ghostObject.gameObject.SetActive( false );
+
+                AttachOverlayMaterial( overlay );
             }
 
             return _ghostObject;

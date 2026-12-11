@@ -32,6 +32,15 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
               "HPゲージの子オブジェクトとして配置し、位置・大きさ・画像・明滅アニメーションはオブジェクト側で設定します" )]
     [SerializeField] private GameObject _provisionalMoveIcon;
 
+    [Header( "予約の攻撃対象マーカー" )]
+    [Tooltip( "味方が予約したスキル攻撃の攻撃対象となっているキャラクターに表示するマーカー。" +
+              "HPゲージの子オブジェクトとして配置し、位置・大きさ・画像はオブジェクト側で設定します" )]
+    [SerializeField] private GameObject _reservationTargetMarker;
+    [Tooltip( "攻撃対象としている予約の件数を表示するテキスト(マーカーの子)。件数が2件以上の場合のみ表示します" )]
+    [SerializeField] private TMPro.TMP_Text _reservationTargetCountText;
+    [Tooltip( "件数の表示形式({0}に件数が入ります)" )]
+    [SerializeField] private string _reservationTargetCountFormat = "×{0}";
+
     private RectTransform _btlUiRectTransform;
     private Camera _btlUiCamera;
     private RectTransform _selfRectTransform;
@@ -186,6 +195,25 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     private void SetDefeatIconActive( bool isActive )
     {
         if( _statusEffectIcon != null ) { _statusEffectIcon.SetLeadingIcon( isActive ? _defeatIconSprite : null ); }
+    }
+
+    /// <summary>
+    /// 味方が予約したスキル攻撃のうち、このキャラクターを攻撃対象としている件数を設定します。
+    /// 1件以上でマーカーを表示し、2件以上の場合は件数も表示します
+    /// </summary>
+    /// <param name="count">攻撃対象としている予約の件数</param>
+    public void SetReservationTargetCount( int count )
+    {
+        if( null == _reservationTargetMarker ) { return; }
+
+        bool isShown = 0 < count;
+        if( _reservationTargetMarker.activeSelf != isShown ) { _reservationTargetMarker.SetActive( isShown ); }
+
+        if( null == _reservationTargetCountText ) { return; }
+
+        bool isCountShown = 2 <= count;
+        _reservationTargetCountText.gameObject.SetActive( isCountShown );
+        if( isCountShown ) { _reservationTargetCountText.text = string.Format( _reservationTargetCountFormat, count ); }
     }
 
     /// <summary>

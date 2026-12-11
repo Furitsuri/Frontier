@@ -47,6 +47,7 @@ MonoBehaviour:
   _attackForecastIconObject: {fileID: 3191816481990793792, guid: 2633a6d1280869945b57532dc85cf02a, type: 3}
   _stageBackgroundGradientMaterial: {fileID: 2100000, guid: f8a536aabe111ac4b9ec5ff0cb82859b, type: 2}
   _attackTelegraphRimMaterial: {fileID: 2100000, guid: 5dbe93b4b28c99f4b9cb4d2881c9d498, type: 2}
+  _skillReservationRimMaterial: {fileID: 2100000, guid: e04d5e0a64a84bd993d37db405f38c3b, type: 2}
   _groundworkHoldLineAreaObject: {fileID: 1209094035243534173, guid: 78167e1ed1574734a5758bec03410aaf, type: 3}
   _groundworkBlockedAreaObject: {fileID: 1209094035243534173, guid: 37692a1e09cb4f42a30308e5602c9aa7, type: 3}
   _groundworkTauntAreaObject: {fileID: 1209094035243534173, guid: 2078a930e6ba40e4800f45c39aea29cb, type: 3}

@@ -125,6 +125,17 @@ namespace Frontier.UI
         }
 
         /// <summary>
+        /// 指定キャラクターのHPゲージに、味方が予約したスキル攻撃のうち、そのキャラクターを攻撃対象としている件数を設定します
+        /// </summary>
+        public void SetReservationTargetCount( Character chara, int count )
+        {
+            if( _pool.TryGet( chara, out var ui ) )
+            {
+                ui.SetReservationTargetCount( count );
+            }
+        }
+
+        /// <summary>
         /// 暫定移動中のキャラクター頭上に表示するアイコンを、指定キャラクターに限り一時的に非表示にします。
         /// 他のキャラクターのアイコンは表示されたままとなります。nullを渡すと、非表示の指定を解除します。
         /// </summary>

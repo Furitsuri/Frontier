@@ -22,6 +22,7 @@ namespace Frontier.Battle
         private CharacterParameterPresenter[] _parameterPresenters;
         private TileHeightPresenter _tileHeightPresenter;
         private StatusEffectIconPresenter _statusEffectIconPresenter;
+        private SkillReservationPresenter _skillReservationPresenter;
         private StageClearPresenter _stageClearPresenter;
         private PhaseAnimationPresenter _phaseAnimationPresenter;
         private SelectableCharaParamPresenter _selectableCharaParamPresenter;
@@ -46,6 +47,8 @@ namespace Frontier.Battle
             _phaseAnimationPresenter    = _hierarchyBld.InstantiateWithDiContainer<PhaseAnimationPresenter>( false );
             _statusEffectIconPresenter  = _hierarchyBld.InstantiateWithDiContainer<StatusEffectIconPresenter>( false );
             _statusEffectIconPresenter.Setup();
+            _skillReservationPresenter  = _hierarchyBld.InstantiateWithDiContainer<SkillReservationPresenter>( false );
+            _skillReservationPresenter.Setup();
 
             // グラデーション用マテリアルを設定済みのPlayerParameter/EnemyParameterにのみ、勢力に応じた背景色決定処理を差し込む
             foreach( var parameterPresenter in _parameterPresenters )
