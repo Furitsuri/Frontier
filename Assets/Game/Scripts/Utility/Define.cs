@@ -182,8 +182,6 @@ static public class Constants
     public const float DIE_ANIMATION_WAIT_TIMEOUT = 5.0f;
     // 防衛線が重なって敵が進入出来ないタイルの、経路探索上のコスト(1ターンの移動では越えられない大きさとする)
     public const int GROUNDWORK_BLOCKED_TILE_PATH_COST = 1000;
-    // 連携スキルシーケンスにおける各スキル発動の間隔
-    public const float COOPERATIVE_SKILL_STAGGER_INTERVAL = 0.3f;
     // 連携演出(渦巻きエフェクト)の1キャラクターあたりの表示時間
     public const float COOPERATIVE_VORTEX_DURATION = 1.0f;
     // 連携演出(渦巻きエフェクト)において、次のキャラクターの表示を開始するタイミング(表示時間に対する割合)

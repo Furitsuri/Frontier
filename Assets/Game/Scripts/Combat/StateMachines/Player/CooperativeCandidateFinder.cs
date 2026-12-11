@@ -6,7 +6,7 @@ using System.Linq;
 namespace Frontier.Battle
 {
     /// <summary>
-    /// 予約済みアクションの中から、指定した攻撃対象と重複する「連携候補」を検索します。
+    /// 予約済みアクションの中から、指定した攻撃対象に連なる(攻撃対象が重なる、または重なりが連鎖する)「連携候補」を検索します。
     /// SkillActionReservationQueue を参照します。
     /// </summary>
     public class CooperativeCandidateFinder
@@ -21,7 +21,7 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 指定の攻撃対象リストと重複する予約済みアクションの攻撃者リストを返します。
+        /// 指定の攻撃対象リストに連なる予約済みアクションの攻撃者リストを返します(GetCooperativeReservations参照)。
         /// </summary>
         public List<Character> GetCooperativeAttackers( List<CharacterKey> attackTargetCharaKeys )
         {
@@ -38,62 +38,60 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 指定の攻撃対象リストと重複する予約済みアクションのデータ一覧を返します。
+        /// 指定の攻撃対象リストに連なる予約済みアクションのデータ一覧を、予約の古い順に返します。
+        /// 攻撃対象が直接重なる予約に加え、その予約の攻撃対象を介して重なりが連鎖する予約も含みます
+        /// (指定の対象がE2、予約AがE1・E2、予約BがE1を攻撃対象とする場合、Aは直接、BはAを介して連なるため、A・Bの両方)。
         /// </summary>
         public List<SkillActionReservationData> GetCooperativeReservations( List<CharacterKey> attackTargetCharaKeys )
         {
-            var result = new List<SkillActionReservationData>();
-            foreach( var reservation in _reservationQueue.GetAll() )
-            {
-                bool hasCommonTarget = reservation.AttackTargetCharaKeys.Any( key => attackTargetCharaKeys.Contains( key ) );
-                if( hasCommonTarget ) { result.Add( reservation ); }
-            }
-            return result;
+            return CollectConnectedReservations( _reservationQueue.GetAll().ToList(), attackTargetCharaKeys );
         }
 
         /// <summary>
         /// 予約済みアクションを、攻撃対象が重なるもの同士のグループに分けて返します。
-        /// 直接は重ならなくても、間の予約を介して重なりが連鎖する予約は同じグループとします(AとBが、BとCがそれぞれ重なる場合は、A・B・Cで1グループ)。
+        /// 重なりの連鎖の扱いは GetCooperativeReservations と同じです(AとBが、BとCがそれぞれ重なる場合は、A・B・Cで1グループ)。
         /// グループは含む予約のうち最も古いものの順に、グループ内は予約の古い順に並びます。
         /// </summary>
         public List<List<SkillActionReservationData>> GroupReservationsByCommonTargets()
         {
-            var reservations = _reservationQueue.GetAll().ToList();
-
-            // 各予約が属するグループの代表(Union-Find)。代表は常にグループ内で最も古い予約とする
-            var parents = Enumerable.Range( 0, reservations.Count ).ToArray();
-            int Find( int i ) { while( parents[i] != i ) { i = parents[i] = parents[parents[i]]; } return i; }
-
-            for( int i = 0; i < reservations.Count; ++i )
+            var groups    = new List<List<SkillActionReservationData>>();
+            var remaining = _reservationQueue.GetAll().ToList();
+            while( 0 < remaining.Count )
             {
-                for( int j = i + 1; j < reservations.Count; ++j )
-                {
-                    bool hasCommonTarget = reservations[i].AttackTargetCharaKeys.Any( key => reservations[j].AttackTargetCharaKeys.Contains( key ) );
-                    if( !hasCommonTarget ) { continue; }
-
-                    int rootI = Find( i );
-                    int rootJ = Find( j );
-                    if( rootI == rootJ ) { continue; }
-                    if( rootI < rootJ ) { parents[rootJ] = rootI; }
-                    else { parents[rootI] = rootJ; }
-                }
+                var group = CollectConnectedReservations( remaining, remaining[0].AttackTargetCharaKeys );
+                // 攻撃対象を持たない予約(全ての対象が倒れた等)は何とも連ならないため、単独のグループとする
+                if( group.Count <= 0 ) { group.Add( remaining[0] ); }
+                groups.Add( group );
+                remaining.RemoveAll( group.Contains );
             }
-
-            var groups      = new List<List<SkillActionReservationData>>();
-            var groupByRoot = new Dictionary<int, List<SkillActionReservationData>>();
-            for( int i = 0; i < reservations.Count; ++i )
-            {
-                int root = Find( i );
-                if( !groupByRoot.TryGetValue( root, out var group ) )
-                {
-                    group = new List<SkillActionReservationData>();
-                    groupByRoot[root] = group;
-                    groups.Add( group );
-                }
-                group.Add( reservations[i] );
-            }
-
             return groups;
+        }
+
+        /// <summary>
+        /// 指定の予約の中から、指定の攻撃対象に連なる予約(攻撃対象が直接重なるもの、および重なりが連鎖するもの)を、指定の予約の並び順で集めます
+        /// </summary>
+        private static List<SkillActionReservationData> CollectConnectedReservations( List<SkillActionReservationData> reservations, IEnumerable<CharacterKey> attackTargetCharaKeys )
+        {
+            var connectedKeys = new HashSet<CharacterKey>( attackTargetCharaKeys );
+            var members       = new HashSet<SkillActionReservationData>();
+
+            // 予約を加える度に連なる攻撃対象が増えるため、加わる予約が無くなるまで繰り返す
+            bool isAdded;
+            do
+            {
+                isAdded = false;
+                foreach( var reservation in reservations )
+                {
+                    if( members.Contains( reservation ) ) { continue; }
+                    if( !reservation.AttackTargetCharaKeys.Any( connectedKeys.Contains ) ) { continue; }
+
+                    members.Add( reservation );
+                    connectedKeys.UnionWith( reservation.AttackTargetCharaKeys );
+                    isAdded = true;
+                }
+            } while( isAdded );
+
+            return reservations.Where( members.Contains ).ToList();
         }
     }
 }
