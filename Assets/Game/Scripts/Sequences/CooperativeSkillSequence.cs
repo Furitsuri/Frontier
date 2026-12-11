@@ -3,6 +3,7 @@ using Frontier.Combat;
 using Frontier.Entities;
 using Frontier.UI;
 using System.Collections.Generic;
+using System.Linq;
 using Zenject;
 using static Constants;
 
@@ -10,9 +11,11 @@ namespace Frontier.Sequences
 {
     /// <summary>
     /// 連携スキルシーケンス。
-    /// コマンド名を表示した後、各エントリのスキルを COOPERATIVE_SKILL_STAGGER_INTERVAL 秒の
-    /// 間隔で順番に発動し、全エントリが完了したら終了します。
-    /// 各エントリの発動タイミングで BattleCameraController にカメラ遷移を通知します。
+    /// コマンド名を表示した後、エントリを「組」(同時に発動する攻撃のまとまり)ごとに順番に発動し、全エントリが完了したら終了します。
+    /// 組は、エントリの並び順に、直前のエントリたちと攻撃対象が重ならない限り同じ組へ加えて作ります(BuildWaves)。
+    /// 次の組は、今の組の全エントリが予定していた命中を全て与え終えた(最後のダメージが表示された)瞬間に発動します
+    /// (命中を与え終えないままスキルが終了した場合も、その時点で与え終えたものとみなします)。
+    /// 各組の発動タイミングで、その組の使用者と攻撃対象が全員収まるよう、BattleCameraController にカメラ遷移を通知します。
     /// </summary>
     public class CooperativeSkillSequence : ISequence
     {
@@ -26,9 +29,11 @@ namespace Frontier.Sequences
         private readonly List<CooperativeSkillEntry> _entries;
 
         private Phase  _phase;
-        private int    _nextStartIndex;
-        private float  _elapsedSinceLastStart;
+        private int    _nextWaveIndex;          // 次に発動する組
         private bool[] _finished;
+
+        // 同時に発動するエントリの組(エントリの添字の一覧)。発動する順に並ぶ
+        private readonly List<List<int>> _waves = new List<List<int>>();
 
         // 連携に参加したキャラクター(各エントリの使用者と攻撃対象)。終了時の後片付けの対象
         private readonly List<Character> _participants = new List<Character>();
@@ -40,15 +45,15 @@ namespace Frontier.Sequences
 
         public void Start()
         {
-            _nextStartIndex        = 0;
-            _elapsedSinceLastStart = 0f;
-            _finished              = new bool[_entries.Count];
-            _phase                 = Phase.SHOW_COMMAND_NAME;
+            _nextWaveIndex = 0;
+            _finished      = new bool[_entries.Count];
+            _phase         = Phase.SHOW_COMMAND_NAME;
 
             foreach( var entry in _entries ) { entry.SkillAction.IsCooperative = true; }
 
             AssignRemainingCooperativeHits();
             CollectParticipants();
+            BuildWaves();
 
             // コマンド名表示前に全エントリのゴーストを非表示
             foreach( var entry in _entries )
@@ -84,32 +89,54 @@ namespace Frontier.Sequences
             }
         }
 
+        /// <summary>
+        /// エントリを、同時に発動する組に分けます。
+        /// エントリの並び順に、今の組のどのエントリとも攻撃対象が重ならなければ今の組へ加え、重なる場合は新しい組を始めます
+        /// (同じ対象への攻撃は、前の攻撃の最後のダメージが表示されてから発動させるため)
+        /// </summary>
+        private void BuildWaves()
+        {
+            _waves.Clear();
+
+            List<int> wave              = null;
+            var       waveTargetKeys    = new HashSet<CharacterKey>();
+            for( int i = 0; i < _entries.Count; ++i )
+            {
+                var targetKeys  = _entries[i].AttackTargetCharaKeys ?? new List<CharacterKey>();
+                bool overlaps   = targetKeys.Any( key => waveTargetKeys.Contains( key ) );
+                if( wave == null || overlaps )
+                {
+                    wave = new List<int>();
+                    _waves.Add( wave );
+                    waveTargetKeys.Clear();
+                }
+
+                wave.Add( i );
+                waveTargetKeys.UnionWith( targetKeys );
+            }
+        }
+
         public bool Update()
         {
             if( _phase == Phase.SHOW_COMMAND_NAME ) { return false; }
 
-            // ACTIVATING に入った最初のフレームで先頭エントリを即時発動
-            if( _phase == Phase.ACTIVATING && _nextStartIndex == 0 )
+            // ACTIVATING に入った最初のフレームで先頭の組を即時発動
+            if( _phase == Phase.ACTIVATING && _nextWaveIndex == 0 )
             {
-                ActivateEntry( 0 );
+                ActivateWave( 0 );
             }
 
-            for( int i = 0; i < _nextStartIndex; ++i )
+            for( int i = 0; i < _entries.Count; ++i )
             {
-                if( _finished[i] ) { continue; }
+                if( !IsStarted( i ) || _finished[i] ) { continue; }
                 _finished[i] = _entries[i].SkillAction.Update();
             }
 
             if( _phase == Phase.ACTIVATING )
             {
-                if( _nextStartIndex < _entries.Count )
+                if( _nextWaveIndex < _waves.Count )
                 {
-                    _elapsedSinceLastStart += DeltaTimeProvider.DeltaTime;
-                    if( _elapsedSinceLastStart >= COOPERATIVE_SKILL_STAGGER_INTERVAL )
-                    {
-                        ActivateEntry( _nextStartIndex );
-                        _elapsedSinceLastStart = 0f;
-                    }
+                    if( HasCurrentWaveDealtAllHits() ) { ActivateWave( _nextWaveIndex ); }
                 }
                 else
                 {
@@ -126,6 +153,30 @@ namespace Frontier.Sequences
                 return true;
             }
 
+            return false;
+        }
+
+        /// <summary>
+        /// 直前に発動した組の全エントリが、予定していた命中を全て与え終えたか(またはスキルを終えたか)を返します
+        /// </summary>
+        private bool HasCurrentWaveDealtAllHits()
+        {
+            foreach( int index in _waves[_nextWaveIndex - 1] )
+            {
+                if( !_finished[index] && !_entries[index].SkillAction.HasDealtAllHits ) { return false; }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 指定のエントリが既に発動しているか(発動済みの組に含まれるか)を返します
+        /// </summary>
+        private bool IsStarted( int entryIndex )
+        {
+            for( int w = 0; w < _nextWaveIndex; ++w )
+            {
+                if( _waves[w].Contains( entryIndex ) ) { return true; }
+            }
             return false;
         }
 
@@ -172,22 +223,33 @@ namespace Frontier.Sequences
             }
         }
 
-        private void ActivateEntry( int index )
+        /// <summary>
+        /// 指定の組の全エントリを同時に発動し、その組の使用者と攻撃対象が全員収まるようカメラを遷移させます
+        /// </summary>
+        private void ActivateWave( int waveIndex )
         {
-            var entry   = _entries[index];
+            var attackers = new List<Character>();
+            var targets   = new List<Character>();
+            foreach( int index in _waves[waveIndex] )
+            {
+                var entry = _entries[index];
+                CombatSequenceCleanup.AddUnique( attackers, entry.Attacker );
+                CombatSequenceCleanup.AddUnique( targets, entry.Target );
+                foreach( var key in entry.AttackTargetCharaKeys ?? new List<CharacterKey>() )
+                {
+                    CombatSequenceCleanup.AddUnique( targets, _btlRtnCtrl.BtlCharaCdr.GetCharacter( key ) );
+                }
+            }
+
             var camCtrl = _btlRtnCtrl.GetBtlCameraCtrl;
+            if( waveIndex == 0 ) { camCtrl.StartCooperativeSkillSequence( attackers, targets ); }
+            else { camCtrl.TransitToNextCooperativeAttackers( attackers, targets ); }
 
-            if( index == 0 )
+            foreach( int index in _waves[waveIndex] )
             {
-                camCtrl.StartCooperativeSkillSequence( entry.Attacker, entry.Target );
+                _entries[index].SkillAction.Start();
             }
-            else
-            {
-                camCtrl.TransitToNextCooperativeAttacker( entry.Attacker, entry.Target );
-            }
-
-            entry.SkillAction.Start();
-            _nextStartIndex = index + 1;
+            _nextWaveIndex = waveIndex + 1;
         }
     }
 }

@@ -35,6 +35,7 @@ namespace Frontier
         [SerializeField] private float _coopCameraXZDistance   = 5.0f;
         [SerializeField] private float _coopCameraHeight       = 4.0f;
         [SerializeField] private float _coopCameraLerpDuration = 0.5f;
+        [SerializeField] private float _coopCameraSpreadZoomOutFactor = 2.0f;  // 連携で同時に発動する組のキャラクター間の広がりに対する、カメラを引く量の係数
 
         // --- プレイヤー以外(敵・第三勢力)のスキル用カメラパラメータ ---
         [Header("プレイヤー以外(敵・第三勢力)のスキル用カメラパラメータ")]
@@ -333,19 +334,29 @@ namespace Frontier
         // 連携スキルシーケンス API（CooperativeSkillSequence から呼ばれる）
         // -----------------------------------------------------------------------
 
-        public void StartCooperativeSkillSequence( Character attacker, Character target )
+        /// <summary>
+        /// 連携スキルシーケンスのカメラを開始し、最初に発動する組の使用者と攻撃対象が全員収まる位置へ遷移させます
+        /// </summary>
+        public void StartCooperativeSkillSequence( IReadOnlyList<Character> attackers, IReadOnlyList<Character> targets )
         {
-            if( attacker == null || target == null ) { return; }
+            if( attackers == null || attackers.Count <= 0 ) { return; }
 
             _coopSeqHandler ??= new CooperativeSequenceCameraHandler(
-                _sharedState, _coopCameraXZDistance, _coopCameraHeight, _coopCameraLerpDuration );
+                _sharedState, _coopCameraXZDistance, _coopCameraHeight, _coopCameraLerpDuration, _coopCameraSpreadZoomOutFactor );
 
-            _coopSeqHandler.Begin( attacker, target );
+            _coopSeqHandler.Begin( attackers, targets );
             _activeSequence = _coopSeqHandler;
         }
 
-        public void TransitToNextCooperativeAttacker( Character nextAttacker, Character target )
-            => _coopSeqHandler.TransitToNext( nextAttacker, target );
+        /// <summary>
+        /// 次に発動する組の使用者と攻撃対象が全員収まる位置へ、カメラを滑らかに遷移させます
+        /// </summary>
+        public void TransitToNextCooperativeAttackers( IReadOnlyList<Character> attackers, IReadOnlyList<Character> targets )
+        {
+            if( _coopSeqHandler == null || attackers == null || attackers.Count <= 0 ) { return; }
+
+            _coopSeqHandler.TransitToNext( attackers, targets );
+        }
 
         public void EndCooperativeSkillSequence( Character lastAttacker )
         {

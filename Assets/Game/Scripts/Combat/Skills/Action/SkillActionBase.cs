@@ -60,6 +60,16 @@ namespace Frontier.Combat
         /// </summary>
         public virtual int HitNumPerTarget => 0;
 
+        // このスキルが与える予定の命中の総数(対象1体あたりの命中回数×開始時の対象の数)と、これまでに与えた命中の数
+        private int _expectedHitNum = 0;
+        private int _dealtHitNum    = 0;
+
+        /// <summary>
+        /// 予定していた命中を全て与え終えたか(最後のダメージが表示されたか)。
+        /// 連携攻撃において、次の攻撃者が発動するタイミングの判定に用います。命中を予定しないスキルは常にfalseです
+        /// </summary>
+        public bool HasDealtAllHits => 0 < _expectedHitNum && _expectedHitNum <= _dealtHitNum;
+
         public SkillActionBase( Character owner )
         {
             _owner = owner;
@@ -98,11 +108,18 @@ namespace Frontier.Combat
             _deathWaiter.Clear();
             _isWaitingForDeaths = false;
 
+            // 命中は、スキル自身がダメージを与える場合(ApplyDamageToTarget)と、使用者の攻撃アニメーションのイベントで与える場合(BattleLogicBase.HitAttackTargets)の両方を数える
+            _expectedHitNum = HitNumPerTarget * _targetCharacters.Count;
+            _dealtHitNum    = 0;
+            if( _owner?.BattleLogic != null ) { _owner.BattleLogic.OnAttackTargetsHit += CountDealtHits; }
+
             StartAction();
         }
 
         public void End()
         {
+            if( _owner?.BattleLogic != null ) { _owner.BattleLogic.OnAttackTargetsHit -= CountDealtHits; }
+
             EndAction();
 
             if( _cameraProcess != null ) { _btlCamCtrl?.EndSkillCameraProcess(); }
@@ -206,7 +223,16 @@ namespace Frontier.Combat
         protected void ApplyDamageToTarget( Character target )
         {
             target.BattleLogic.ReceiveAttackHit( GetHpChange( target ), DAMAGE_DISPLAY_TIME );
+            CountDealtHits( 1 );
             WaitForDeathIfDefeated( target );
+        }
+
+        /// <summary>
+        /// 与えた命中の数を加算します
+        /// </summary>
+        private void CountDealtHits( int hitNum )
+        {
+            _dealtHitNum += hitNum;
         }
 
         /// <summary>

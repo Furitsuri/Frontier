@@ -36,6 +36,12 @@ protected Character _opponent                                       = null;
         protected ParameterWindowType _paramWinType;
         private ICombatAnimationSequence _combatAnimSeq                     = null;
         private readonly List<Character> _attackTargets                     = new List<Character>();    // 攻撃アニメーションのイベントでダメージを与える対象
+
+        /// <summary>
+        /// 攻撃アニメーションのイベント等で、設定済みの攻撃対象へ攻撃を与えた際(HitAttackTargets)に、与えた命中の数(対象の数)を通知します。
+        /// スキルによる攻撃が、予定していた命中を全て与え終えたかの判定に用います(SkillActionBase.HasDealtAllHits)
+        /// </summary>
+        public event Action<int> OnAttackTargetsHit;
         private Func<Character, int> _getAttackHpChange                     = null;                 // 攻撃対象のHPの変動量(1回分)を取得する処理
         private float _attackDamageDisplayTime                              = -1f;                  // 攻撃対象へのダメージ表示の時間(秒。負の値の場合は自動で非表示にしない)
         private List<COMMAND_TAG> _executableCommands                       = new List<COMMAND_TAG>();
@@ -434,6 +440,8 @@ protected Character _opponent                                       = null;
             {
                 target.BattleLogic.ReceiveAttackHit( _getAttackHpChange( target ), _attackDamageDisplayTime );
             }
+
+            if( 0 < _attackTargets.Count ) { OnAttackTargetsHit?.Invoke( _attackTargets.Count ); }
 
             return 0 < _attackTargets.Count;
         }

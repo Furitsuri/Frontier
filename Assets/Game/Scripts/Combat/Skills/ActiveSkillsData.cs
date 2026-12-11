@@ -244,6 +244,13 @@ namespace Frontier.Combat
                 return sharedAction;
             }
 
+            // 通常攻撃として実行するスキルは、単独では通常攻撃のシーケンスで実行されるため(SequenceFacade.RegistSkillAction)、
+            // ここに来るのは連携攻撃の一部として実行する場合のみ
+            if( IsNormalAttackSkill( skillID ) )
+            {
+                return hierarchyBld.InstantiateWithDiContainer<NormalAttackSkillSA>( new object[] { owner, targetCharaKeys }, false );
+            }
+
             return _skillActionFactory.TryGetValue( skillID, out var factory )
                 ? factory( owner, targetCharaKeys, hierarchyBld )
                 : sharedAction;
