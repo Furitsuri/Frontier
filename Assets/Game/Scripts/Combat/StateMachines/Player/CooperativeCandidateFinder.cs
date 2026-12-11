@@ -50,5 +50,50 @@ namespace Frontier.Battle
             }
             return result;
         }
+
+        /// <summary>
+        /// 予約済みアクションを、攻撃対象が重なるもの同士のグループに分けて返します。
+        /// 直接は重ならなくても、間の予約を介して重なりが連鎖する予約は同じグループとします(AとBが、BとCがそれぞれ重なる場合は、A・B・Cで1グループ)。
+        /// グループは含む予約のうち最も古いものの順に、グループ内は予約の古い順に並びます。
+        /// </summary>
+        public List<List<SkillActionReservationData>> GroupReservationsByCommonTargets()
+        {
+            var reservations = _reservationQueue.GetAll().ToList();
+
+            // 各予約が属するグループの代表(Union-Find)。代表は常にグループ内で最も古い予約とする
+            var parents = Enumerable.Range( 0, reservations.Count ).ToArray();
+            int Find( int i ) { while( parents[i] != i ) { i = parents[i] = parents[parents[i]]; } return i; }
+
+            for( int i = 0; i < reservations.Count; ++i )
+            {
+                for( int j = i + 1; j < reservations.Count; ++j )
+                {
+                    bool hasCommonTarget = reservations[i].AttackTargetCharaKeys.Any( key => reservations[j].AttackTargetCharaKeys.Contains( key ) );
+                    if( !hasCommonTarget ) { continue; }
+
+                    int rootI = Find( i );
+                    int rootJ = Find( j );
+                    if( rootI == rootJ ) { continue; }
+                    if( rootI < rootJ ) { parents[rootJ] = rootI; }
+                    else { parents[rootI] = rootJ; }
+                }
+            }
+
+            var groups      = new List<List<SkillActionReservationData>>();
+            var groupByRoot = new Dictionary<int, List<SkillActionReservationData>>();
+            for( int i = 0; i < reservations.Count; ++i )
+            {
+                int root = Find( i );
+                if( !groupByRoot.TryGetValue( root, out var group ) )
+                {
+                    group = new List<SkillActionReservationData>();
+                    groupByRoot[root] = group;
+                    groups.Add( group );
+                }
+                group.Add( reservations[i] );
+            }
+
+            return groups;
+        }
     }
 }
