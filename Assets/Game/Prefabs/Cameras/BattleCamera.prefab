@@ -44,12 +44,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9ab79730e0acf5429d6977222705245, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _coopCameraXZDistance: 5
-  _coopCameraHeight: 4
-  _coopCameraLerpDuration: 0.5
-  _npcSkillCameraDuration: 0.5
-  _vortexIntroZoomOutFactor: 2
+  _coopCameraSmoothTime: 0.2
+  _coopCameraFrameRate: 0.75
+  _coopCameraMaxZoomOutRate: 1.6
   _enableVortexCharacterFocus: 1
+  _enableCoopAttackerFollow: 1
+  _coopFollowDistanceRate: 0.65
+  _coopFollowSmoothTime: 0.2
+  _npcSkillCameraDuration: 0.5
   _fadeDuration: 0.5
   _atkCameraLerpDuration: 0.33
   _mosaicStartFadeRate: 0

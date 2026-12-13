@@ -52,6 +52,14 @@ namespace Frontier.Combat
             _destRotation    = ( toTarget.sqrMagnitude < 0.0001f ) ? _initialRotation : Quaternion.LookRotation( toTarget );
         }
 
+        protected override void EndAction()
+        {
+            base.EndAction();
+
+            // 連携の最後の使用者の場合に、カーソル(とそれを追うカメラ)が他の使用者のタイルへ戻ったままにならないようにする
+            ReturnGridCursorToOwner();
+        }
+
         protected override void UpdateAction()
         {
             switch( _phase )

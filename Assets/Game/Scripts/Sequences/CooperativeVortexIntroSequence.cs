@@ -20,14 +20,16 @@ namespace Frontier.Sequences
         [Inject] private HierarchyBuilderBase    _hierarchyBld = null;
         [Inject] private PrefabRegistry          _prefabReg   = null;
 
-        private readonly List<Character> _participants;
+        private readonly List<CooperativeSkillEntry> _entries;
+        private readonly List<Character>             _participants;
 
         private int   _nextStartIndex;
         private float _elapsedSinceCurrentStart;
 
-        public CooperativeVortexIntroSequence( List<Character> participants )
+        public CooperativeVortexIntroSequence( List<CooperativeSkillEntry> entries )
         {
-            _participants = participants;
+            _entries      = entries;
+            _participants = entries.ConvertAll( entry => entry.Attacker );
         }
 
         public void Start()
@@ -37,7 +39,10 @@ namespace Frontier.Sequences
 
             ClearMoveAssistDisplays();
 
-            _btlRtnCtrl.GetBtlCameraCtrl.FitCharactersForCooperativeVortex( _participants );
+            // 続くCooperativeSkillSequenceの終了まで同じカメラで制御し続ける。各キャラクターへ順に向けない設定の場合は、この時点で攻撃対象や移動先まで含めて収める
+            _btlRtnCtrl.GetBtlCameraCtrl.StartCooperativeCamera(
+                CooperativeSkillEntry.CollectFramingPositions( _entries ),
+                new[] { _participants[0].transform.position } );
 
             StartNext();
         }

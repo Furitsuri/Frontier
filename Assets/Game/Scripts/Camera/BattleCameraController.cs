@@ -2,6 +2,7 @@
 using Frontier.Entities;
 using Frontier.Stage;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Zenject;
 using static Constants;
@@ -30,21 +31,26 @@ namespace Frontier
             public float Duration;
         }
 
-        // --- 連携スキルシーケンス用カメラパラメータ ---
-        [Header("連携スキルシーケンス用カメラパラメータ")]
-        [SerializeField] private float _coopCameraXZDistance   = 5.0f;
-        [SerializeField] private float _coopCameraHeight       = 4.0f;
-        [SerializeField] private float _coopCameraLerpDuration = 0.5f;
-        [SerializeField] private float _coopCameraSpreadZoomOutFactor = 2.0f;  // 連携で同時に発動する組のキャラクター間の広がりに対する、カメラを引く量の係数
+        // --- 連携攻撃用カメラパラメータ ---
+        [Header("連携攻撃用カメラパラメータ(渦巻きエフェクトの演出から、通常のカメラへ戻るまで)")]
+        [Tooltip( "遷移先へ到達するまでのおおよその秒数。大きいほどゆっくり動きます" )]
+        [SerializeField] private float _coopCameraSmoothTime     = 0.2f;
+        [Tooltip( "画面の中央から端までのうち、キャラクターを収める範囲の割合。小さいほど余白が広くなります" )]
+        [SerializeField, Range( 0.3f, 1f )] private float _coopCameraFrameRate = 0.75f;
+        [Tooltip( "連携の全員を一度に収めるために引いてよい距離の上限(通常のカメラ距離に対する倍率)。超える場合は、攻撃の組ごとに平行移動します" )]
+        [SerializeField] private float _coopCameraMaxZoomOutRate = 1.6f;
+        [Tooltip( "true: 渦巻きエフェクトの表示に合わせて、通常のカメラ距離のまま(ズームなしで)各キャラクターへ順に平行移動する / false: 画面内に収まっている限りカメラは動かさない" )]
+        [SerializeField] private bool  _enableVortexCharacterFocus = true;
+        [Tooltip( "true: 攻撃中の使用者を追従し続ける / false: 画面内に収まっている限りカメラは動かさない" )]
+        [SerializeField] private bool  _enableCoopAttackerFollow = true;
+        [Tooltip( "使用者を追従する際のカメラの距離(通常のカメラ距離に対する倍率)。小さいほど寄ります" )]
+        [SerializeField] private float _coopFollowDistanceRate   = 0.65f;
+        [Tooltip( "使用者を追従する際の遅れのおおよその秒数。小さいほどぴったり追います" )]
+        [SerializeField] private float _coopFollowSmoothTime     = 0.2f;
 
         // --- プレイヤー以外(敵・第三勢力)のスキル用カメラパラメータ ---
         [Header("プレイヤー以外(敵・第三勢力)のスキル用カメラパラメータ")]
         [SerializeField] private float _npcSkillCameraDuration = 0.5f;  // 寄り切るまでにかける秒数(寄る距離は攻撃対象選択中と同じ)
-
-        // --- 連携演出(渦巻きエフェクト)用カメラパラメータ ---
-        [Header("連携演出(渦巻きエフェクト)用カメラパラメータ")]
-        [SerializeField] private float _vortexIntroZoomOutFactor = 2.0f;   // キャラクター間の広がりに対するカメラを引く量の係数
-        [SerializeField] private bool  _enableVortexCharacterFocus = true; // true: 各キャラクターの演出開始時にカメラをフォーカスする(試験実装) / false: 従来通りカメラは動かさない
 
         // --- 攻撃シーケンス用カメラパラメータ ---
         [Header("攻撃シーケンス用カメラパラメータ")]
@@ -93,8 +99,6 @@ namespace Frontier
         private IBattleCameraSequence           _activeSequence;
         private AttackSequenceCameraHandler     _attackSeqHandler;
         private CooperativeSequenceCameraHandler _coopSeqHandler;
-        // --- 連携演出(渦巻きエフェクト)用フィールド ---
-        private float _vortexOffsetLength; // FitCharactersForCooperativeVortex で決定したカメラ距離(FocusCharacterForCooperativeVortex で使い回す)
 
         // --- カメラ入力の一時無効化用フィールド ---
         private bool _inputEnabled = true; // ステータス画面表示中等、外部要因によりカメラ操作入力を一時的に無効化するためのフラグ
@@ -284,89 +288,81 @@ namespace Frontier
         public bool IsFadeEnd()    => _activeSequence == null;
 
         // -----------------------------------------------------------------------
-        // 連携演出(渦巻きエフェクト) API（CooperativeVortexIntroSequence から呼ばれる）
+        // 連携攻撃 API（CooperativeVortexIntroSequence / CooperativeSkillSequence から呼ばれる）
+        // 連携の開始から終了まで、向きを固定した1つのハンドラで制御し続けます
         // -----------------------------------------------------------------------
 
         /// <summary>
-        /// 連携演出(渦巻きエフェクト)の開始前に、参加キャラクター全員がカメラに収まるようカメラを引きます。
+        /// 連携攻撃用のカメラを開始し、連携に関わる全ての位置(使用者・攻撃対象・移動先)が収まるよう遷移させます。
+        /// 離れすぎていて収まらない場合は、最初に注目する位置のみを収めます。
+        /// _enableVortexCharacterFocus が true の場合は、続く FocusCharacterForCooperativeVortex が各キャラクターへ順に向けるため、ここでは遷移させません。
         /// </summary>
-        public void FitCharactersForCooperativeVortex( List<Character> characters )
+        public void StartCooperativeCamera( IReadOnlyList<Vector3> positions, IReadOnlyList<Vector3> firstFocusPositions )
         {
-            if( characters == null || characters.Count == 0 ) { return; }
+            _coopSeqHandler ??= new CooperativeSequenceCameraHandler( _sharedState, _coopCameraSmoothTime, _coopCameraFrameRate, _maxFollowDeltaTime );
 
-            Vector3 center = Vector3.zero;
-            foreach( var chara in characters ) { center += chara.transform.position; }
-            center /= characters.Count;
-
-            float maxDistFromCenter = 0f;
-            foreach( var chara in characters )
-            {
-                float dist = Vector3.Distance( chara.transform.position, center );
-                if( dist > maxDistFromCenter ) { maxDistFromCenter = dist; }
-            }
-
-            float requiredOffset = Mathf.Max( _offsetLength, maxDistFromCenter * _vortexIntroZoomOutFactor );
-            _vortexOffsetLength  = requiredOffset;
-
-            _sharedState.PrevCameraPosition = _sharedState.MainCamera.transform.position;
-            _sharedState.LookAtPosition     = center;
-            _sharedState.FollowingPosition  = CalcFollowingPosition( center, requiredOffset );
-            _followElapsedTime              = 0f;
-        }
-
-        /// <summary>
-        /// 連携演出(渦巻きエフェクト)中、各キャラクターの演出開始タイミングでカメラをそのキャラクターへフォーカスします。
-        /// FitCharactersForCooperativeVortex で決定したカメラ距離は変更せず、パン(平行移動)のみで連続的に遷移します。
-        /// _enableVortexCharacterFocus が false の場合は何もせず、従来通りカメラは固定されたままになります。
-        /// </summary>
-        public void FocusCharacterForCooperativeVortex( Character chara )
-        {
-            if( !_enableVortexCharacterFocus ) { return; }
-            if( chara == null || _activeSequence != null ) { return; }
-
-            _sharedState.PrevCameraPosition = _sharedState.MainCamera.transform.position;
-            _sharedState.LookAtPosition     = chara.transform.position;
-            _sharedState.FollowingPosition  = CalcFollowingPosition( chara.transform.position, _vortexOffsetLength );
-            _followElapsedTime              = 0f;
-        }
-
-        // -----------------------------------------------------------------------
-        // 連携スキルシーケンス API（CooperativeSkillSequence から呼ばれる）
-        // -----------------------------------------------------------------------
-
-        /// <summary>
-        /// 連携スキルシーケンスのカメラを開始し、最初に発動する組の使用者と攻撃対象が全員収まる位置へ遷移させます
-        /// </summary>
-        public void StartCooperativeSkillSequence( IReadOnlyList<Character> attackers, IReadOnlyList<Character> targets )
-        {
-            if( attackers == null || attackers.Count <= 0 ) { return; }
-
-            _coopSeqHandler ??= new CooperativeSequenceCameraHandler(
-                _sharedState, _coopCameraXZDistance, _coopCameraHeight, _coopCameraLerpDuration, _coopCameraSpreadZoomOutFactor );
-
-            _coopSeqHandler.Begin( attackers, targets );
+            _coopSeqHandler.Begin( TargetSelectOffsetLength, _offsetLength * _coopCameraMaxZoomOutRate );
+            if( !_enableVortexCharacterFocus ) { _coopSeqHandler.FrameAll( positions, firstFocusPositions ); }
             _activeSequence = _coopSeqHandler;
         }
 
         /// <summary>
-        /// 次に発動する組の使用者と攻撃対象が全員収まる位置へ、カメラを滑らかに遷移させます
+        /// 渦巻きエフェクトを表示するキャラクターへカメラを向けます。
+        /// 寄りは攻撃中の演出(FocusCooperativeAttackers)に限定してメリハリを付けるため、ここでは通常のカメラ距離のまま平行移動のみを行います。
+        /// _enableVortexCharacterFocus が false の場合は、画面内に収まっていない場合のみ動かします。
         /// </summary>
-        public void TransitToNextCooperativeAttackers( IReadOnlyList<Character> attackers, IReadOnlyList<Character> targets )
+        public void FocusCharacterForCooperativeVortex( Character chara )
         {
-            if( _coopSeqHandler == null || attackers == null || attackers.Count <= 0 ) { return; }
+            if( chara == null || !IsCooperativeCameraActive ) { return; }
 
-            _coopSeqHandler.TransitToNext( attackers, targets );
+            if( _enableVortexCharacterFocus ) { _coopSeqHandler.PanTo( chara.transform.position, _offsetLength ); }
+            else { _coopSeqHandler.Frame( new[] { chara.transform.position } ); }
         }
 
-        public void EndCooperativeSkillSequence( Character lastAttacker )
+        /// <summary>
+        /// これから攻撃する組の使用者たちを追従し始めます。
+        /// _enableCoopAttackerFollow が false の場合は追従せず、連携に関わる全ての位置が収まるようにします(既に収まっている場合は動かしません)。
+        /// 離れすぎていて収まらない場合は、次に注目する位置のみを収めます。
+        /// </summary>
+        public void FocusCooperativeAttackers( IEnumerable<Character> attackers, IReadOnlyList<Vector3> positions, IReadOnlyList<Vector3> nextFocusPositions )
         {
-            _coopSeqHandler.Conclude( lastAttacker );
+            if( !IsCooperativeCameraActive ) { return; }
+
+            if( _enableCoopAttackerFollow )
+            {
+                _coopSeqHandler.Follow( attackers.Select( attacker => attacker.transform ), _offsetLength * _coopFollowDistanceRate, _coopFollowSmoothTime );
+                return;
+            }
+
+            _coopSeqHandler.FrameAll( positions, nextFocusPositions );
+        }
+
+        /// <summary>
+        /// 連携攻撃用のカメラを、最後の使用者を注視する通常のカメラの位置へ戻し始めます。
+        /// 戻り終えたか(IsCooperativeCameraReturned)を待ってから、EndCooperativeCamera を呼び出してください。
+        /// </summary>
+        public void BeginReturnCooperativeCamera( Character lastAttacker )
+        {
+            if( !IsCooperativeCameraActive ) { return; }
+
+            _coopSeqHandler.BeginReturn( lastAttacker != null ? lastAttacker.transform : null, CurrentOffsetLength );
+        }
+
+        public bool IsCooperativeCameraReturned() => !IsCooperativeCameraActive || _coopSeqHandler.IsSettled;
+
+        public void EndCooperativeCamera()
+        {
+            if( !IsCooperativeCameraActive ) { return; }
+
+            _coopSeqHandler.Conclude();
 
             _sharedState.FollowingPosition  = CalcFollowingPosition( _sharedState.LookAtPosition, CurrentOffsetLength );
             _sharedState.PrevCameraPosition = _sharedState.MainCamera.transform.position;
             _followElapsedTime              = 0f;
             _activeSequence                 = null;
         }
+
+        private bool IsCooperativeCameraActive => _coopSeqHandler != null && _activeSequence == _coopSeqHandler;
 
         // -----------------------------------------------------------------------
         // スキル用カメラ処理 API（SkillActionBase から呼ばれる）

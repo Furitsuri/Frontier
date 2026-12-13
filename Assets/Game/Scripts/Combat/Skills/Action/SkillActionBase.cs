@@ -5,13 +5,13 @@ using Frontier.Sequences;
 using Frontier.Stage;
 using Frontier.UI;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Frontier.Combat
 {
     public class SkillActionBase : ISequence
     {
         // スキル用カメラデータ(Assets/Resources/CameraData/Skills/)が未整備の場合に使う既定値。
-        // 現行の連携攻撃(BattleCameraController._coopCameraXZDistance等)と同じ値にしてあります
         private const float DEFAULT_CAMERA_XZ_DISTANCE = 5.0f;
         private const float DEFAULT_CAMERA_HEIGHT      = 4.0f;
         private const float DEFAULT_CAMERA_DURATION    = 0.5f;
@@ -166,6 +166,20 @@ namespace Frontier.Combat
         {
         }
 
+        /// <summary>
+        /// このスキルの使用中にカメラへ収めるべき位置(使用者・攻撃対象の足元)を追加します。
+        /// 移動を伴うスキル等、他にも収めるべき位置がある場合はサブクラスで追加してください
+        /// </summary>
+        public virtual void CollectFramingPositions( List<Vector3> positions )
+        {
+            if( null != _owner ) { positions.Add( _owner.transform.position ); }
+
+            foreach( var target in _targetCharacters )
+            {
+                if( null != target ) { positions.Add( target.transform.position ); }
+            }
+        }
+
         protected virtual void StartAction()
         {
         }
@@ -245,15 +259,19 @@ namespace Frontier.Combat
 
         /// <summary>
         /// skillID に対応するカメラデータを読み込み、target を注視するオフセット型カメラ演出(TargetOffsetCameraProcess)を
-        /// _cameraProcess に設定します。データファイルが存在しない場合は既定値(現行の連携攻撃と同じ数値)1フェーズ分を使用します。
+        /// _cameraProcess に設定します。データファイルが存在しない場合は既定値1フェーズ分を使用します。
         /// データが複数フェーズを持つ場合、継承先が任意のタイミングで _cameraProcess.TransitNextPhase() を呼ぶことで
         /// 次フェーズ(例: 被弾直前の寄りアングル)へ連続的に遷移できます。
         /// 継承先は読み込むスキルIDと注視対象キャラクターを指定するだけで済みます。
+        /// 連携攻撃の一部として使用されている場合は何も設定しません。
         /// なお、使用者がプレイヤー以外(敵・第三勢力)の場合は、カメラの向きを保ったまま少しだけ寄る演出(ApproachCameraProcess)を設定します。
         /// </summary>
         protected void SetupCameraProcess( ActiveSkillID skillID, Character target )
         {
             if( target == null ) { return; }
+
+            // 連携攻撃のカメラは、連携の開始から終了まで連携攻撃用のカメラ(CooperativeSequenceCameraHandler)のみで制御する
+            if( IsCooperative ) { return; }
 
             // 攻撃者→対象方向を基準にカメラを回り込ませる演出はプレイヤーのみとし、
             // 敵・第三勢力はカメラの向きを保ったまま少しだけ寄る

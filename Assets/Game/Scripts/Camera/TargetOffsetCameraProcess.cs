@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Frontier
 {
     /// <summary>
-    /// 攻撃者→対象方向を基準にした固定オフセットでカメラを配置する、汎用のスキル用カメラ演出です
-    /// (CooperativeSequenceCameraHandlerと同じ計算式)。特定のスキルに依存しない処理内容のため、
+    /// 攻撃者→対象方向を基準にした固定オフセットでカメラを配置する、汎用のスキル用カメラ演出です。
+    /// 特定のスキルに依存しない処理内容のため、
     /// この形のカメラ演出を使いたい任意のスキルから利用できます。
     ///
     /// 複数フェーズ(例: 遠景で両者を収める→被弾直前に寄る)にも対応しています。
@@ -81,7 +81,7 @@ namespace Frontier
         }
 
         /// <summary>
-        /// 攻撃者→対象のXZ前方を基準に左後方・Y上方のカメラ座標を返します(CooperativeSequenceCameraHandlerと同じ計算式)。
+        /// 攻撃者→対象のXZ前方を基準に左後方・Y上方のカメラ座標を返します。
         /// </summary>
         private Vector3 CalcCameraPosition( float xzDistance, float height )
         {

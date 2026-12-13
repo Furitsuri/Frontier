@@ -43,6 +43,15 @@ namespace Frontier.Combat
             }
         }
 
+        /// <summary>
+        /// 使用者・攻撃対象に加え、移動先の位置を追加します(移動先は使用者のゴーストが保持しているため、発動前に呼び出してください)
+        /// </summary>
+        public override void CollectFramingPositions( List<Vector3> positions )
+        {
+            base.CollectFramingPositions( positions );
+            positions.Add( _owner.GetGhostObject().transform.position );
+        }
+
         protected override void StartAction()
         {
             base.StartAction();

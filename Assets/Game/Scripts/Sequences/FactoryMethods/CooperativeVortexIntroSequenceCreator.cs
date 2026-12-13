@@ -9,7 +9,7 @@ namespace Frontier.Sequences
 
         public override ISequence CreateSequence( CooperativeVortexIntroSequenceParam param )
         {
-            object[] args = new object[] { param.Participants };
+            object[] args = new object[] { param.Entries };
             return _hierarchyBld.InstantiateWithDiContainer<CooperativeVortexIntroSequence>( args, false );
         }
     }

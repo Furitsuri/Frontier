@@ -15,11 +15,12 @@ namespace Frontier.Sequences
     /// 組は、エントリの並び順に、直前のエントリたちと攻撃対象が重ならない限り同じ組へ加えて作ります(BuildWaves)。
     /// 次の組は、今の組の全エントリが予定していた命中を全て与え終えた(最後のダメージが表示された)瞬間に発動します
     /// (命中を与え終えないままスキルが終了した場合も、その時点で与え終えたものとみなします)。
-    /// 各組の発動タイミングで、その組の使用者と攻撃対象が全員収まるよう、BattleCameraController にカメラ遷移を通知します。
+    /// カメラは、直前のCooperativeVortexIntroSequenceが開始した連携攻撃用のカメラを引き継いで使い続け、
+    /// 各組の発動タイミングで、その組の使用者へ注目させます(BattleCameraController.FocusCooperativeAttackers)。全エントリの完了後、通常のカメラの位置へ戻り終えてから終了します。
     /// </summary>
     public class CooperativeSkillSequence : ISequence
     {
-        private enum Phase { SHOW_COMMAND_NAME, ACTIVATING, FINISHING }
+        private enum Phase { SHOW_COMMAND_NAME, ACTIVATING, FINISHING, RETURNING_CAMERA }
 
         private const string COOPERATIVE_COMMAND_NAME     = "Cooperation Attack";
         private const float  COOPERATIVE_COMMAND_DURATION = 0.85f;
@@ -60,6 +61,9 @@ namespace Frontier.Sequences
             {
                 entry.SkillAction.OnBeforeNameDisplay();
             }
+
+            _btlRtnCtrl.BtlPresenter.SetActiveParameterWindows( false );
+            FocusWave( 0 );
 
             _btlRtnCtrl.BtlPresenter.ShowCommandNameUI( COOPERATIVE_COMMAND_NAME, COOPERATIVE_COMMAND_DURATION, () => _phase = Phase.ACTIVATING );
         }
@@ -150,8 +154,12 @@ namespace Frontier.Sequences
                 {
                     if( !_finished[i] ) { return false; }
                 }
-                return true;
+
+                _btlRtnCtrl.GetBtlCameraCtrl.BeginReturnCooperativeCamera( _entries[_entries.Count - 1].Attacker );
+                _phase = Phase.RETURNING_CAMERA;
             }
+
+            if( _phase == Phase.RETURNING_CAMERA ) { return _btlRtnCtrl.GetBtlCameraCtrl.IsCooperativeCameraReturned(); }
 
             return false;
         }
@@ -205,8 +213,8 @@ namespace Frontier.Sequences
             // 通常攻撃と同様に、スキルの効果(自己バフ等)・バフエフェクトは戦闘1回限りのため、ここで取り除く
             CombatSequenceCleanup.ResetParticipants( _participants );
 
-            var lastEntry = _entries.Count > 0 ? _entries[_entries.Count - 1] : null;
-            _btlRtnCtrl.GetBtlCameraCtrl.EndCooperativeSkillSequence( lastEntry?.Attacker );
+            _btlRtnCtrl.GetBtlCameraCtrl.EndCooperativeCamera();
+            _btlRtnCtrl.BtlPresenter.SetActiveParameterWindows( true );
         }
 
         /// <summary>
@@ -224,32 +232,32 @@ namespace Frontier.Sequences
         }
 
         /// <summary>
-        /// 指定の組の全エントリを同時に発動し、その組の使用者と攻撃対象が全員収まるようカメラを遷移させます
+        /// 指定の組の全エントリを同時に発動します
         /// </summary>
         private void ActivateWave( int waveIndex )
         {
-            var attackers = new List<Character>();
-            var targets   = new List<Character>();
-            foreach( int index in _waves[waveIndex] )
-            {
-                var entry = _entries[index];
-                CombatSequenceCleanup.AddUnique( attackers, entry.Attacker );
-                CombatSequenceCleanup.AddUnique( targets, entry.Target );
-                foreach( var key in entry.AttackTargetCharaKeys ?? new List<CharacterKey>() )
-                {
-                    CombatSequenceCleanup.AddUnique( targets, _btlRtnCtrl.BtlCharaCdr.GetCharacter( key ) );
-                }
-            }
-
-            var camCtrl = _btlRtnCtrl.GetBtlCameraCtrl;
-            if( waveIndex == 0 ) { camCtrl.StartCooperativeSkillSequence( attackers, targets ); }
-            else { camCtrl.TransitToNextCooperativeAttackers( attackers, targets ); }
+            FocusWave( waveIndex );
 
             foreach( int index in _waves[waveIndex] )
             {
                 _entries[index].SkillAction.Start();
             }
             _nextWaveIndex = waveIndex + 1;
+        }
+
+        /// <summary>
+        /// これから発動する組へカメラを注目させます。
+        /// 追従を用いない設定の場合に備えて、以降の組も含めた全員の位置と、指定の組のみの位置も渡します
+        /// </summary>
+        private void FocusWave( int waveIndex )
+        {
+            var remaining = _waves.Skip( waveIndex ).SelectMany( wave => wave ).Select( index => _entries[index] );
+            var current   = _waves[waveIndex].Select( index => _entries[index] );
+
+            _btlRtnCtrl.GetBtlCameraCtrl.FocusCooperativeAttackers(
+                current.Select( entry => entry.Attacker ),
+                CooperativeSkillEntry.CollectFramingPositions( remaining ),
+                CooperativeSkillEntry.CollectFramingPositions( current ) );
         }
     }
 }

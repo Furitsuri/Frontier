@@ -87,8 +87,7 @@ namespace Frontier.Sequences
         /// </summary>
         public void RegistCooperativeSkillAction( List<CooperativeSkillEntry> entries )
         {
-            var participants = entries.ConvertAll( entry => entry.Attacker );
-            RegistCooperativeVortexIntro( participants );
+            RegistCooperativeVortexIntro( entries );
 
             var factory   = _hierarchyBld.InstantiateWithDiContainer<CooperativeSkillSequenceCreator>( false );
             var param     = _hierarchyBld.InstantiateWithDiContainer<CooperativeSkillSequenceParam>( false );
@@ -99,11 +98,11 @@ namespace Frontier.Sequences
         /// <summary>
         /// 連携攻撃発動前の渦巻きエフェクト演出シーケンスをハンドラに登録します。
         /// </summary>
-        private void RegistCooperativeVortexIntro( List<Character> participants )
+        private void RegistCooperativeVortexIntro( List<CooperativeSkillEntry> entries )
         {
             var factory        = _hierarchyBld.InstantiateWithDiContainer<CooperativeVortexIntroSequenceCreator>( false );
             var param          = _hierarchyBld.InstantiateWithDiContainer<CooperativeVortexIntroSequenceParam>( false );
-            param.Participants = participants;
+            param.Entries      = entries;
             _handler.Regist( factory.CreateSequence( param ) );
         }
 
