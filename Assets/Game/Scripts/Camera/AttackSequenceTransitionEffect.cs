@@ -9,22 +9,14 @@ namespace Frontier
     public class AttackSequenceTransitionEffect
     {
         private readonly BattleCameraSharedState _ctx;
-        private readonly float _fadeDuration;
-        private readonly float _mosaicStartFadeRate;
-        private readonly float _mosaicBlockSizeMaxRate;
+        private readonly AttackSequenceCameraHandler.Settings _settings;
 
         private float _elapsedTime;
 
-        public AttackSequenceTransitionEffect(
-            BattleCameraSharedState sharedState,
-            float fadeDuration,
-            float mosaicStartFadeRate,
-            float mosaicBlockSizeMaxRate )
+        public AttackSequenceTransitionEffect( BattleCameraSharedState sharedState, AttackSequenceCameraHandler.Settings settings )
         {
-            _ctx                    = sharedState;
-            _fadeDuration           = fadeDuration;
-            _mosaicStartFadeRate    = mosaicStartFadeRate;
-            _mosaicBlockSizeMaxRate = mosaicBlockSizeMaxRate;
+            _ctx      = sharedState;
+            _settings = settings;
         }
 
         /// <summary>
@@ -45,9 +37,9 @@ namespace Frontier
         {
             var fadeRate = AdvanceAndMoveCamera( from, to );
 
-            if( _mosaicStartFadeRate <= fadeRate )
+            if( _settings.MosaicStartFadeRate <= fadeRate )
             {
-                var blockSizeRate = 1.0f - Mathf.Clamp01( _mosaicBlockSizeMaxRate ) * ( fadeRate - _mosaicStartFadeRate ) / ( 1f - _mosaicStartFadeRate );
+                var blockSizeRate = 1.0f - Mathf.Clamp01( _settings.MosaicBlockSizeMaxRate ) * ( fadeRate - _settings.MosaicStartFadeRate ) / ( 1f - _settings.MosaicStartFadeRate );
                 ApplyMosaic( blockSizeRate );
             }
 
@@ -64,9 +56,9 @@ namespace Frontier
         {
             var fadeRate = AdvanceAndMoveCamera( from, to );
 
-            if( fadeRate < 1f - _mosaicStartFadeRate )
+            if( fadeRate < 1f - _settings.MosaicStartFadeRate )
             {
-                var blockSizeRate = 1.0f - Mathf.Clamp01( _mosaicBlockSizeMaxRate ) * ( 1f - ( fadeRate / ( 1f - _mosaicStartFadeRate ) ) );
+                var blockSizeRate = 1.0f - Mathf.Clamp01( _settings.MosaicBlockSizeMaxRate ) * ( 1f - ( fadeRate / ( 1f - _settings.MosaicStartFadeRate ) ) );
                 ApplyMosaic( blockSizeRate );
             }
 
@@ -75,8 +67,8 @@ namespace Frontier
 
         private float AdvanceAndMoveCamera( in Vector3 from, in Vector3 to )
         {
-            _elapsedTime = Mathf.Clamp( _elapsedTime + DeltaTimeProvider.DeltaTime, 0f, _fadeDuration );
-            var fadeRate = _elapsedTime / _fadeDuration;
+            _elapsedTime = Mathf.Clamp( _elapsedTime + DeltaTimeProvider.DeltaTime, 0f, _settings.FadeDuration );
+            var fadeRate = _elapsedTime / _settings.FadeDuration;
             _ctx.MainCamera.transform.position = Vector3.Lerp( from, to, fadeRate );
             _ctx.MainCamera.transform.LookAt( _ctx.LookAtPosition );
 
@@ -91,7 +83,7 @@ namespace Frontier
 
         private bool CompleteIfFinished()
         {
-            if( _elapsedTime < _fadeDuration ) { return false; }
+            if( _elapsedTime < _settings.FadeDuration ) { return false; }
 
             _ctx.MosaicEffect.ToggleEnable( false );
             _ctx.MosaicEffect.ResetBlockSize();

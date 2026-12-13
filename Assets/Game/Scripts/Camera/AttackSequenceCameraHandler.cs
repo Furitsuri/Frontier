@@ -12,6 +12,22 @@ namespace Frontier
     /// </summary>
     public class AttackSequenceCameraHandler : IBattleCameraSequence
     {
+        /// <summary>
+        /// 攻撃シーケンス用のカメラの設定値です(BattleCameraControllerのInspectorで編集します)
+        /// </summary>
+        [Serializable]
+        public class Settings
+        {
+            [Tooltip( "ステージと戦闘フィールドの間の遷移にかける秒数" )]
+            public float FadeDuration = 0.4f;
+            [Tooltip( "戦闘中のカメラのフェーズの切り替わりにかける秒数" )]
+            public float LerpDuration = 0.2f;
+            [Tooltip( "遷移の進み具合がこの割合に達した時点から、モザイクをかけ始めます" )]
+            public float MosaicStartFadeRate = 0.0f;
+            [Tooltip( "モザイクの粗さの最大値の割合" )]
+            public float MosaicBlockSizeMaxRate = 0.5f;
+        }
+
         private enum Phase
         {
             START,          // 戦闘フィールド移行開始〜戦闘開始
@@ -22,7 +38,7 @@ namespace Frontier
         private readonly BattleCameraSharedState _ctx;
         private readonly Action                  _onFinished;
         private readonly AttackSequenceTransitionEffect _transitionEffect;
-        private readonly float _atkCameraLerpDuration;
+        private readonly Settings _settings;
 
         private readonly List<BattleCameraController.CameraParamData[]> _closeParamDatas;
         private readonly List<BattleCameraController.CameraParamData[]> _rangedParamDatas;
@@ -48,14 +64,14 @@ namespace Frontier
             List<BattleCameraController.CameraParamData[]>  closeParamDatas,
             List<BattleCameraController.CameraParamData[]>  rangedParamDatas,
             AttackSequenceTransitionEffect                   transitionEffect,
-            float atkCameraLerpDuration )
+            Settings                                         settings )
         {
             _ctx                  = sharedState;
             _onFinished           = onFinished;
             _closeParamDatas      = closeParamDatas;
             _rangedParamDatas     = rangedParamDatas;
             _transitionEffect     = transitionEffect;
-            _atkCameraLerpDuration = atkCameraLerpDuration;
+            _settings             = settings;
         }
 
         /// <summary>
@@ -162,8 +178,8 @@ namespace Frontier
                         return;
                     }
 
-                    _fadeElapsedTime = Mathf.Clamp( _fadeElapsedTime + DeltaTimeProvider.DeltaTime, 0f, _atkCameraLerpDuration );
-                    var lerpRate           = _fadeElapsedTime / _atkCameraLerpDuration;
+                    _fadeElapsedTime = Mathf.Clamp( _fadeElapsedTime + DeltaTimeProvider.DeltaTime, 0f, _settings.LerpDuration );
+                    var lerpRate           = _fadeElapsedTime / _settings.LerpDuration;
                     var nextCameraPosition = _cameraBaseTransform.position + _cameraOffset;
                     _ctx.MainCamera.transform.position = Vector3.Lerp( _ctx.PrevCameraPosition, nextCameraPosition, lerpRate );
                     _ctx.LookAtPosition                = Vector3.Lerp( _ctx.PrevLookAtPosition, _lookAtTransform.position, lerpRate );

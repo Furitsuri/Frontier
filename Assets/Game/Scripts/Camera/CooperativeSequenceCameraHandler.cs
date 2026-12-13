@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using Frontier.Entities;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Frontier
@@ -9,11 +11,37 @@ namespace Frontier
     /// カメラの向きは開始時点のまま変えず、注視点の平行移動と、注視点からの距離(引き・寄り)のみで動かします。
     /// 遷移先は連携の途中で何度でも変わり得ますが、現在の位置と速度を引き継いで追いかけるため、
     /// 遷移の途中で変わった場合も、カメラの位置・注視点が飛ぶことはありません。
-    /// 動かし方は、指定の位置を画面内に収める(Frame。既に収まっている場合は動かさない)か、
-    /// 指定のキャラクターを追い続ける(Follow)かを、呼び出し側が選びます。
+    /// 呼び出し側は連携の進行(開始・渦巻きエフェクトの表示・攻撃の開始・終了)のみを伝え、
+    /// 平行移動(PanTo)・画面内への収め(Frame)・追従(Follow)のどれを用い、どこまで寄るかは、設定値に応じてこのクラスが決めます。
     /// </summary>
     public class CooperativeSequenceCameraHandler : IBattleCameraSequence
     {
+        /// <summary>
+        /// 連携攻撃用のカメラの設定値です(BattleCameraControllerのInspectorで編集します)
+        /// </summary>
+        [System.Serializable]
+        public class Settings
+        {
+            [Tooltip( "遷移先へ到達するまでのおおよその秒数。大きいほどゆっくり動きます" )]
+            public float SmoothTime = 0.2f;
+            [Tooltip( "画面の中央から端までのうち、キャラクターを収める範囲の割合。小さいほど余白が広くなります" )]
+            [Range( 0.3f, 1f )] public float FrameRate = 0.75f;
+            [Tooltip( "連携の全員を一度に収めるために引いてよい距離の上限(通常のカメラ距離に対する倍率)。超える場合は、攻撃の組ごとに平行移動します" )]
+            public float MaxZoomOutRate = 1.6f;
+
+            [Space( 5 )]
+            [Tooltip( "true: 渦巻きエフェクトの表示に合わせて、通常のカメラ距離のまま(ズームなしで)各キャラクターへ順に平行移動する / false: 画面内に収まっている限りカメラは動かさない" )]
+            public bool EnableVortexCharacterFocus = true;
+
+            [Space( 5 )]
+            [Tooltip( "true: 攻撃中の使用者を追従し続ける / false: 画面内に収まっている限りカメラは動かさない" )]
+            public bool EnableAttackerFollow = true;
+            [Tooltip( "使用者を追従する際のカメラの距離(通常のカメラ距離に対する倍率)。小さいほど寄ります" )]
+            public float FollowDistanceRate = 0.65f;
+            [Tooltip( "使用者を追従する際の遅れのおおよその秒数。小さいほどぴったり追います" )]
+            public float FollowSmoothTime = 0.2f;
+        }
+
         // 収める位置は足元の座標で渡されるため、頭上までの高さを加えて収める
         private const float ACTOR_HEIGHT = 1.5f;
         // 遷移先との差がこの値を下回れば、遷移を終えたとみなす(残りの差は、通常のカメラの追従が滑らかに埋める)
@@ -23,9 +51,8 @@ namespace Frontier
         private const float FAR_DEPTH_RATE = 0.4f;
 
         private readonly BattleCameraSharedState _ctx;
-        private readonly float _smoothTime;
-        private readonly float _frameRate;
-        private readonly float _maxDeltaTime;
+        private readonly FollowingCameraHandler  _followingHandler;    // 通常のカメラ。寄り・引きの基準となる距離等の参照に用いる
+        private readonly Settings _settings;
 
         private Quaternion _rotation;
         private float      _minDistance;
@@ -41,64 +68,113 @@ namespace Frontier
         // 追従中のキャラクターの座標。追従していない場合は空
         private readonly List<Transform> _followTargets   = new List<Transform>();
         private readonly List<Vector3>   _followPositions = new List<Vector3>();
-        private float _followDistance;
-        private float _followSmoothTime;
 
         /// <summary>遷移先へ到達したか</summary>
         public bool IsSettled =>
             ( _goalLookAt - _lookAt ).magnitude + Mathf.Abs( _goalDistance - _distance ) <= SETTLED_TOLERANCE;
 
-        /// <param name="smoothTime">遷移先へ到達するまでのおおよその秒数</param>
-        /// <param name="frameRate">画面の中央から端までのうち、キャラクターを収める範囲の割合(0～1)</param>
-        /// <param name="maxDeltaTime">1フレームあたりの経過時間の上限(秒)。処理の重いフレームの直後に、カメラが一気に進むのを防ぐ</param>
-        public CooperativeSequenceCameraHandler( BattleCameraSharedState sharedState, float smoothTime, float frameRate, float maxDeltaTime )
+        public CooperativeSequenceCameraHandler( BattleCameraSharedState sharedState, FollowingCameraHandler followingHandler, Settings settings )
         {
-            _ctx          = sharedState;
-            _smoothTime   = smoothTime;
-            _frameRate    = frameRate;
-            _maxDeltaTime = maxDeltaTime;
+            _ctx              = sharedState;
+            _followingHandler = followingHandler;
+            _settings         = settings;
         }
 
         /// <summary>
-        /// 現在のカメラの位置・向きを起点として制御を開始します。この時点ではカメラは動きません。
+        /// 現在のカメラの位置・向きを起点として制御を開始し、連携に関わる全ての位置が収まるよう遷移させます。
+        /// 離れすぎていて収まらない場合は、最初に注目する位置のみを収めます。
+        /// 渦巻きエフェクトの表示に合わせて各キャラクターへ順に向ける設定の場合は、続く FocusVortexCharacter に任せ、ここでは遷移させません。
         /// </summary>
-        /// <param name="minDistance">注視点からの距離の下限</param>
-        /// <param name="maxDistance">全員を一度に収めるために引いてよい距離の上限</param>
-        public void Begin( float minDistance, float maxDistance )
+        public void Begin( IReadOnlyList<Vector3> positions, IReadOnlyList<Vector3> firstFocusPositions )
         {
             var cameraTransform = _ctx.MainCamera.transform;
 
             _rotation    = cameraTransform.rotation;
-            _minDistance = minDistance;
-            _maxDistance = maxDistance;
+            _minDistance = _followingHandler.TargetSelectDistance;
+            _maxDistance = _followingHandler.Distance * _settings.MaxZoomOutRate;
 
             // 開始時点のカメラは注視点への追従の途中の場合があるため、注視点は実際の位置・向きから逆算する
-            _distance         = Mathf.Max( Vector3.Dot( _ctx.LookAtPosition - cameraTransform.position, cameraTransform.forward ), minDistance );
+            _distance         = Mathf.Max( Vector3.Dot( _ctx.LookAtPosition - cameraTransform.position, cameraTransform.forward ), _minDistance );
             _lookAt           = cameraTransform.position + cameraTransform.forward * _distance;
             _goalLookAt       = _lookAt;
             _goalDistance     = _distance;
             _lookAtVelocity   = Vector3.zero;
             _distanceVelocity = 0f;
             _followTargets.Clear();
+
+            if( !_settings.EnableVortexCharacterFocus ) { FrameAll( positions, firstFocusPositions ); }
+        }
+
+        /// <summary>
+        /// 渦巻きエフェクトを表示するキャラクターへカメラを向けます。
+        /// 寄りは攻撃中の演出(FocusAttackers)に限定してメリハリを付けるため、ここでは通常のカメラ距離のまま平行移動のみを行います。
+        /// 各キャラクターへ順に向けない設定の場合は、画面内に収まっていない場合のみ動かします。
+        /// </summary>
+        public void FocusVortexCharacter( Character chara )
+        {
+            if( _settings.EnableVortexCharacterFocus ) { PanTo( chara.transform.position, _followingHandler.Distance ); }
+            else { Frame( new[] { chara.transform.position } ); }
+        }
+
+        /// <summary>
+        /// これから攻撃する組の使用者たちを追従し始めます。
+        /// 追従しない設定の場合は、連携に関わる全ての位置が収まるようにします(既に収まっている場合は動かしません)。
+        /// 離れすぎていて収まらない場合は、次に注目する位置のみを収めます。
+        /// </summary>
+        public void FocusAttackers( IEnumerable<Character> attackers, IReadOnlyList<Vector3> positions, IReadOnlyList<Vector3> nextFocusPositions )
+        {
+            if( _settings.EnableAttackerFollow ) { Follow( attackers.Select( attacker => attacker.transform ) ); }
+            else { FrameAll( positions, nextFocusPositions ); }
+        }
+
+        /// <summary>
+        /// 通常のカメラの注視点・距離へ戻し始めます
+        /// </summary>
+        /// <param name="lastAttacker">戻った後に注視するキャラクター。nullの場合は現在の注視点のままとします</param>
+        public void BeginReturn( Character lastAttacker )
+        {
+            _followTargets.Clear();
+            if( lastAttacker != null ) { _goalLookAt = lastAttacker.transform.position; }
+            _goalDistance = _followingHandler.CurrentDistance;
+        }
+
+        /// <summary>
+        /// 制御を終え、通常のカメラが注視する座標を引き渡します。
+        /// 通常のカメラの追従の開始は呼び出し元（BattleCameraController）が行います。
+        /// </summary>
+        public void Conclude()
+        {
+            _ctx.LookAtPosition = _goalLookAt;
+        }
+
+        public void Update()
+        {
+            float deltaTime = Mathf.Min( DeltaTimeProvider.DeltaTime, _followingHandler.MaxDeltaTime );
+            if( deltaTime <= 0f ) { return; }
+
+            UpdateFollowGoal();
+
+            float smoothTime = ( 0 < _followTargets.Count ) ? _settings.FollowSmoothTime : _settings.SmoothTime;
+            _lookAt   = Vector3.SmoothDamp( _lookAt, _goalLookAt, ref _lookAtVelocity, smoothTime, Mathf.Infinity, deltaTime );
+            _distance = Mathf.SmoothDamp( _distance, _goalDistance, ref _distanceVelocity, smoothTime, Mathf.Infinity, deltaTime );
+
+            _ctx.LookAtPosition = _lookAt;
+            _ctx.MainCamera.transform.SetPositionAndRotation( _lookAt + _rotation * Vector3.back * _distance, _rotation );
         }
 
         /// <summary>
         /// 指定のキャラクターたちを追い続けます。複数の場合は、全員が収まるよう必要な分だけ引きます
         /// </summary>
-        /// <param name="distance">注視点からの距離</param>
-        /// <param name="smoothTime">追従の遅れのおおよその秒数</param>
-        public void Follow( IEnumerable<Transform> targets, float distance, float smoothTime )
+        private void Follow( IEnumerable<Transform> targets )
         {
             _followTargets.Clear();
             _followTargets.AddRange( targets );
-            _followDistance   = distance;
-            _followSmoothTime = smoothTime;
         }
 
         /// <summary>
         /// 全ての位置が収まるようにします。引いてよい距離の上限を超える場合は、優先する位置のみを収めます
         /// </summary>
-        public void FrameAll( IReadOnlyList<Vector3> positions, IReadOnlyList<Vector3> priorityPositions )
+        private void FrameAll( IReadOnlyList<Vector3> positions, IReadOnlyList<Vector3> priorityPositions )
         {
             if( positions.Count <= 0 ) { return; }
 
@@ -110,7 +186,7 @@ namespace Frontier
         /// <summary>
         /// 指定の位置が全て収まるようにします。既に収まっていて、奥に離れすぎてもいない場合は遷移先を変えません
         /// </summary>
-        public void Frame( IReadOnlyList<Vector3> positions )
+        private void Frame( IReadOnlyList<Vector3> positions )
         {
             _followTargets.Clear();
             if( positions.Count <= 0 ) { return; }
@@ -127,46 +203,11 @@ namespace Frontier
         /// <summary>
         /// 指定の位置が中央に来るよう平行移動させます。続けて呼び出す場合も同じ距離を渡すことで、引き・寄りを伴わずに移動します
         /// </summary>
-        public void PanTo( in Vector3 lookAt, float distance )
+        private void PanTo( in Vector3 lookAt, float distance )
         {
             _followTargets.Clear();
             _goalLookAt   = lookAt;
             _goalDistance = distance;
-        }
-
-        /// <summary>
-        /// 通常のカメラ(FOLLOWINGモード)の注視点・距離へ戻し始めます
-        /// </summary>
-        /// <param name="lookAtTarget">戻った後に注視するキャラクターの座標。nullの場合は現在の注視点のままとします</param>
-        public void BeginReturn( Transform lookAtTarget, float followingDistance )
-        {
-            _followTargets.Clear();
-            if( lookAtTarget != null ) { _goalLookAt = lookAtTarget.position; }
-            _goalDistance = followingDistance;
-        }
-
-        /// <summary>
-        /// 制御を終え、通常のカメラが注視する座標を引き渡します。
-        /// FollowingPosition の再計算は呼び出し元（BattleCameraController）が行います。
-        /// </summary>
-        public void Conclude()
-        {
-            _ctx.LookAtPosition = _goalLookAt;
-        }
-
-        public void Update()
-        {
-            float deltaTime = Mathf.Min( DeltaTimeProvider.DeltaTime, _maxDeltaTime );
-            if( deltaTime <= 0f ) { return; }
-
-            UpdateFollowGoal();
-
-            float smoothTime = ( 0 < _followTargets.Count ) ? _followSmoothTime : _smoothTime;
-            _lookAt   = Vector3.SmoothDamp( _lookAt, _goalLookAt, ref _lookAtVelocity, smoothTime, Mathf.Infinity, deltaTime );
-            _distance = Mathf.SmoothDamp( _distance, _goalDistance, ref _distanceVelocity, smoothTime, Mathf.Infinity, deltaTime );
-
-            _ctx.LookAtPosition = _lookAt;
-            _ctx.MainCamera.transform.SetPositionAndRotation( _lookAt + _rotation * Vector3.back * _distance, _rotation );
         }
 
         /// <summary>
@@ -182,7 +223,7 @@ namespace Frontier
             if( _followPositions.Count <= 0 ) { return; }
 
             _goalLookAt   = CalcFrameCenter( _followPositions );
-            _goalDistance = Mathf.Max( _followDistance, CalcRequiredDistance( _followPositions, _goalLookAt ) );
+            _goalDistance = Mathf.Max( _followingHandler.Distance * _settings.FollowDistanceRate, CalcRequiredDistance( _followPositions, _goalLookAt ) );
         }
 
         /// <summary>
@@ -207,7 +248,7 @@ namespace Frontier
         /// </summary>
         private float CalcRequiredDistance( IReadOnlyList<Vector3> positions, in Vector3 lookAt )
         {
-            float tanVertical   = Mathf.Tan( _ctx.MainCamera.fieldOfView * 0.5f * Mathf.Deg2Rad ) * _frameRate;
+            float tanVertical   = Mathf.Tan( _ctx.MainCamera.fieldOfView * 0.5f * Mathf.Deg2Rad ) * _settings.FrameRate;
             float tanHorizontal = tanVertical * _ctx.MainCamera.aspect;
 
             float required = 0f;

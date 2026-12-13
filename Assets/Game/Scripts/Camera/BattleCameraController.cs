@@ -2,17 +2,17 @@
 using Frontier.Entities;
 using Frontier.Stage;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using Zenject;
-using static Constants;
 
 namespace Frontier
 {
+    /// <summary>
+    /// 戦闘中のカメラの窓口です。どの挙動がカメラを動かすかをここで一元管理し、実際の動きは各ハンドラに委譲します。
+    /// 演出(IBattleCameraSequence)が動いている間はその演出が、それ以外は通常のカメラ(FollowingCameraHandler)がカメラを動かします。
+    /// </summary>
     public class BattleCameraController : MonoBehaviour
     {
-        private enum CameraDirection { LEFT, RIGHT }
-
         [System.Serializable]
         public struct CameraParamData
         {
@@ -23,7 +23,7 @@ namespace Frontier
             public float Pitch;
             public float Yaw;
 
-            // --- CooperativeSequenceCameraHandler方式(攻撃者→対象方向基準の固定オフセット)で使用 ---
+            // --- TargetOffsetCameraProcess方式(攻撃者→対象方向基準の固定オフセット)で使用 ---
             public float XZDistance;
             public float Height;
 
@@ -31,64 +31,20 @@ namespace Frontier
             public float Duration;
         }
 
-        // --- 連携攻撃用カメラパラメータ ---
-        [Header("連携攻撃用カメラパラメータ(渦巻きエフェクトの演出から、通常のカメラへ戻るまで)")]
-        [Tooltip( "遷移先へ到達するまでのおおよその秒数。大きいほどゆっくり動きます" )]
-        [SerializeField] private float _coopCameraSmoothTime     = 0.2f;
-        [Tooltip( "画面の中央から端までのうち、キャラクターを収める範囲の割合。小さいほど余白が広くなります" )]
-        [SerializeField, Range( 0.3f, 1f )] private float _coopCameraFrameRate = 0.75f;
-        [Tooltip( "連携の全員を一度に収めるために引いてよい距離の上限(通常のカメラ距離に対する倍率)。超える場合は、攻撃の組ごとに平行移動します" )]
-        [SerializeField] private float _coopCameraMaxZoomOutRate = 1.6f;
-        [Tooltip( "true: 渦巻きエフェクトの表示に合わせて、通常のカメラ距離のまま(ズームなしで)各キャラクターへ順に平行移動する / false: 画面内に収まっている限りカメラは動かさない" )]
-        [SerializeField] private bool  _enableVortexCharacterFocus = true;
-        [Tooltip( "true: 攻撃中の使用者を追従し続ける / false: 画面内に収まっている限りカメラは動かさない" )]
-        [SerializeField] private bool  _enableCoopAttackerFollow = true;
-        [Tooltip( "使用者を追従する際のカメラの距離(通常のカメラ距離に対する倍率)。小さいほど寄ります" )]
-        [SerializeField] private float _coopFollowDistanceRate   = 0.65f;
-        [Tooltip( "使用者を追従する際の遅れのおおよその秒数。小さいほどぴったり追います" )]
-        [SerializeField] private float _coopFollowSmoothTime     = 0.2f;
-
-        // --- プレイヤー以外(敵・第三勢力)のスキル用カメラパラメータ ---
-        [Header("プレイヤー以外(敵・第三勢力)のスキル用カメラパラメータ")]
-        [SerializeField] private float _npcSkillCameraDuration = 0.5f;  // 寄り切るまでにかける秒数(寄る距離は攻撃対象選択中と同じ)
-
-        // --- 攻撃シーケンス用カメラパラメータ ---
-        [Header("攻撃シーケンス用カメラパラメータ")]
-        [SerializeField] private float _fadeDuration            = 0.4f;
-        [SerializeField] private float _atkCameraLerpDuration   = 0.2f;
-        [SerializeField] private float _mosaicStartFadeRate     = 0.0f;
-        [SerializeField] private float _mosaicBlockSizeMaxRate  = 0.5f;
-
-        // --- FOLLOWING モード用パラメータ ---
-        [Header("左右のカメラ回転(1回の入力につき一定角度ずつ回転します)")]
-        [SerializeField] private float _slideStepAngle = 30f;   // 1回の入力で回転する角度
-        [SerializeField] private float _slideDuration  = 0.3f;  // 1回の回転にかける秒数
-        [SerializeField] private float _inputThreshold = 0f;    // 左右回転の入力として扱う横方向の入力量の下限
-
-        [Space(5)]
-        [SerializeField] private float _inputCoefficientOnCameraSlide = 3f;   // 上下方向の入力量に対する回転量の係数
-        [SerializeField] private float _angleYZMin                    = 30f;
-        [SerializeField] private float _angleYZMax                    = 80f;
-        [SerializeField] private float _followDuration                = 1f;
-        [Tooltip( "FOLLOWINGモードの追従・左右回転に用いる、1フレームあたりの経過時間の上限(秒)。処理の重いフレームの直後に、カメラが一気に進んで飛んだように見えるのを防ぎます" )]
-        [SerializeField] private float _maxFollowDeltaTime            = 1f / 30f;
+        [Header("カメラの設定値(各項目の説明は、項目名にカーソルを合わせると表示されます)")]
+        [Tooltip( "通常のカメラ(カーソルの追従・回転操作)" )]
+        [SerializeField] private FollowingCameraHandler.Settings _followingSettings = new FollowingCameraHandler.Settings();
+        [Tooltip( "攻撃シーケンス用のカメラ" )]
+        [SerializeField] private AttackSequenceCameraHandler.Settings _attackSettings = new AttackSequenceCameraHandler.Settings();
+        [Tooltip( "連携攻撃用のカメラ(渦巻きエフェクトの演出から、通常のカメラへ戻るまで)" )]
+        [SerializeField] private CooperativeSequenceCameraHandler.Settings _cooperativeSettings = new CooperativeSequenceCameraHandler.Settings();
+        [Tooltip( "プレイヤー以外(敵・第三勢力)のスキル用のカメラが、寄り切るまでにかける秒数(寄る距離は攻撃対象選択中と同じ)" )]
+        [SerializeField] private float _npcSkillCameraDuration = 0.5f;
 
         [Inject] private InputFacade _inputFcd  = null;
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
 
         private TileOcclusionFader _tileOcclusionFader; // 注視点を遮るタイルを透けさせる
-
-        // --- FOLLOWING モード専用フィールド ---
-        private bool  _cameraSliding      = false;
-        private bool  _slideInputConsumed = false; // 現在の押下で左右回転を既に行ったか。入力を一度離して押し直すまで次の左右回転を受け付けない
-        private float _slideElapsedTime   = 0f;
-        private float _initialValueAngleXZ = 0f;
-        private float _followElapsedTime   = 0.0f;
-        private float _offsetLength        = 0.0f;
-        private float _angleXZ             = 0.0f;
-        private float _angleYZ             = 0.0f;
-        private float _startAngleXZ        = 0.0f;
-        private float _goalAngleXZ         = 0.0f;
 
         // --- 攻撃シーケンス用カメラデータ（BattleFileLoader から設定）---
         private List<CameraParamData[]> _closeAtkCameraParamDatas;
@@ -96,72 +52,21 @@ namespace Frontier
 
         // --- ハンドラ / 共有状態 ---
         private BattleCameraSharedState         _sharedState;
-        private IBattleCameraSequence           _activeSequence;
+        private IBattleCameraSequence           _activeSequence;    // 動作中の演出。nullの場合は通常のカメラ(_followingHandler)が動作する
+        private FollowingCameraHandler          _followingHandler;
         private AttackSequenceCameraHandler     _attackSeqHandler;
         private CooperativeSequenceCameraHandler _coopSeqHandler;
 
         // --- カメラ入力の一時無効化用フィールド ---
         private bool _inputEnabled = true; // ステータス画面表示中等、外部要因によりカメラ操作入力を一時的に無効化するためのフラグ
 
-        // --- 攻撃対象選択時のズーム用フィールド ---
-        private bool _targetSelectZoomActive = false; // 予測ダメージ表示中(攻撃対象選択中)にtrue。BattleRoutinePresenterのSetPredictedDamageOnCharacter/ClearAllPredictedDamageと連動する
-
-        public float InitialAngleXZ => _initialValueAngleXZ;
-        public float AngleXZ        => _angleXZ;
-
-        // FOLLOWINGモードの各所で使うカメラ距離。攻撃対象選択中(_targetSelectZoomActive)は既定距離より少しだけ近づける
-        private float CurrentOffsetLength => _targetSelectZoomActive ? TargetSelectOffsetLength : _offsetLength;
-        // 攻撃対象選択中のカメラ距離。プレイヤー以外のスキル使用時のカメラ演出(ApproachCameraProcess)もこの距離まで寄る
-        private float TargetSelectOffsetLength => _offsetLength * BATTLE_CAMERA_TARGET_SELECT_ZOOM_SCALE;
-
-        /// <summary>
-        /// 現在のカメラ角度(_angleYZ, _angleXZ)を保ったまま、注視点から指定の距離だけ離れたカメラ座標を求めます
-        /// </summary>
-        /// <param name="lookAt">注視点</param>
-        /// <param name="offsetLength">注視点からカメラまでの距離</param>
-        /// <returns>カメラ座標</returns>
-        private Vector3 CalcFollowingPosition( in Vector3 lookAt, float offsetLength )
-        {
-            return Quaternion.Euler( _angleYZ, _angleXZ, 0 ) * Vector3.back * offsetLength + lookAt;
-        }
+        public float InitialAngleXZ => _followingHandler?.InitialAngleXZ ?? 0f;
+        public float AngleXZ        => _followingHandler?.AngleXZ ?? 0f;
 
         void Update()
         {
-            if( _activeSequence != null )
-            {
-                _activeSequence.Update();
-                return;
-            }
-
-            // FOLLOWING モード
-            // 処理の重いフレーム(フェーズ開始時のAIの索敵等)があっても、その直後にカメラが一気に進まないよう、経過時間に上限を設ける
-            // (上限を超えた分の時間は、カメラの動きが遅れる。TransformHandler.LimitMoveDeltaTimeと同様の考え方)
-            float deltaTime = Mathf.Min( DeltaTimeProvider.DeltaTime, _maxFollowDeltaTime );
-
-            if( _cameraSliding )
-            {
-                _slideElapsedTime += deltaTime;
-                bool isSlideEnd    = ( _slideDuration <= _slideElapsedTime );
-                // 終了時は誤差を残さないよう目標角度そのものに合わせる
-                _angleXZ = isSlideEnd
-                    ? ( _goalAngleXZ + 360f ) % 360f
-                    : Mathf.Lerp( _startAngleXZ, _goalAngleXZ, _slideElapsedTime / _slideDuration );
-
-                _sharedState.FollowingPosition =
-                    _sharedState.PrevCameraPosition =
-                    _sharedState.MainCamera.transform.position =
-                        CalcFollowingPosition( _sharedState.LookAtPosition, CurrentOffsetLength );
-                _sharedState.MainCamera.transform.rotation = Quaternion.Euler( _angleYZ, _angleXZ, 0f );
-
-                _cameraSliding = !isSlideEnd;
-            }
-            else
-            {
-                // MEMO : position を決定してから LookAt を設定しないと画面にかくつきが発生する
-                _followElapsedTime = Mathf.Clamp( _followElapsedTime + deltaTime, 0f, _followDuration );
-                _sharedState.MainCamera.transform.position = Vector3.Lerp( _sharedState.PrevCameraPosition, _sharedState.FollowingPosition, _followElapsedTime / _followDuration );
-                _sharedState.MainCamera.transform.rotation = Quaternion.Euler( _angleYZ, _angleXZ, 0f );
-            }
+            if( _activeSequence != null ) { _activeSequence.Update(); }
+            else                          { _followingHandler.Update(); }
         }
 
         void LateUpdate()
@@ -186,18 +91,13 @@ namespace Frontier
             {
                 LazyInject.GetOrCreate( ref _sharedState.MosaicEffect, () => _sharedState.MainCamera.GetComponent<CameraMosaicEffect>() );
             }
+
+            _followingHandler = new FollowingCameraHandler( _sharedState, _followingSettings );
         }
 
         public void Init()
         {
-            _sharedState.PrevCameraPosition = _sharedState.MainCamera.transform.position;
-            _sharedState.LookAtPosition     = _sharedState.MainCamera.transform.position + _sharedState.MainCamera.transform.forward;
-            _sharedState.FollowingPosition  = _sharedState.MainCamera.transform.position;
-
-            var offset           = _sharedState.FollowingPosition - _sharedState.MainCamera.transform.forward;
-            _offsetLength        = offset.magnitude;
-            _initialValueAngleXZ = _angleXZ = Vector3.Angle( Vector3.back, new Vector3( offset.x, 0, offset.z ) );
-            _angleYZ             = Vector3.Angle( Vector3.back, new Vector3( 0, offset.y, offset.z ) );
+            _followingHandler.Init();
 
             _activeSequence   = null;
             _attackSeqHandler = null;
@@ -210,12 +110,8 @@ namespace Frontier
         public void SetLookAtBasedOnSelectCursor( in Vector3 pos )
         {
             if( _activeSequence != null ) { return; }
-            if( _cameraSliding )          { return; }
 
-            _sharedState.PrevCameraPosition = _sharedState.MainCamera.transform.position;
-            _sharedState.LookAtPosition     = pos;
-            _sharedState.FollowingPosition  = CalcFollowingPosition( _sharedState.LookAtPosition, CurrentOffsetLength );
-            _followElapsedTime              = 0.0f;
+            _followingHandler.SetLookAt( pos );
         }
 
         /// <summary>
@@ -224,15 +120,10 @@ namespace Frontier
         /// </summary>
         public void SetTargetSelectZoomActive( bool isActive )
         {
-            if( _targetSelectZoomActive == isActive ) { return; }
+            if( !_followingHandler.SetTargetSelectZoomActive( isActive ) ) { return; }
+            if( _activeSequence != null ) { return; } // 演出中は通常のカメラの位置を直接書き換えない
 
-            _targetSelectZoomActive = isActive;
-
-            if( _activeSequence != null ) { return; } // 演出中はFOLLOWINGモードの位置を直接書き換えない
-
-            _sharedState.PrevCameraPosition = _sharedState.MainCamera.transform.position;
-            _sharedState.FollowingPosition  = CalcFollowingPosition( _sharedState.LookAtPosition, CurrentOffsetLength );
-            _followElapsedTime              = 0f;
+            _followingHandler.RestartFollow();
         }
 
         /// <summary>バトル時のカメラデータを設定します。</summary>
@@ -253,8 +144,8 @@ namespace Frontier
             _attackSeqHandler ??= new AttackSequenceCameraHandler(
                 _sharedState, OnSequenceFinished,
                 _closeAtkCameraParamDatas, _rangedAtkCameraParamDatas,
-                new AttackSequenceTransitionEffect( _sharedState, _fadeDuration, _mosaicStartFadeRate, _mosaicBlockSizeMaxRate ),
-                _atkCameraLerpDuration );
+                new AttackSequenceTransitionEffect( _sharedState, _attackSettings ),
+                _attackSettings );
 
             _attackSeqHandler.Init( attacker, target );
             _activeSequence = _attackSeqHandler;
@@ -264,8 +155,8 @@ namespace Frontier
 
         public void EndAttackSequenceMode( Character attacker )
         {
-            _sharedState.LookAtPosition    = attacker.transform.position;
-            _sharedState.FollowingPosition = CalcFollowingPosition( _sharedState.LookAtPosition, CurrentOffsetLength );
+            _sharedState.LookAtPosition = attacker.transform.position;
+            _followingHandler.RefreshFollowingPosition();
             _attackSeqHandler.BeginEndPhase();
         }
 
@@ -292,49 +183,29 @@ namespace Frontier
         // 連携の開始から終了まで、向きを固定した1つのハンドラで制御し続けます
         // -----------------------------------------------------------------------
 
-        /// <summary>
-        /// 連携攻撃用のカメラを開始し、連携に関わる全ての位置(使用者・攻撃対象・移動先)が収まるよう遷移させます。
-        /// 離れすぎていて収まらない場合は、最初に注目する位置のみを収めます。
-        /// _enableVortexCharacterFocus が true の場合は、続く FocusCharacterForCooperativeVortex が各キャラクターへ順に向けるため、ここでは遷移させません。
-        /// </summary>
+        /// <summary>連携攻撃用のカメラを開始します(CooperativeSequenceCameraHandler.Begin参照)</summary>
         public void StartCooperativeCamera( IReadOnlyList<Vector3> positions, IReadOnlyList<Vector3> firstFocusPositions )
         {
-            _coopSeqHandler ??= new CooperativeSequenceCameraHandler( _sharedState, _coopCameraSmoothTime, _coopCameraFrameRate, _maxFollowDeltaTime );
+            _coopSeqHandler ??= new CooperativeSequenceCameraHandler( _sharedState, _followingHandler, _cooperativeSettings );
 
-            _coopSeqHandler.Begin( TargetSelectOffsetLength, _offsetLength * _coopCameraMaxZoomOutRate );
-            if( !_enableVortexCharacterFocus ) { _coopSeqHandler.FrameAll( positions, firstFocusPositions ); }
+            _coopSeqHandler.Begin( positions, firstFocusPositions );
             _activeSequence = _coopSeqHandler;
         }
 
-        /// <summary>
-        /// 渦巻きエフェクトを表示するキャラクターへカメラを向けます。
-        /// 寄りは攻撃中の演出(FocusCooperativeAttackers)に限定してメリハリを付けるため、ここでは通常のカメラ距離のまま平行移動のみを行います。
-        /// _enableVortexCharacterFocus が false の場合は、画面内に収まっていない場合のみ動かします。
-        /// </summary>
+        /// <summary>渦巻きエフェクトを表示するキャラクターへカメラを向けます</summary>
         public void FocusCharacterForCooperativeVortex( Character chara )
         {
             if( chara == null || !IsCooperativeCameraActive ) { return; }
 
-            if( _enableVortexCharacterFocus ) { _coopSeqHandler.PanTo( chara.transform.position, _offsetLength ); }
-            else { _coopSeqHandler.Frame( new[] { chara.transform.position } ); }
+            _coopSeqHandler.FocusVortexCharacter( chara );
         }
 
-        /// <summary>
-        /// これから攻撃する組の使用者たちを追従し始めます。
-        /// _enableCoopAttackerFollow が false の場合は追従せず、連携に関わる全ての位置が収まるようにします(既に収まっている場合は動かしません)。
-        /// 離れすぎていて収まらない場合は、次に注目する位置のみを収めます。
-        /// </summary>
+        /// <summary>これから攻撃する組へカメラを注目させます(CooperativeSequenceCameraHandler.FocusAttackers参照)</summary>
         public void FocusCooperativeAttackers( IEnumerable<Character> attackers, IReadOnlyList<Vector3> positions, IReadOnlyList<Vector3> nextFocusPositions )
         {
             if( !IsCooperativeCameraActive ) { return; }
 
-            if( _enableCoopAttackerFollow )
-            {
-                _coopSeqHandler.Follow( attackers.Select( attacker => attacker.transform ), _offsetLength * _coopFollowDistanceRate, _coopFollowSmoothTime );
-                return;
-            }
-
-            _coopSeqHandler.FrameAll( positions, nextFocusPositions );
+            _coopSeqHandler.FocusAttackers( attackers, positions, nextFocusPositions );
         }
 
         /// <summary>
@@ -345,7 +216,7 @@ namespace Frontier
         {
             if( !IsCooperativeCameraActive ) { return; }
 
-            _coopSeqHandler.BeginReturn( lastAttacker != null ? lastAttacker.transform : null, CurrentOffsetLength );
+            _coopSeqHandler.BeginReturn( lastAttacker );
         }
 
         public bool IsCooperativeCameraReturned() => !IsCooperativeCameraActive || _coopSeqHandler.IsSettled;
@@ -355,11 +226,7 @@ namespace Frontier
             if( !IsCooperativeCameraActive ) { return; }
 
             _coopSeqHandler.Conclude();
-
-            _sharedState.FollowingPosition  = CalcFollowingPosition( _sharedState.LookAtPosition, CurrentOffsetLength );
-            _sharedState.PrevCameraPosition = _sharedState.MainCamera.transform.position;
-            _followElapsedTime              = 0f;
-            _activeSequence                 = null;
+            ReturnToFollowing();
         }
 
         private bool IsCooperativeCameraActive => _coopSeqHandler != null && _activeSequence == _coopSeqHandler;
@@ -390,7 +257,7 @@ namespace Frontier
         /// </summary>
         public ISkillCameraProcess CreateNpcSkillCameraProcess( Character attacker, Character target )
         {
-            return new ApproachCameraProcess( attacker, target, lookAt => CalcFollowingPosition( lookAt, TargetSelectOffsetLength ), _npcSkillCameraDuration );
+            return new ApproachCameraProcess( attacker, target, lookAt => _followingHandler.CalcPosition( lookAt, _followingHandler.TargetSelectDistance ), _npcSkillCameraDuration );
         }
 
         /// <summary>
@@ -403,45 +270,40 @@ namespace Frontier
             if( !( _activeSequence is ISkillCameraProcess process ) ) { return; }
 
             process.End();
-
-            _sharedState.FollowingPosition  = CalcFollowingPosition( _sharedState.LookAtPosition, CurrentOffsetLength );
-            _sharedState.PrevCameraPosition = _sharedState.MainCamera.transform.position;
-            _followElapsedTime              = 0f;
-            _activeSequence                 = null;
+            ReturnToFollowing();
         }
 
         // -----------------------------------------------------------------------
         // 内部処理
         // -----------------------------------------------------------------------
 
-        private void OnSequenceFinished()
+        /// <summary>
+        /// 演出を終え、現在のカメラ位置から通常のカメラへ滑らかに戻します
+        /// </summary>
+        private void ReturnToFollowing()
         {
-            _sharedState.PrevCameraPosition = _sharedState.MainCamera.transform.position;
-            _followElapsedTime = _followDuration;
+            _followingHandler.RestartFollow();
             _activeSequence = null;
         }
 
-        private void StartSlide( CameraDirection dir )
+        private void OnSequenceFinished()
         {
-            _cameraSliding    = true;
-            _slideElapsedTime = 0f;
-            _angleXZ          = ( _angleXZ + 360f ) % 360f;
-            _startAngleXZ     = _angleXZ;
-            _goalAngleXZ      = ( dir == CameraDirection.LEFT ) ? _angleXZ - _slideStepAngle : _angleXZ + _slideStepAngle;
+            _followingHandler.CompleteFollow();
+            _activeSequence = null;
         }
 
         private void RegisterInputCodes()
         {
             int hashCode = Hash.GetStableHash( Constants.INPUT_CAMERA_STRING );
             // マウスドラッグによる連続操作(上下方向)のため、押しっぱなし継続時もRepeatDelayによる待ちを発生させず即座に反映させる
-            InputCode cameraCode = ( new GuideIcon[] { GuideIcon.POINTER_MOVE, GuideIcon.POINTER_RIGHT }, "CAMERA\nMOVE", CanAcceptCamera, new AcceptContextInput( AcceptCameraInput ), 0.0f, hashCode );
+            InputCode cameraCode = ( new GuideIcon[] { GuideIcon.POINTER_MOVE, GuideIcon.POINTER_RIGHT }, "CAMERA\nMOVE", CanAcceptCamera, new AcceptContextInput( _followingHandler.AcceptInput ), 0.0f, hashCode );
             cameraCode.RepeatDelay = 0f;
             _inputFcd.RegisterInputCodes( cameraCode );
         }
 
         private bool CanAcceptCamera()
         {
-            // MEMO : 回転中(_cameraSliding)の入力拒否はAcceptCameraInput側で行う。
+            // MEMO : 回転中の入力拒否はFollowingCameraHandler.AcceptInput側で行う。
             //        ここで無効にすると入力システム上「離された」扱いとなり、回転終了時に押しっぱなしのままでも
             //        新規の押下と判定されて、押し直し無しで次の左右回転が始まってしまうため
             return _inputEnabled && _activeSequence == null;
@@ -454,34 +316,6 @@ namespace Frontier
         public void SetInputEnabled( bool enabled )
         {
             _inputEnabled = enabled;
-        }
-
-        private bool AcceptCameraInput( InputContext context )
-        {
-            if( !context.GetButton( GameButton.PointerRight ) ) { return false; }
-
-            // 入力を一度離して押し直された場合のみ、次の左右回転を受け付けられるようにする(回転中に押し直された場合も有効)
-            if( context.IsNewPress ) { _slideInputConsumed = false; }
-
-            if( _cameraSliding )                     { return false; }  // 回転中は入力を受け付けない
-            if( context.Stick.SqrMagnitude() <= 0f ) { return false; }
-
-            // 左右は1回の押下につき1度だけ、一定角度の回転を行う。
-            // 上下操作中のわずかな横ぶれで回転しないよう、横方向が主体の入力のみを対象とする
-            float absX = Mathf.Abs( context.Stick.x );
-            if( !_slideInputConsumed && 0f < absX && _inputThreshold <= absX && Mathf.Abs( context.Stick.y ) <= absX )
-            {
-                _slideInputConsumed = true;
-                StartSlide( context.Stick.x < 0 ? CameraDirection.LEFT : CameraDirection.RIGHT );
-
-                return true;
-            }
-
-            _angleYZ = Mathf.Clamp( _angleYZ - context.Stick.y * _inputCoefficientOnCameraSlide, _angleYZMin, _angleYZMax );
-            _sharedState.FollowingPosition = _sharedState.PrevCameraPosition =
-                CalcFollowingPosition( _sharedState.LookAtPosition, CurrentOffsetLength );
-
-            return true;
         }
     }
 }
