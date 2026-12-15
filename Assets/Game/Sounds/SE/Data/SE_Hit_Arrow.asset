@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51b8d6a68a572d049a00b13889dcf34a, type: 3}
+  m_Name: SE_Hit_Arrow
+  m_EditorClassIdentifier: 
+  _clips:
+  - {fileID: 8300000, guid: 85d52b54e3367554a98931fa7f4c0392, type: 3}
+  - {fileID: 8300000, guid: ac8a98fa95a03194aae4d221b3ccf392, type: 3}
+  - {fileID: 8300000, guid: 06a01a5763f342443be1f1582c65b61f, type: 3}
+  _volume: 0.9
+  _minPitch: 1.044
+  _maxPitch: 1.457

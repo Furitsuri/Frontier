@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51b8d6a68a572d049a00b13889dcf34a, type: 3}
+  m_Name: SE_Hit_SlimeBlow
+  m_EditorClassIdentifier: 
+  _clips:
+  - {fileID: 8300000, guid: a49ce2488f5e38042a56018b48ee1014, type: 3}
+  - {fileID: 8300000, guid: 10fb6321681151a49b97f6a23f37c8a2, type: 3}
+  - {fileID: 8300000, guid: d4a1e49df8416f34781e14a025f94b3f, type: 3}
+  _volume: 0.75
+  _minPitch: 0.95
+  _maxPitch: 1.05
