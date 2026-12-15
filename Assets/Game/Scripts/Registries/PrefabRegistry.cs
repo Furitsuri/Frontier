@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using Frontier.Sound;
+using UnityEngine;
 using UnityEngine.Serialization;
 
 namespace Frontier.Registries
@@ -64,6 +65,9 @@ namespace Frontier.Registries
         [SerializeField] public GameObject FireBallPrefab;              // 火球の弾のプレハブ(FireBallコンポーネントを持つ)
         [SerializeField] public GameObject FireBallExplosionEffectPrefab; // 火球の着弾時の爆発エフェクト用プレハブ(Timeline上のEffectEventMarkerでダメージのタイミングを指定)
 
+        [Header( "効果音関連" )]
+        [SerializeField] private SoundEffectData _noDamageSe;           // 攻撃が命中してもダメージを与えられなかった際の効果音(攻撃の種別によらず共通)
+
         [Header( "Option関連" )]
         [SerializeField] public GameObject SliderOptionItemPrefab;      // スライダー形式のオプション項目プレハブ
         [SerializeField] public GameObject ToggleOptionItemPrefab;      // トグル形式のオプション項目プレハブ
@@ -97,5 +101,6 @@ namespace Frontier.Registries
         public Material StageBackgroundGradientMaterial => _stageBackgroundGradientMaterial;
         public Material AttackTelegraphRimMaterial => _attackTelegraphRimMaterial;
         public Material SkillReservationRimMaterial => _skillReservationRimMaterial;
+        public SoundEffectData NoDamageSe => _noDamageSe;
     }
 }

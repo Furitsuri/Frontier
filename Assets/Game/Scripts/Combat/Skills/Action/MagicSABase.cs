@@ -1,5 +1,6 @@
 ﻿using Frontier.Battle;
 using Frontier.Entities;
+using Frontier.Sound;
 using Frontier.Stage;
 using System.Collections.Generic;
 
@@ -16,6 +17,11 @@ namespace Frontier.Combat
     public abstract class MagicSABase : PartOfRangeSABase
     {
         private bool _isCast;   // 魔法を発動したか
+
+        /// <summary>
+        /// 魔法は使用者の武器等による攻撃ではないため、その命中の効果音は鳴らしません(魔法固有の音を鳴らす場合は派生クラスで指定する)
+        /// </summary>
+        protected override SoundEffectData HitSe => null;
 
         protected sealed override AnimDatas.AnimeConditionsTag UseMotionTag => AnimDatas.AnimeConditionsTag.CAST;
 

@@ -2,6 +2,7 @@
 using Frontier.Entities;
 using Frontier.Loaders;
 using Frontier.Sequences;
+using Frontier.Sound;
 using Frontier.Stage;
 using Frontier.UI;
 using System.Collections.Generic;
@@ -232,11 +233,16 @@ namespace Frontier.Combat
         protected int GetHpChange( Character target ) => _hpChanges[target];
 
         /// <summary>
+        /// ApplyDamageToTargetで与えるダメージの、命中の効果音。既定では使用者の武器等による攻撃の音を用います
+        /// </summary>
+        protected virtual SoundEffectData HitSe => _owner.AttackHitSe;
+
+        /// <summary>
         /// 対象キャラクターに1回分のダメージを与えます(BattleLogicBase.ReceiveAttackHit参照)
         /// </summary>
         protected void ApplyDamageToTarget( Character target )
         {
-            target.BattleLogic.ReceiveAttackHit( GetHpChange( target ), DAMAGE_DISPLAY_TIME );
+            target.BattleLogic.ReceiveAttackHit( GetHpChange( target ), DAMAGE_DISPLAY_TIME, HitSe );
             CountDealtHits( 1 );
             WaitForDeathIfDefeated( target );
         }

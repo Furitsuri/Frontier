@@ -4,6 +4,7 @@ using Frontier.Combat.Skill;
 using Frontier.Entities.Ai;
 using Frontier.Registries;
 using Frontier.Sequences;
+using Frontier.Sound;
 using Frontier.Stage;
 using Frontier.UI;
 using System;
@@ -21,6 +22,7 @@ namespace Frontier.Entities
         [Inject] protected StageController _stageCtrl           = null;
         [Inject] private PrefabRegistry _prefabReg              = null;
         [Inject] private SequenceFacade _sequenceFcd            = null;
+        [Inject] private SoundEffectPlayer _sePlayer            = null;
 
         protected bool _isPrevMoving                                        = false;
         private bool _isWalking                                             = false;                // StartWalkによって歩行を指示されているか
@@ -438,7 +440,7 @@ protected Character _opponent                                       = null;
         {
             foreach( var target in _attackTargets )
             {
-                target.BattleLogic.ReceiveAttackHit( _getAttackHpChange( target ), _attackDamageDisplayTime );
+                target.BattleLogic.ReceiveAttackHit( _getAttackHpChange( target ), _attackDamageDisplayTime, _readOnlyOwner.Value.AttackHitSe );
             }
 
             if( 0 < _attackTargets.Count ) { OnAttackTargetsHit?.Invoke( _attackTargets.Count ); }
@@ -447,12 +449,13 @@ protected Character _opponent                                       = null;
         }
 
         /// <summary>
-        /// 1回分の攻撃を受けます。変動量をHPへ反映し、死亡・被弾モーションの再生とダメージの表示を行います。
+        /// 1回分の攻撃を受けます。変動量をHPへ反映し、死亡・被弾モーションと命中の効果音の再生、ダメージの表示を行います。
         /// 通常攻撃・スキルを問わず、攻撃によるダメージは全てここで処理します
         /// </summary>
         /// <param name="hpChange">HPの変動量</param>
         /// <param name="damageDisplayTime">ダメージ表示の時間(秒)。負の値の場合は自動で非表示にしません</param>
-        public void ReceiveAttackHit( int hpChange, float damageDisplayTime )
+        /// <param name="hitSe">命中の効果音(nullの場合は再生しません)。ダメージを与えられなかった場合は、代わりに攻撃を弾く共通の音を再生します</param>
+        public void ReceiveAttackHit( int hpChange, float damageDisplayTime, SoundEffectData hitSe )
         {
             // 既に倒れている場合は何もしない
             // MEMO : 倒れたキャラクターの実体は、シーケンスが完全に終了するまで破棄されない(BattleCharacterCoordinator.DisposePendingDeadCharacters参照)
@@ -474,6 +477,8 @@ protected Character _opponent                                       = null;
                 owner.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.GET_HIT );
             }
 
+            // ダメージを与えられなかった場合("No Damage"と表示される場合)は、攻撃の種別によらず、攻撃を弾く共通の音を鳴らす
+            _sePlayer.Play( ( hpChange == 0 ) ? _prefabReg.NoDamageSe : hitSe );
             _presenter.ShowDamageOnCharacter( owner, hpChange, damageDisplayTime );
         }
 

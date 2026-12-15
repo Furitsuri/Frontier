@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Frontier.Sound;
 using Zenject;
 using static Constants;
 
@@ -17,6 +18,9 @@ namespace Frontier.Option
         [Inject] private InputFacade _inputFcd = null;
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
         [Inject] private ISaveHandler<OptionSaveData> _saveHdlr = null;
+        [Inject] private SoundEffectPlayer _sePlayer = null;
+
+        private const float VOLUME_MAX = 100f;  // 音量の設定値の最大値
 
         private OptionPresenter _presenter = null;
         private OptionSaveData _saveData = null;
@@ -31,13 +35,18 @@ namespace Frontier.Option
         {
             _saveData = _saveHdlr.Load();
 
-            // 読み込んだ設定をすぐさま反映する(BGM/SEは音響システム側の実装に合わせて別途対応する)
+            // 読み込んだ設定をすぐさま反映する(BGMは音響システム側の実装に合わせて別途対応する)
             _inputFcd.SetGuideVisible( _saveData.IsInputGuideVisible );
+            ApplySeVolume();
 
             var items = new List<IOptionItem>
             {
-                new SliderOptionItem( "BGM", 0f, 100f, _saveData.BgmVolume, value => _saveData.BgmVolume = value ),
-                new SliderOptionItem( "SE",  0f, 100f, _saveData.SeVolume,  value => _saveData.SeVolume  = value ),
+                new SliderOptionItem( "BGM", 0f, VOLUME_MAX, _saveData.BgmVolume, value => _saveData.BgmVolume = value ),
+                new SliderOptionItem( "SE",  0f, VOLUME_MAX, _saveData.SeVolume,  value =>
+                {
+                    _saveData.SeVolume = value;
+                    ApplySeVolume();
+                } ),
                 new ToggleOptionItem( "INPUT GUIDE", _saveData.IsInputGuideVisible, value =>
                 {
                     _saveData.IsInputGuideVisible = value;
@@ -56,6 +65,14 @@ namespace Frontier.Option
             _presenter.OnCloseRequested += HandleCloseRequested;
 
             base.Init();
+        }
+
+        /// <summary>
+        /// SE音量の設定を、効果音の再生へ反映します
+        /// </summary>
+        private void ApplySeVolume()
+        {
+            _sePlayer.MasterVolume = _saveData.SeVolume / VOLUME_MAX;
         }
 
         /// <summary>

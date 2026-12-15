@@ -2,6 +2,7 @@
 using Frontier.Combat.Skill;
 using Frontier.Loaders;
 using Frontier.Registries;
+using Frontier.Sound;
 using Frontier.Stage;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,6 +16,9 @@ namespace Frontier.Entities
     {
         [Header( "弾オブジェクト" )]
         [SerializeField] private GameObject _bulletObject;
+
+        [Header( "攻撃が命中した際の効果音" )]
+        [SerializeField] private SoundEffectData _attackHitSe;
 
         [Header( "ステータス" )]
         [SerializeField] protected Status _status;
@@ -54,6 +58,7 @@ namespace Frontier.Entities
         public TimeScale GetTimeScale => _timeScale;                                // タイムスケールの取得
         public BattleParameters BattleParams => _btlParams;                         // パラメータ群の取得(※CharacterParametersはstructなので参照渡しにする)
         public BattleLogicBase BattleLogic => _battleLogic;
+        public SoundEffectData AttackHitSe => _attackHitSe;                         // 攻撃が命中した際の効果音の取得
         public BattleAnimationEventReceiver BtlAnimReceiver => _animReceiver;
         public ref Status GetStatusRef => ref _status;
         public ref CameraParameter CameraParam => ref _camParam;

@@ -26,6 +26,8 @@ namespace Frontier.Title
             Container.Bind<ScreenBlurOverlayPresenter>().AsSingle();
             // タイトルメニューのOPTION項目(OptionHandler)が必要とする依存関係
             Container.Bind<ISaveHandler<OptionSaveData>>().To<OptionSaveHandler>().AsSingle();
+            // OptionHandlerがSE音量の設定を反映する対象
+            Container.Bind<Frontier.Sound.SoundEffectPlayer>().AsSingle();
             Container.Bind<OptionHandler>().FromComponentInHierarchy().AsCached();
             // PrefabRegistry は全シーン共通の ScriptableObject アセット(Resources/PrefabRegistry)を共有する
             Container.Bind<PrefabRegistry>().FromInstance( UnityEngine.Resources.Load<PrefabRegistry>( "PrefabRegistry" ) ).AsCached();
