@@ -952,6 +952,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _bulletObject: {fileID: 0}
+  _attackHitSe: {fileID: 11400000, guid: 88ee41a5d7da4b04cb75d552e0d0ce31, type: 2}
   _status:
     characterTag: 0
     characterIndex: 0
