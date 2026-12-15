@@ -1,6 +1,7 @@
 ﻿using Frontier.Battle;
 using Frontier.Entities;
 using Frontier.Registries;
+using Frontier.Sound;
 using Frontier.Stage;
 using System.Collections.Generic;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace Frontier.Combat
         }
 
         [Inject] private PrefabRegistry _prefabReg = null;
+        [Inject] private SoundEffectPlayer _sePlayer = null;
 
         private HealSAState _state;
         private float _elapsedTime;
@@ -54,12 +56,16 @@ namespace Frontier.Combat
         protected override void OnCast()
         {
             // HPが全快の対象など、実際には回復しない対象にはエフェクトを再生しない(回復量が0のため適用・表示も不要)
+            bool isAnyHealed = false;
             foreach( var target in _targetCharacters )
             {
                 if( target.BattleParams.TmpParam.ExpectedHpChange <= 0 ) { continue; }
 
                 PlayTimelineEffect( _prefabReg?.HealEffectPrefab, target.transform, Vector3.zero, () => ApplyHealToTarget( target ) );
+                isAnyHealed = true;
             }
+            // エフェクトと同様、実際に回復する対象がいない場合は鳴らさない(対象が複数でも1度だけ鳴らす)
+            if( isAnyHealed ) { _sePlayer.Play( _prefabReg?.HealCastSe ); }
 
             _elapsedTime    = 0f;
             _state          = HealSAState.WAIT_EFFECT;
@@ -104,6 +110,7 @@ namespace Frontier.Combat
             ref var status  = ref target.GetStatusRef;
             status.CurHP    = Mathf.Min( status.CurHP + target.BattleParams.TmpParam.ExpectedHpChange, status.MaxHP );
 
+            _sePlayer.Play( _prefabReg?.HealApplySe );   // 同一フレームに複数の対象へ適用された場合も、SoundEffectPlayerが1度にまとめる
             _presenter.ShowHealOnCharacter( target, 1f );
         }
     }

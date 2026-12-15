@@ -67,6 +67,10 @@ namespace Frontier.Registries
 
         [Header( "効果音関連" )]
         [SerializeField] private SoundEffectData _noDamageSe;           // 攻撃が命中してもダメージを与えられなかった際の効果音(攻撃の種別によらず共通)
+        [SerializeField] private SoundEffectData _healCastSe;           // 回復の発動時(回復エフェクトの再生開始時)の効果音。HealEffectPrefabの回復の適用タイミングへ向けて盛り上がる
+        [SerializeField] private SoundEffectData _healApplySe;          // 回復を適用した瞬間(HealEffectPrefabのEffectEventMarker)の効果音
+        [SerializeField] private SoundEffectData _fireBallLaunchSe;     // 火球を撃ち出した際の効果音
+        [SerializeField] private SoundEffectData _fireBallExplosionSe;  // 火球が着弾して爆発した際の効果音(FireBallExplosionEffectPrefabの再生開始時)
 
         [Header( "Option関連" )]
         [SerializeField] public GameObject SliderOptionItemPrefab;      // スライダー形式のオプション項目プレハブ
@@ -102,5 +106,9 @@ namespace Frontier.Registries
         public Material AttackTelegraphRimMaterial => _attackTelegraphRimMaterial;
         public Material SkillReservationRimMaterial => _skillReservationRimMaterial;
         public SoundEffectData NoDamageSe => _noDamageSe;
+        public SoundEffectData HealCastSe => _healCastSe;
+        public SoundEffectData HealApplySe => _healApplySe;
+        public SoundEffectData FireBallLaunchSe => _fireBallLaunchSe;
+        public SoundEffectData FireBallExplosionSe => _fireBallExplosionSe;
     }
 }

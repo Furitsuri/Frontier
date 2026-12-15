@@ -1,6 +1,7 @@
 ﻿using Frontier.Battle;
 using Frontier.Entities;
 using Frontier.Registries;
+using Frontier.Sound;
 using Frontier.Stage;
 using System.Collections.Generic;
 using UnityEngine;
@@ -20,6 +21,7 @@ namespace Frontier.Combat
     {
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
         [Inject] private PrefabRegistry _prefabReg          = null;
+        [Inject] private SoundEffectPlayer _sePlayer        = null;
 
         private readonly int _centerTileIndex;  // 着弾するタイル(対象選択で決定された範囲の中心)
         private FireBall _fireBall  = null;     // 撃ち出した火球(終了時に破棄する)
@@ -47,6 +49,8 @@ namespace Frontier.Combat
 
         protected override void OnCast()
         {
+            _sePlayer.Play( _prefabReg?.FireBallLaunchSe );
+
             var prefab = _prefabReg?.FireBallPrefab;
             if( prefab == null )
             {
@@ -109,6 +113,7 @@ namespace Frontier.Combat
         private void Explode()
         {
             _isExploded = true;
+            _sePlayer.Play( _prefabReg?.FireBallExplosionSe );
 
             var position = _stageCtrl.GetTileStaticData( _centerTileIndex ).CharaStandPos;
             PlayTimelineEffect( _prefabReg?.FireBallExplosionEffectPrefab, null, position, () =>
