@@ -1321,6 +1321,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _bulletObject: {fileID: 0}
+  _attackHitSe: {fileID: 11400000, guid: 172f628d6e32d204b8f177f155cb8570, type: 2}
   _status:
     characterTag: 0
     characterIndex: 0
