@@ -267,6 +267,12 @@ static public class Constants
     public const float DASH_SLASH_ATTACK_TRIGGER_DISTANCE   = 1.5f;
     // ダッシュスラッシュ: 斬撃フェーズへ移行した際の速度倍率
     public const float DASH_SLASH_SLASHING_SPEED_MULTIPLIER = 1.5f;
+    // ダッシュスラッシュ: 着地した際に、駆け出しの効果音(足音・風切り)を消すまでの時間(秒)
+    public const float DASH_SLASH_DASH_SE_FADE_TIME         = 0.05f;
+    // ダッシュスラッシュ: 攻撃が命中した際に、命中音が埋もれないよう駆け出しの効果音を下げる割合(再生開始時の音量に対する割合)
+    public const float DASH_SLASH_DASH_SE_DUCK_RATE         = 0.35f;
+    // ダッシュスラッシュ: 攻撃が命中した際に、駆け出しの効果音を下げきるまでの時間(秒)
+    public const float DASH_SLASH_DASH_SE_DUCK_TIME         = 0.02f;
     // ダッシュスラッシュ: 直前のタイルとの高低差がこの値以下であれば、そのタイルへ進むことが出来る
     public const float DASH_SLASH_PASSABLE_HEIGHT_DIFF      = 0.25f;
     // ジャンプスラッシュ: 着地タイルとの高低差がこの値以内の相手のみ攻撃対象とする

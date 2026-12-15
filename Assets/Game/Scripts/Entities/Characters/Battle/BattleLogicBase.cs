@@ -217,12 +217,12 @@ protected Character _opponent                                       = null;
         public bool RegistSelfBuffSequences()
         {
             // 自己バフスキルが使用されている場合にはバフシーケンスを開始(必ず攻撃シーケンスより先に登録する)
-            List<string> skillNames;
-            if( IsUsingSelfBuffSkills( out skillNames ) )
+            List<ActiveSkillID> skillIDs;
+            if( IsUsingSelfBuffSkills( out skillIDs ) )
             {
-                foreach( var name in skillNames )
+                foreach( var skillID in skillIDs )
                 {
-                    _sequenceFcd.RegistSelfBuffs( _readOnlyOwner.Value, name );
+                    _sequenceFcd.RegistSelfBuffs( _readOnlyOwner.Value, skillID );
                 }
 
                 return true;
@@ -345,9 +345,9 @@ protected Character _opponent                                       = null;
             return _readOnlyOwner.Value.BattleParams.TmpParam.IsSkillsUsed[skillIdx];
         }
 
-        public bool IsUsingSelfBuffSkills( out List<string> skillNames )
+        public bool IsUsingSelfBuffSkills( out List<ActiveSkillID> skillIDs )
         {
-            skillNames = new List<string>();
+            skillIDs = new List<ActiveSkillID>();
 
             for( int i = 0; i < EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
             {
@@ -357,7 +357,7 @@ protected Character _opponent                                       = null;
                 var skillData = ActiveSkillsData.data[( int ) skillID];
                 if( skillData.ActionType == ActionType.BUFF && ActiveSkillsData.IsCombatModifierSkill( skillID ) )
                 {
-                    skillNames.Add( skillData.Name );
+                    skillIDs.Add( skillID );
 
                     return true;
                 }

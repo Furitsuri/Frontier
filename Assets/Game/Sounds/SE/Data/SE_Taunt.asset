@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51b8d6a68a572d049a00b13889dcf34a, type: 3}
+  m_Name: SE_Taunt
+  m_EditorClassIdentifier: 
+  _clips:
+  - {fileID: 8300000, guid: bbb3acf4b2049784baedb7bacb73cca2, type: 3}
+  - {fileID: 8300000, guid: d88c321f3072b384287458c110d3b00e, type: 3}
+  _volume: 1
+  _minPitch: 0.97
+  _maxPitch: 1.03

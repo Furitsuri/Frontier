@@ -54,12 +54,12 @@ namespace Frontier.Sequences
             _handler.Regist( skillActionSeq );
         }
 
-        public void RegistSelfBuffs( Character owner, string cmdName )
+        public void RegistSelfBuffs( Character owner, ActiveSkillID skillID )
         {
             var factory     = _hierarchyBld.InstantiateWithDiContainer<SelfBuffSequenceCreator>( false );
             var param       = _hierarchyBld.InstantiateWithDiContainer<SelfBuffSequenceParam>( false );
             param.Self      = owner;
-            param.cmdName   = cmdName;
+            param.SkillID   = skillID;
 
             ISequence selfBuffSeq = factory.CreateSequence( param );
 

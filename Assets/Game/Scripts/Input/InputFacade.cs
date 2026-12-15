@@ -17,6 +17,12 @@ public class InputFacade
     private InputGuidePresenter _inputGuideView = null;
     private List<InputCode> _inputCodes         = new List<InputCode>();
 
+    /// <summary>
+    /// 入力を受け付けた(受付処理がtrueを返した)際に、その入力コードと押されたガイドアイコンを通知します。
+    /// 操作音(InputSoundEffect)など、入力の種類に応じた共通の反応に使用します
+    /// </summary>
+    public event System.Action<InputCode, GuideIcon> InputAccepted;
+
     private InputFacade() { }
 
     /// <summary>
@@ -36,7 +42,7 @@ public class InputFacade
             var go = new GameObject( nameof( InputHandler ) );
             Object.DontDestroyOnLoad( go );
             _inputHdlr = go.AddComponent<InputHandler>();
-            _inputHdlr.Setup();
+            _inputHdlr.Setup( ( code, icon ) => InputAccepted?.Invoke( code, icon ) );
         }
 
         _inputGuideView = inputGuideView;

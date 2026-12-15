@@ -1,6 +1,8 @@
 ﻿
 using Frontier.Battle;
 using Frontier.Entities;
+using Frontier.Registries;
+using Frontier.Sound;
 using Frontier.Stage;
 using Frontier.UI;
 using System.Collections.Generic;
@@ -97,6 +99,10 @@ namespace Frontier.Combat
         private int _pathTileCursor;
         private Vector3 _velocity;
 
+        [Inject] private PrefabRegistry _prefabReg      = null;
+        [Inject] private SoundEffectPlayer _sePlayer    = null;
+        private SoundEffectHandle _dashSeHandle;        // 着地した際に消すための、駆け出しの効果音
+
         [Inject]
         public DashSlashSA( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
             : base( owner, targetCharaKeys, btlRtnCtrl, stageCtrl )
@@ -135,12 +141,17 @@ namespace Frontier.Combat
                     {
                         _owner.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.DASH_AND_JUMP_ATK_LATTER );
                         _owner.SetVelocityAndAcceleration( _velocity, Vector3.zero );
+                        _dashSeHandle = _sePlayer.Play( _prefabReg?.DashSlashDashSe );    // 駆け出しの音(斬撃音は命中時に別途鳴る)
                         _state = DashSlashState.SLASHING;
                     }
                     break;
                 case DashSlashState.SLASHING:
                     FollowEnteredTileHeight();
-                    UpdateAttack2TargetCharacters();
+                    if( UpdateAttack2TargetCharacters() )
+                    {
+                        // 命中は駆け出しの直後に起きやすく、足音・風切りと重なって命中音が聞き取りにくいため、駆け出しの音を一時的に下げる
+                        _sePlayer.Duck( _dashSeHandle, Constants.DASH_SLASH_DASH_SE_DUCK_RATE, Constants.DASH_SLASH_DASH_SE_DUCK_TIME );
+                    }
                     UpdateAttackAnimEnd();
 
                     if( Methods.IsPassedPosition( _owner.GetPosition(), _goalPosition, _velocity ) )
@@ -148,6 +159,9 @@ namespace Frontier.Combat
                         _owner.ResetVelocityAcceleration();
                         _owner.SetPosition( _goalPosition );
                         _owner.BattleParams.TmpParam.CurrentTileIndex = _goalTileIndex;
+                        // 着地点は変更出来るため移動の長さは一定でない。駆け出しの音を着地した時点で消し、止まる音で締める
+                        _sePlayer.FadeOut( _dashSeHandle, Constants.DASH_SLASH_DASH_SE_FADE_TIME );
+                        _sePlayer.Play( _prefabReg?.DashSlashLandSe );
                         _state = DashSlashState.WAIT_END;
                     }
                     break;

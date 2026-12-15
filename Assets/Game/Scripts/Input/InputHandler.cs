@@ -23,9 +23,15 @@ public class InputHandler : MonoBehaviour
     private ReadOnlyCollection<InputCode> _inputCodes;      // InputFacade内のInputCodeの参照値
     // trueの間、CONFIRMが離されるまで(離した瞬間のフレームも含む)CONFIRM入力を「押されていない」ものとして扱う
     private bool _isConfirmSuppressed = false;
+    private System.Action<InputCode, GuideIcon> _onInputAccepted = null; // 入力を受け付けた際の通知先
 
-    public void Setup()
+    /// <summary>
+    /// セットアップします
+    /// </summary>
+    /// <param name="onInputAccepted">入力を受け付けた(受付処理がtrueを返した)際に、その入力コードと押されたガイドアイコンを通知する先</param>
+    public void Setup( System.Action<InputCode, GuideIcon> onInputAccepted )
     {
+        _onInputAccepted = onInputAccepted;
     }
 
     /// <summary>
@@ -233,7 +239,11 @@ public class InputHandler : MonoBehaviour
             if( !code.UpdateHoldState( isHeld, i ) ) { continue; }
             inputContext.IsNewPress = code.IsNewPress;
 
-            if( code.ExecuteAcceptInputCallback( inputContext, i ) ) { return true; }   // 入力があった場合は必ずブレークする
+            if( code.ExecuteAcceptInputCallback( inputContext, i ) )    // 入力があった場合は必ずブレークする
+            {
+                _onInputAccepted?.Invoke( code, code.Icons[i] );
+                return true;
+            }
         }
 
         return false;
@@ -257,7 +267,11 @@ public class InputHandler : MonoBehaviour
         if( !code.UpdateHoldState( isHeld ) ) { return false; }
         inputContext.IsNewPress = code.IsNewPress;
 
-        if( code.ExecuteAcceptSimultaneousInputCallback( inputContext ) ) { return true; }
+        if( code.ExecuteAcceptSimultaneousInputCallback( inputContext ) )
+        {
+            _onInputAccepted?.Invoke( code, code.Icons[0] );
+            return true;
+        }
 
         return false;
     }

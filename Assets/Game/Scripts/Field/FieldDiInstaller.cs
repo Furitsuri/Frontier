@@ -37,8 +37,9 @@ namespace Frontier.Field
             Container.Bind<ISaveHandler<TutorialSaveData>>().To<TutorialSaveHandler>().AsSingle();
             Container.Bind<TutorialFacade>().AsSingle();
             Container.Bind<ISaveHandler<OptionSaveData>>().To<OptionSaveHandler>().AsSingle();
-            // OptionHandlerがSE音量の設定を反映する対象
-            Container.Bind<Frontier.Sound.SoundEffectPlayer>().AsSingle();
+            // 効果音の再生(シーンを跨いで共有する。OptionHandlerがSE音量の設定を反映する)
+            Container.Bind<Frontier.Sound.SoundEffectPlayer>().FromInstance( Frontier.Sound.SoundEffectPlayer.Instance ).AsCached();
+            Container.BindInterfacesAndSelfTo<Frontier.Sound.InputSoundEffect>().AsSingle().NonLazy();   // 入力の種類に応じた操作音
 
             // SaveLoadPresenter(セーブ画面)、DebugUserDataLoader.TryApply() 等が必要とする依存関係
             Container.Bind<UserDomain>().FromInstance( GameSession.Instance.UserDomain ).AsCached();

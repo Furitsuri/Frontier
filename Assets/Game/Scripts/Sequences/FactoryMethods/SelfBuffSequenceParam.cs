@@ -1,10 +1,11 @@
-﻿using Frontier.Entities;
+﻿using Frontier.Combat;
+using Frontier.Entities;
 
 namespace Frontier.Sequences
 {
     public class SelfBuffSequenceParam
     {
         public Character Self;
-        public string cmdName;
+        public ActiveSkillID SkillID;
     }
 }

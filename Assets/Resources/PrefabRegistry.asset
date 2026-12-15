@@ -66,6 +66,15 @@ MonoBehaviour:
   _healApplySe: {fileID: 11400000, guid: d0c99565bdc95ea4cba8671ace9642c4, type: 2}
   _fireBallLaunchSe: {fileID: 11400000, guid: 2cf8b88c378a6ee4491e29627e349996, type: 2}
   _fireBallExplosionSe: {fileID: 11400000, guid: ad730b0fb9a02c74593ae5849e14e7ec, type: 2}
+  _tauntSe: {fileID: 11400000, guid: e2f010e187770e448ad266f0d5436d65, type: 2}
+  _buildUpSe: {fileID: 11400000, guid: 990c9fb9246891446890098d1c377a93, type: 2}
+  _guardSe: {fileID: 11400000, guid: de0f395f4270c914095741b78d4bc81f, type: 2}
+  _dashSlashDashSe: {fileID: 11400000, guid: bb846fb873328124f8731d4960e44f7d, type: 2}
+  _dashSlashLandSe: {fileID: 11400000, guid: 8b3543bb43915124a9a400fed796c67c, type: 2}
+  _uiCursorSe: {fileID: 11400000, guid: 22a8bd2c53166bf4495a36f4091b3632, type: 2}
+  _uiGridCursorSe: {fileID: 11400000, guid: b843245130049414a92705857ee5b6cd, type: 2}
+  _uiConfirmSe: {fileID: 11400000, guid: 89abaa1acb977434cad34bd55110d998, type: 2}
+  _uiCancelSe: {fileID: 11400000, guid: d72ba3e10b26d124c9d251ca5f27fc70, type: 2}
   SliderOptionItemPrefab: {fileID: 4966168016440332519, guid: 503815c979ede584f8181e61a9cf4df9, type: 3}
   ToggleOptionItemPrefab: {fileID: 614780745541198877, guid: 0b1160da8d79ccf4699e8c61b893d0ba, type: 3}
   ChoiceOptionItemPrefab: {fileID: 614780745541198877, guid: 717538b79af2b4a4ba8fa3d244bf0252, type: 3}

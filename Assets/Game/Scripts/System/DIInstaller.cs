@@ -23,7 +23,8 @@ namespace Frontier
             Container.Bind<ILocalizationService>().To<LocalizationService>().AsSingle();
             Container.Bind<ISaveHandler<TutorialSaveData>>().To<TutorialSaveHandler>().AsSingle();
             Container.Bind<ISaveHandler<OptionSaveData>>().To<OptionSaveHandler>().AsSingle();
-            Container.Bind<Frontier.Sound.SoundEffectPlayer>().AsSingle();
+            Container.Bind<Frontier.Sound.SoundEffectPlayer>().FromInstance( Frontier.Sound.SoundEffectPlayer.Instance ).AsCached();
+            Container.BindInterfacesAndSelfTo<Frontier.Sound.InputSoundEffect>().AsSingle().NonLazy();   // 入力の種類に応じた操作音
             Container.Bind<ISlotSaveHandler<UserSaveData>>().To<UserSaveHandler>().AsSingle();
             Container.Bind<IStageDataProvider>().To<StageDataProvider>().AsSingle();
             Container.Bind<InputFacade>().FromInstance( InputFacade.Instance ).AsCached();

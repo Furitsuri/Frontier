@@ -1,6 +1,8 @@
 ﻿using Frontier.Battle;
+using Frontier.Combat;
 using Frontier.Entities;
 using Frontier.Registries;
+using Frontier.Sound;
 using UnityEngine;
 using Zenject;
 using static Constants;
@@ -9,6 +11,9 @@ namespace Frontier.Sequences
 {
     public class SelfBuffSequence : ISequence
     {
+        [Inject] private PrefabRegistry _prefabReg      = null;
+        [Inject] private SoundEffectPlayer _sePlayer    = null;
+
         private enum State
         {
             DISP_BUFF_NAME = 0,
@@ -16,14 +21,14 @@ namespace Frontier.Sequences
         }
 
         private float _elapsedTime = 0f;
-        private string _commandName;
+        private ActiveSkillID _skillID;
         private State _state;
         private Character _owner;
 
-        public SelfBuffSequence( Character owner, string cmdName )
+        public SelfBuffSequence( Character owner, ActiveSkillID skillID )
         {
             _owner          = owner;
-            _commandName    = cmdName;
+            _skillID        = skillID;
         }
 
         public void Start()
@@ -48,6 +53,7 @@ namespace Frontier.Sequences
                         ResetElapsedTime();
 
                         _owner.BattleLogic.AddBuffEffect();
+                        _sePlayer.Play( GetBuffSe() );
 
                         _state = State.EXE_BUFF;
                     }
@@ -61,6 +67,19 @@ namespace Frontier.Sequences
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// 発動したスキルに対応する、バフの演出を表示した際の効果音を返します(対応が無い場合はnull)
+        /// </summary>
+        private SoundEffectData GetBuffSe()
+        {
+            switch( _skillID )
+            {
+                case ActiveSkillID.BUILD_UP:    return _prefabReg?.BuildUpSe;
+                case ActiveSkillID.GUARD:       return _prefabReg?.GuardSe;
+                default:                        return null;
+            }
         }
 
         private void ResetElapsedTime()

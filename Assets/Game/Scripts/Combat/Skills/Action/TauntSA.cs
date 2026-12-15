@@ -1,6 +1,7 @@
 ﻿using Frontier.Battle;
 using Frontier.Entities;
 using Frontier.Registries;
+using Frontier.Sound;
 using Frontier.Stage;
 using System.Collections.Generic;
 using UnityEngine;
@@ -19,6 +20,7 @@ namespace Frontier.Combat
     {
         [Inject] private StatusEffectRegistry _statusEffectReg = null;
         [Inject] private PrefabRegistry _prefabReg              = null;
+        [Inject] private SoundEffectPlayer _sePlayer            = null;
 
         [Inject]
         public TauntSA( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
@@ -30,6 +32,8 @@ namespace Frontier.Combat
         protected override void OnCast()
         {
             int turns = ActiveSkillsData.data[( int ) _skillID].Duration;
+
+            _sePlayer.Play( _prefabReg?.TauntSe );
 
             foreach( var target in _targetCharacters )
             {
