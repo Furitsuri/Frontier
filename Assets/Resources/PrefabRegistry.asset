@@ -71,6 +71,8 @@ MonoBehaviour:
   _guardSe: {fileID: 11400000, guid: de0f395f4270c914095741b78d4bc81f, type: 2}
   _dashSlashDashSe: {fileID: 11400000, guid: bb846fb873328124f8731d4960e44f7d, type: 2}
   _dashSlashLandSe: {fileID: 11400000, guid: 8b3543bb43915124a9a400fed796c67c, type: 2}
+  _playerPhaseStartSe: {fileID: 11400000, guid: 0c83dd5ed385b5c4ba7530c7077d089a, type: 2}
+  _enemyPhaseStartSe: {fileID: 11400000, guid: 38d67c004e00b53479b4c9802192751e, type: 2}
   _uiCursorSe: {fileID: 11400000, guid: 22a8bd2c53166bf4495a36f4091b3632, type: 2}
   _uiGridCursorSe: {fileID: 11400000, guid: b843245130049414a92705857ee5b6cd, type: 2}
   _uiConfirmSe: {fileID: 11400000, guid: 89abaa1acb977434cad34bd55110d998, type: 2}
