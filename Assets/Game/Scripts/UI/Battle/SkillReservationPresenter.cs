@@ -14,7 +14,7 @@ namespace Frontier.UI
     /// 予約しているキャラクターにはモデルのふちを染めるリムライトを付加し、
     /// 攻撃対象となっているキャラクターには頭上のHPゲージにマーカーを表示します(複数の予約の対象となっている場合は件数も表示します)。
     /// また、予約しているキャラクターから、その攻撃対象の各キャラクターへ、連携のテーマカラーの線(山なりの曲線)を結びます。
-    /// 線は攻撃予告線(AttackForecastLine)を流用しますが、画面が煩雑にならないよう、また攻撃予告線と区別できるよう、軌跡のアニメーションは行わず静止させて表示します。
+    /// 線(SkillReservationLine)は攻撃予告線と同じ山なりの曲線の計算(ArcLineBase)を共有しますが、画面が煩雑にならないよう、また攻撃予告線と区別できるよう、アニメーションは行わず静止させて表示します。
     /// 予約(SkillActionReservationQueue)は戦闘の確定時・連携攻撃の実行時・対象の撃破時等、シーケンス中にも変化するため、
     /// 毎フレームの更新ではなく変化の通知を契機に更新します。
     /// </summary>
@@ -35,7 +35,7 @@ namespace Frontier.UI
         private Material _lineMaterial = null;
 
         // 生成済みの連携予約の線(本数が増えた場合のみ追加で生成し、以降は使い回す)
-        private readonly List<AttackForecastLine> _lines = new List<AttackForecastLine>();
+        private readonly List<SkillReservationLine> _lines = new List<SkillReservationLine>();
         // HPゲージを表示中のキャラクター(予約データのキーからキャラクターを引くため、更新の度に作り直す)
         private readonly Dictionary<CharacterKey, Character> _displayedCharacters = new Dictionary<CharacterKey, Character>();
 
@@ -85,8 +85,8 @@ namespace Frontier.UI
 
                     // 線は予約者の頭の上から出す(頭の骨が見つからないモデルは、足元から一定の高さから出す)
                     var line = GetOrCreateLine( lineCount++ );
-                    if( attacker.TryGetHeadPosition( out var headPos ) ) { line.ShowFromHead( headPos, target.transform.position, false ); }
-                    else { line.Show( attacker.transform.position, target.transform.position, false ); }
+                    if( attacker.TryGetHeadPosition( out var headPos ) ) { line.ShowFromHead( headPos, target.transform.position ); }
+                    else { line.Show( attacker.transform.position, target.transform.position ); }
                 }
             }
 
@@ -100,11 +100,11 @@ namespace Frontier.UI
         /// <summary>
         /// 指定番目の線を取得します。生成済みの本数が足りない場合は生成し、連携のテーマカラーに揃えたマテリアルを割り当てます
         /// </summary>
-        private AttackForecastLine GetOrCreateLine( int index )
+        private SkillReservationLine GetOrCreateLine( int index )
         {
             if( _lines.Count <= index )
             {
-                var line = _hierarchyBld.CreateComponentAndOrganize<AttackForecastLine>( _prefabReg.SkillReservationLinePrefab, false );
+                var line = _hierarchyBld.CreateComponentAndOrganize<SkillReservationLine>( _prefabReg.SkillReservationLinePrefab, false );
                 // 線本体(ルートのLineRenderer)と同じマテリアルを使う部分(矢じり等)をテーマカラーにする。
                 // 縁取り等、別のマテリアルを使う部分はプレハブの色のままとする
                 var sourceMaterial = line.GetComponent<LineRenderer>().sharedMaterial;
