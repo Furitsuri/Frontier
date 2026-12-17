@@ -76,7 +76,7 @@ namespace Frontier.Battle
         /// <summary>
         /// パラメータウィンドウに表示するスキルの使用予定(使用ONのスキル、スキルゲージの消費予定量)を取得します。
         /// スキルを予約中のキャラクターは、使用ONのスキルを実データから取り除いているため(PlSkillActionToTargetState.CleanupEnqueuedAction)、予約データの値を返します。
-        /// 連携予約は、連携として実行された場合のみ消費する上乗せ分(COOPERATIVE_SKILL_SURCHARGE)を確保しているため、その分も返します。
+        /// 連携予約は、連携として実行された場合のみ消費する上乗せ分(CooperativeSkillRules.GetSurcharge)を確保しているため、その分も返します。
         /// 予約中でないキャラクターは、使用方法の選択で連携・連携予約を指している間(SetCooperativeSurchargePreview)のみ上乗せ分を返します。
         /// </summary>
         private ( bool[] toggledOn, int gaugeConsumption, int cooperativeSurcharge ) GetSkillUsePlan( Character character )
@@ -84,15 +84,15 @@ namespace Frontier.Battle
             var tmpParam = character.BattleParams.TmpParam;
             if( tmpParam.IsSkillQueued && _reservationQueue.TryPeekByAttackerKey( character.GetCharacterKey(), out var data ) )
             {
-                return ( data.AttackerSkillsToggledON, data.SkillGaugeConsumption, COOPERATIVE_SKILL_SURCHARGE );
+                return ( data.AttackerSkillsToggledON, data.SkillGaugeConsumption, CooperativeSkillRules.GetSurcharge() );
             }
 
-            int surcharge = ( character == _cooperativeSurchargePreviewCharacter ) ? COOPERATIVE_SKILL_SURCHARGE : 0;
+            int surcharge = ( character == _cooperativeSurchargePreviewCharacter ) ? CooperativeSkillRules.GetSurcharge() : 0;
             return ( tmpParam.IsSkillsToggledON, tmpParam.SkillGaugeConsumption, surcharge );
         }
 
         /// <summary>
-        /// 連携としての上乗せ分(COOPERATIVE_SKILL_SURCHARGE)のスキルゲージを、通常の消費分とは別の色で点滅表示するキャラクターを設定します。
+        /// 連携としての上乗せ分(CooperativeSkillRules.GetSurcharge)のスキルゲージを、通常の消費分とは別の色で点滅表示するキャラクターを設定します。
         /// nullを指定すると表示を止めます(予約中のキャラクターは、この設定に関わらず予約データから表示します)。
         /// </summary>
         public void SetCooperativeSurchargePreview( Character character )

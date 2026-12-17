@@ -319,7 +319,7 @@ namespace Frontier.Battle
 
             if( ActiveSkillsData.data[( int ) _useSkillID].IsCooperative )
             {
-                // 連携・連携予約はスキル本来のコストに上乗せ分(COOPERATIVE_SKILL_SURCHARGE)が必要となるため、
+                // 連携・連携予約はスキル本来のコストに上乗せ分(CooperativeSkillRules.GetSurcharge)が必要となるため、
                 // 既に連携の対象となっている敵に対しても、上乗せ分の不要な単独実行(EXECUTION)を選べるようにする
                 var cooperativeAttackers = _candidateFinder.GetCooperativeAttackers( _targetSelector.AttackTargetCharaKeys );
                 var options = ( cooperativeAttackers.Count > 0 )
@@ -613,7 +613,7 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 使用方法の選択肢が、連携としての上乗せ分(COOPERATIVE_SKILL_SURCHARGE)の掛かるものかを返します
+        /// 使用方法の選択肢が、連携としての上乗せ分(CooperativeSkillRules.GetSurcharge)の掛かるものかを返します
         /// </summary>
         private static bool IsCooperativeSurchargeOption( USE_SKILL_OPTION_TAG option )
         {
