@@ -11,6 +11,10 @@ Shader "Frontier/CircularBarrier"
         _InnerFadeRadius ("Inner Fade Radius", Range(0, 0.5)) = 0.12
         _FillSoftness ("Fill Softness", Range(0.01, 0.5)) = 0.3
         _FillIntensity ("Fill Intensity", Range(0, 3)) = 0.55
+        // 描き方。既定(One / One)は背景に色を足す加算合成(光って見える)。
+        // One / OneMinusSrcAlpha にすると、色を背景の上に重ねて塗る(暗い色でもその色のまま濃く見える)
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src Blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 1
     }
 
     SubShader
@@ -21,7 +25,7 @@ Shader "Frontier/CircularBarrier"
         Cull Off
         ZWrite Off
         ZTest LEqual
-        Blend One One
+        Blend [_SrcBlend] [_DstBlend]
 
         Pass
         {
@@ -34,12 +38,14 @@ Shader "Frontier/CircularBarrier"
             {
                 float4 vertex : POSITION;
                 float2 uv : TEXCOORD0;
+                fixed4 color : COLOR;       // UI(Image)のColor。不透明度(a)のみ用い、フェードアウト等に使う
             };
 
             struct v2f
             {
                 float4 vertex : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                fixed4 color : COLOR;
             };
 
             fixed4 _Color;
@@ -54,6 +60,7 @@ Shader "Frontier/CircularBarrier"
                 v2f o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv;
+                o.color = v.color;
                 return o;
             }
 
@@ -67,7 +74,7 @@ Shader "Frontier/CircularBarrier"
 
                 // 中心付近は透過させ、外周に近づくほど水色の塗りを濃くする
                 float fill = smoothstep(_InnerFadeRadius, _InnerFadeRadius + _FillSoftness, r);
-                float fillAlpha = fill * outerMask * _FillIntensity;
+                float fillAlpha = fill * outerMask * _FillIntensity * i.color.a;
 
                 fixed3 col = _Color.rgb * fillAlpha;
                 float alpha = saturate(fillAlpha);

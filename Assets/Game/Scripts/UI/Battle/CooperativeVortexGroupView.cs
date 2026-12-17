@@ -40,14 +40,14 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// 連携演出用の渦巻きエフェクトを、指定キャラクターの画面上の位置に表示します。
+        /// 連携演出用の渦巻きエフェクトを、指定キャラクターのモデルの中心の画面上の位置に表示します。
         /// duration 秒かけて縮小しながら回転し、経過後に自動的に非表示になります。
         /// </summary>
         /// <param name="initialScale">縮小開始時の拡大率(等倍=1)</param>
         public void Show( Character chara, float duration, float initialScale = 1f )
         {
             var ui = _pool.GetOrCreate( chara );
-            ui.CharacterTransform = chara.transform;
+            ui.TargetCharacter = chara;
             ui.Play( duration, initialScale );
         }
 

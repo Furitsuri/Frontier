@@ -53,6 +53,7 @@ namespace Frontier.Entities
         protected Bullet _bullet                                                            = null;     // 矢などの弾
         private Transform _headTransform                                                    = null;     // モデルの頭の骨(見つからない場合はnull)
         private bool _isHeadTransformSearched                                               = false;    // 頭の骨を探索済みか
+        private float _modelHalfHeight                                                      = -1f;      // モデルの高さの半分(未計測の場合は負の値)
 
         public int StatusEffectBitFlag { get; set; } = 0;                           // キャラクターに設定されているステータス効果のビットフラグ
         public float ElapsedTime { get; set; } = 0f;
@@ -501,6 +502,26 @@ namespace Frontier.Entities
 
             position = ( null != _headTransform ) ? _headTransform.position : transform.position;
             return null != _headTransform;
+        }
+
+        /// <summary>
+        /// モデルの中心(足元からモデルの高さの半分だけ上)のワールド座標を取得します。
+        /// モデルの高さは、初回の呼び出し時に表示中のメッシュ全体の外接箱から求めて保持します(骨の構成に依らず、全てのモデルで共通して求められるため)。
+        /// </summary>
+        public Vector3 GetModelCenterPosition()
+        {
+            if( _modelHalfHeight < 0f )
+            {
+                float top   = transform.position.y;
+                foreach( var renderer in GetComponentsInChildren<Renderer>() )
+                {
+                    if( !renderer.enabled || !( renderer is SkinnedMeshRenderer || renderer is MeshRenderer ) ) { continue; }
+                    top = Mathf.Max( top, renderer.bounds.max.y );
+                }
+                _modelHalfHeight = ( top - transform.position.y ) * 0.5f;
+            }
+
+            return transform.position + Vector3.up * _modelHalfHeight;
         }
 
         /// <summary>
