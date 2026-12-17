@@ -79,6 +79,7 @@ namespace Frontier.Registries
         [SerializeField] private SoundEffectData _dashSlashLandSe;      // ダッシュ斬りで着地した際の効果音(足で地面を擦って止まる音)
         [SerializeField] private SoundEffectData _playerPhaseStartSe;   // プレイヤーフェーズ開始演出の効果音(帯のはためき・剣を抜く音・太鼓)
         [SerializeField] private SoundEffectData _enemyPhaseStartSe;    // エネミーフェーズ開始演出の効果音(帯のはためき・低い軍太鼓2打)
+        [SerializeField] private SoundEffectData _attackTelegraphSe;    // 予兆を伴う攻撃を予約した際の合図の効果音(全キャラクター共通。予約するキャラクターが何体いても1回のみ鳴らす)
         [SerializeField] private SoundEffectData _uiCursorSe;           // メニュー等で選択項目を移動した際の操作音
         [SerializeField] private SoundEffectData _uiGridCursorSe;       // ステージ上のグリッドカーソル(タイル)を移動した際の操作音。頻繁に鳴るため控えめな音にする
         [SerializeField] private SoundEffectData _uiConfirmSe;          // 決定入力を受け付けた際の操作音
@@ -130,6 +131,7 @@ namespace Frontier.Registries
         public SoundEffectData DashSlashLandSe => _dashSlashLandSe;
         public SoundEffectData PlayerPhaseStartSe => _playerPhaseStartSe;
         public SoundEffectData EnemyPhaseStartSe => _enemyPhaseStartSe;
+        public SoundEffectData AttackTelegraphSe => _attackTelegraphSe;
         public SoundEffectData UiCursorSe => _uiCursorSe;
         public SoundEffectData UiGridCursorSe => _uiGridCursorSe;
         public SoundEffectData UiConfirmSe => _uiConfirmSe;

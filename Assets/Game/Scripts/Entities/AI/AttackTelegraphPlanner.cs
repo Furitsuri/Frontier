@@ -24,6 +24,8 @@ namespace Frontier.Entities.Ai
     {
         [Inject] private HierarchyBuilderBase _hierarchyBld         = null;
         [Inject] private AttackTelegraphRegistry _registry          = null;
+        [Inject] private Frontier.Registries.PrefabRegistry _prefabReg  = null;
+        [Inject] private Frontier.Sound.SoundEffectPlayer _sePlayer     = null;
 #if UNITY_EDITOR
         [InjectOptional] private Frontier.DebugTools.DebugSettings _debugSettings = null;
 #endif // UNITY_EDITOR
@@ -33,6 +35,7 @@ namespace Frontier.Entities.Ai
         private double _totalPlanMs                 = 0.0;  // 計測用: 予約の判断に要した処理時間の合計
         private int _planFrameCount                 = 0;    // 計測用: 予約の判断に要したフレーム数
         private float _signalEndTime                = 0f;   // 予約したキャラクターが取る合図のモーションのうち、最も遅く終わるものの終了時刻(Time.time基準)
+        private bool _isSignalSePlayed              = false;    // 今回の予約の判断で、合図の効果音を鳴らしたか
 
         /// <summary>
         /// 予約の判断を進めている途中であるか
@@ -63,6 +66,7 @@ namespace Frontier.Entities.Ai
             _totalPlanMs    = 0.0;
             _planFrameCount = 0;
             _signalEndTime  = 0f;
+            _isSignalSePlayed = false;
         }
 
         /// <summary>
@@ -159,6 +163,12 @@ namespace Frontier.Entities.Ai
                     // 予兆の範囲がどのキャラクターのものかをユーザーに示すため、合図のモーションを取らせる
                     // (モーションの内容・尺は各キャラクターのAnimator Controllerの「Telegraph」ステートで設定する)
                     chara.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.TELEGRAPH );
+                    // 合図の効果音は全キャラクター共通のため、1フレームに1体ずつ予約が進んでも重ならないよう、最初の予約の際に1回だけ鳴らす
+                    if( !_isSignalSePlayed )
+                    {
+                        _sePlayer.Play( _prefabReg?.AttackTelegraphSe );
+                        _isSignalSePlayed = true;
+                    }
                     // 合図のモーションを持たないキャラクターは長さを取得出来ないため、待ちの対象としない
                     if( chara.AnimCtrl.TryGetAnimationLength( AnimDatas.AnimeConditionsTag.TELEGRAPH, out float signalLength ) )
                     {
