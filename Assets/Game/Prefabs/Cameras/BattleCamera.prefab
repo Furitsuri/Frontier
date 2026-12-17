@@ -51,6 +51,10 @@ MonoBehaviour:
     InputCoefficientOnCameraSlide: 5
     AngleYZMin: 15
     AngleYZMax: 65
+    ZoomStep: 0.1
+    ZoomScaleMin: 0.6
+    ZoomScaleMax: 1.5
+    ZoomSmoothTime: 0.12
     FollowDuration: 0.2
     MaxDeltaTime: 0.033333335
   _attackSettings:

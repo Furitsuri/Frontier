@@ -51,6 +51,8 @@ namespace Frontier.Entities
         private GhostObject _ghostObject                                                    = null;
         protected AnimationController _animCtrl                                             = null;     // アニメーションコントローラ
         protected Bullet _bullet                                                            = null;     // 矢などの弾
+        private Transform _headTransform                                                    = null;     // モデルの頭の骨(見つからない場合はnull)
+        private bool _isHeadTransformSearched                                               = false;    // 頭の骨を探索済みか
 
         public int StatusEffectBitFlag { get; set; } = 0;                           // キャラクターに設定されているステータス効果のビットフラグ
         public float ElapsedTime { get; set; } = 0f;
@@ -473,6 +475,33 @@ namespace Frontier.Entities
         /// </summary>
         /// <returns>Prefabに設定されている弾</returns>
         public Bullet GetBullet() { return _bullet; }
+
+        /// <summary>
+        /// モデルの頭の骨のワールド座標を取得します。
+        /// 人型のモデルはAnimatorの頭の骨を、それ以外のモデルは「Head」という名前の子オブジェクトを頭とみなします
+        /// </summary>
+        /// <param name="position">頭の骨のワールド座標</param>
+        /// <returns>頭の骨が見つかったか</returns>
+        public bool TryGetHeadPosition( out Vector3 position )
+        {
+            if( !_isHeadTransformSearched )
+            {
+                _isHeadTransformSearched = true;
+
+                var animator = GetComponent<Animator>();
+                if( null != animator && animator.isHuman ) { _headTransform = animator.GetBoneTransform( HumanBodyBones.Head ); }
+                if( null == _headTransform )
+                {
+                    foreach( var child in GetComponentsInChildren<Transform>( true ) )
+                    {
+                        if( child.name == "Head" ) { _headTransform = child; break; }
+                    }
+                }
+            }
+
+            position = ( null != _headTransform ) ? _headTransform.position : transform.position;
+            return null != _headTransform;
+        }
 
         /// <summary>
         /// ゴーストを取得します。未生成の場合は非表示の状態で生成します(表示はSetGhostActive・ShowGhostAtで行います)

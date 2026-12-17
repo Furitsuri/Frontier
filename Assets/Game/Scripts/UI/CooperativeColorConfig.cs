@@ -14,9 +14,9 @@ namespace Frontier.UI
         // Resources配下からの読み込みパス
         public const string RESOURCE_PATH = "Config/CooperativeColorConfig";
 
-        [Tooltip( "連携のテーマカラー。スキルゲージの上乗せ分の点滅(通常の消費分は緑)、連携予約したキャラクターのふちの色、連携演出の渦の色に用います" )]
+        [Tooltip( "連携のテーマカラー。スキルゲージの上乗せ分の点滅(通常の消費分は緑)、連携予約したキャラクターのふちの色、連携演出の渦の色、連携予約したキャラクターから対象への放物線の色に用います" )]
         [FormerlySerializedAs( "_surchargeGaugeBlinkColor" )]
-        [SerializeField] private Color _themeColor = new Color( 0.35f, 0.65f, 1.0f, 1.0f );
+        [SerializeField] private Color _themeColor = new Color( 0.1f, 0.22f, 0.62f, 1.0f );
 
         public Color ThemeColor => _themeColor;
 
