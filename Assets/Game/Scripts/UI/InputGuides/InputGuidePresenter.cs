@@ -52,6 +52,7 @@ public sealed class InputGuidePresenter
             "_alpha_300",   // POINTER_LEFT
             "_alpha_301",   // POINTER_RIGHT
             "_alpha_302",   // POINTER_MIDDLE
+            "_alpha_305",   // SCROLL(ホイール上下)
             "_alpha_119",   // DEBUG_MENU
 #elif UNITY_STANDALONE_WIN
             "_9",       // ALL_CURSOR
@@ -68,6 +69,7 @@ public sealed class InputGuidePresenter
             "_102",     // SUB3
             "_103",     // SUB4
             "",     // CAMERA_MOVE
+            "",     // SCROLL
             "_140",     // DEBUG
 #else
 #endif

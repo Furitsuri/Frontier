@@ -70,6 +70,11 @@ public class TouchInput : IInput
         return Vector2.zero;
     }
 
+    public float GetScrollPressed()
+    {
+        return 0f;
+    }
+
     public bool IsPointerLeftPress( InputTriggerMode mode )
     {
         return false;

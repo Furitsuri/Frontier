@@ -132,6 +132,7 @@ public class InputHandler : MonoBehaviour
         _inputForIcons[( int ) GuideIcon.POINTER_LEFT]      = new GetBooleanInput( _iInput.IsPointerLeftPress, GameButton.PointerLeft );
         _inputForIcons[( int ) GuideIcon.POINTER_RIGHT]     = new GetBooleanInput( _iInput.IsPointerRightPress, GameButton.PointerRight );
         _inputForIcons[( int ) GuideIcon.POINTER_MIDDLE]    = new GetBooleanInput( _iInput.IsPointerMiddlePress, GameButton.PointerMiddle );
+        _inputForIcons[( int ) GuideIcon.SCROLL]            = new GetScrollInput( _iInput.GetScrollPressed );
 #if UNITY_EDITOR
         _inputForIcons[( int ) GuideIcon.DEBUG_MENU]        = new GetBooleanInput( _iInput.IsDebugMenuPressed, GameButton.Debug );
 #endif  // UNITY_EDITOR

@@ -5,7 +5,7 @@ namespace Frontier
 {
     /// <summary>
     /// 演出中以外の通常のカメラ(FOLLOWINGモード)の挙動を管理するハンドラです。
-    /// 選択カーソル等の注視点の追従、左右・上下のカメラ回転、攻撃対象選択中の寄りを担います。
+    /// 選択カーソル等の注視点の追従、左右・上下のカメラ回転、ズームイン・アウト、攻撃対象選択中の寄りを担います。
     /// カメラを動かすのは、BattleCameraController が他の演出(IBattleCameraSequence)を動かしていない間のみです。
     /// </summary>
     public class FollowingCameraHandler
@@ -34,6 +34,16 @@ namespace Frontier
             public float AngleYZMax = 80f;
 
             [Space( 5 )]
+            [Tooltip( "ズームの、入力1回(マウスホイール1目盛り)あたりの距離倍率の変化量。初期距離を1とした倍率で指定します" )]
+            public float ZoomStep = 0.1f;
+            [Tooltip( "ズームインの限界(初期距離を1とした距離倍率の下限)" )]
+            public float ZoomScaleMin = 0.6f;
+            [Tooltip( "ズームアウトの限界(初期距離を1とした距離倍率の上限)" )]
+            public float ZoomScaleMax = 1.5f;
+            [Tooltip( "ズームの入力後、目標の距離へ追いつくまでのおおよその秒数" )]
+            public float ZoomSmoothTime = 0.12f;
+
+            [Space( 5 )]
             [Tooltip( "注視点の移動に追いつくまでの秒数" )]
             public float FollowDuration = 1f;
             [Tooltip( "追従・左右回転に用いる、1フレームあたりの経過時間の上限(秒)。処理の重いフレームの直後に、カメラが一気に進んで飛んだように見えるのを防ぎます。連携攻撃用のカメラにも用います" )]
@@ -52,6 +62,9 @@ namespace Frontier
         private float _angleYZ                = 0f;
         private float _startAngleXZ           = 0f;
         private float _goalAngleXZ            = 0f;
+        private float _zoomScale              = 1f; // 現在の距離倍率(初期距離を1とする)
+        private float _goalZoomScale          = 1f; // ズーム入力による目標の距離倍率
+        private float _zoomVelocity           = 0f; // ズームの平滑化(SmoothDamp)用
 
         /// <summary>1フレームあたりの経過時間の上限(秒)</summary>
         public float MaxDeltaTime => _settings.MaxDeltaTime;
@@ -59,12 +72,14 @@ namespace Frontier
         public float InitialAngleXZ { get; private set; } = 0f;
         public float AngleXZ => _angleXZ;
 
-        /// <summary>通常のカメラ距離</summary>
+        /// <summary>通常のカメラ距離(戦闘開始時の距離。ズーム操作の影響を受けません)</summary>
         public float Distance { get; private set; } = 0f;
-        /// <summary>攻撃対象選択中のカメラ距離。プレイヤー以外のスキル使用時のカメラ演出(ApproachCameraProcess)もこの距離まで寄る</summary>
-        public float TargetSelectDistance => Distance * BATTLE_CAMERA_TARGET_SELECT_ZOOM_SCALE;
+        /// <summary>ズーム操作を反映した通常のカメラ距離</summary>
+        public float ZoomedDistance => Distance * _zoomScale;
+        /// <summary>攻撃対象選択中のカメラ距離。ズーム操作による距離から少しだけ寄る。プレイヤー以外のスキル使用時のカメラ演出(ApproachCameraProcess)もこの距離まで寄る</summary>
+        public float TargetSelectDistance => ZoomedDistance * BATTLE_CAMERA_TARGET_SELECT_ZOOM_SCALE;
         /// <summary>現在用いるべきカメラ距離。攻撃対象選択中は通常の距離より少しだけ近づける</summary>
-        public float CurrentDistance => _targetSelectZoomActive ? TargetSelectDistance : Distance;
+        public float CurrentDistance => _targetSelectZoomActive ? TargetSelectDistance : ZoomedDistance;
 
         public FollowingCameraHandler( BattleCameraSharedState sharedState, Settings settings )
         {
@@ -85,6 +100,8 @@ namespace Frontier
             Distance       = offset.magnitude;
             InitialAngleXZ = _angleXZ = Vector3.Angle( Vector3.back, new Vector3( offset.x, 0, offset.z ) );
             _angleYZ       = Vector3.Angle( Vector3.back, new Vector3( 0, offset.y, offset.z ) );
+            _zoomScale     = _goalZoomScale = 1f;
+            _zoomVelocity  = 0f;
         }
 
         public void Update()
@@ -92,6 +109,8 @@ namespace Frontier
             // 処理の重いフレーム(フェーズ開始時のAIの索敵等)があっても、その直後にカメラが一気に進まないよう、経過時間に上限を設ける
             // (上限を超えた分の時間は、カメラの動きが遅れる。TransformHandler.LimitMoveDeltaTimeと同様の考え方)
             float deltaTime = Mathf.Min( DeltaTimeProvider.DeltaTime, _settings.MaxDeltaTime );
+
+            UpdateZoom( deltaTime );
 
             if( _cameraSliding )
             {
@@ -208,6 +227,39 @@ namespace Frontier
             _ctx.PrevCameraPosition = _ctx.FollowingPosition;
 
             return true;
+        }
+
+        /// <summary>
+        /// ズームの操作入力を受け付け、目標の距離倍率を変更します(奥・上方向への入力で寄る)
+        /// </summary>
+        public bool AcceptZoomInput( InputContext context )
+        {
+            if( context.Scroll == 0f ) { return false; }
+
+            _goalZoomScale = Mathf.Clamp( _goalZoomScale - context.Scroll * _settings.ZoomStep, _settings.ZoomScaleMin, _settings.ZoomScaleMax );
+
+            return true;
+        }
+
+        /// <summary>
+        /// 距離倍率を目標へ滑らかに近づけます。
+        /// 注視点への追従の途中でも位置が飛ばないよう、追従の起点・目標の両方を、距離の変化分だけ視線方向へずらします
+        /// </summary>
+        private void UpdateZoom( float deltaTime )
+        {
+            if( Mathf.Approximately( _zoomScale, _goalZoomScale ) ) { return; }
+
+            float prevDistance = CurrentDistance;
+            _zoomScale = Mathf.SmoothDamp( _zoomScale, _goalZoomScale, ref _zoomVelocity, _settings.ZoomSmoothTime, Mathf.Infinity, deltaTime );
+            if( Mathf.Abs( _goalZoomScale - _zoomScale ) < 0.001f )
+            {
+                _zoomScale    = _goalZoomScale;
+                _zoomVelocity = 0f;
+            }
+
+            var shift = Quaternion.Euler( _angleYZ, _angleXZ, 0 ) * Vector3.back * ( CurrentDistance - prevDistance );
+            _ctx.PrevCameraPosition += shift;
+            RefreshFollowingPosition();
         }
 
         private void StartSlide( CameraDirection dir )

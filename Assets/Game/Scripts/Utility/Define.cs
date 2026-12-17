@@ -214,6 +214,8 @@ static public class Constants
     // 方向キーを押しっぱなしにした際、リピート入力(インターバル間隔での連続受付)が始まるまでの遅延時間の既定値
     // (実際の値は Resources/Config/InputRepeatConfig アセットでInspectorから調整する。本定数はアセット未設置時のフォールバック)
     public const float DIRECTION_INPUT_REPEAT_DELAY     = 0.8f;
+    // パッドの右スティックを倒し切った状態で、1秒あたりマウスホイール何目盛り分のスクロール入力として扱うか
+    public const float PAD_SCROLL_INPUT_PER_SECOND      = 6f;
     // 上記のうち、ステージ上のグリッドカーソルの移動に用いる遅延時間の既定値(同様にInputRepeatConfigで調整する)
     public const float GRID_CURSOR_INPUT_REPEAT_DELAY   = 0.3f;
     public const float CANCEL_INPUT_INTERVAL            = 0.0f;

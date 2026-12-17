@@ -298,7 +298,10 @@ namespace Frontier
             // マウスドラッグによる連続操作(上下方向)のため、押しっぱなし継続時もRepeatDelayによる待ちを発生させず即座に反映させる
             InputCode cameraCode = ( new GuideIcon[] { GuideIcon.POINTER_MOVE, GuideIcon.POINTER_RIGHT }, "CAMERA\nMOVE", CanAcceptCamera, new AcceptContextInput( _followingHandler.AcceptInput ), 0.0f, hashCode );
             cameraCode.RepeatDelay = 0f;
-            _inputFcd.RegisterInputCodes( cameraCode );
+            // ホイールの連続回転・スティックの倒しっぱなしを、そのまま連続的なズームとして反映させるため、RepeatDelayによる待ちを発生させない
+            InputCode zoomCode = ( GuideIcon.SCROLL, "CAMERA\nZOOM", CanAcceptCamera, new AcceptContextInput( _followingHandler.AcceptZoomInput ), 0.0f, hashCode );
+            zoomCode.RepeatDelay = 0f;
+            _inputFcd.RegisterInputCodes( cameraCode, zoomCode );
         }
 
         private bool CanAcceptCamera()

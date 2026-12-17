@@ -21,5 +21,7 @@ public interface IInput
     public bool IsPointerRightPress( InputTriggerMode mode );
     public bool IsPointerMiddlePress( InputTriggerMode mode );
     public Vector2 GetVectorPressed();
+    /// <summary>このフレームのスクロール入力量(上方向が正)。マウスホイール1目盛りを1とした量で返します</summary>
+    public float GetScrollPressed();
     public bool IsDebugMenuPressed( InputTriggerMode mode );
 }

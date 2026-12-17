@@ -1,4 +1,6 @@
 ﻿using UnityEngine;
+using UnityEngine.InputSystem;
+using static Constants;
 
 /// <summary>
 /// キーボード入力における各入力判定を管理します
@@ -81,6 +83,18 @@ public class PadInput : IInput
     public Vector2 GetVectorPressed()
     {
         return Vector2.zero;
+    }
+
+    /// <summary>
+    /// 右スティックの上下の傾きを、マウスホイールの目盛り換算の量として返します(上へ倒すと正)。
+    /// ホイールは1回の操作で1目盛り分を一度に返すのに対し、スティックは倒している間毎フレーム返すため、経過時間を掛けて換算します
+    /// </summary>
+    public float GetScrollPressed()
+    {
+        var pad = Gamepad.current;
+        if( pad == null ) { return 0f; }
+
+        return pad.rightStick.ReadValue().y * PAD_SCROLL_INPUT_PER_SECOND * Time.unscaledDeltaTime;
     }
 
     /// <summary>

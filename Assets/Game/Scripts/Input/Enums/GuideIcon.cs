@@ -24,6 +24,7 @@ public enum GuideIcon : int
     POINTER_LEFT,
     POINTER_RIGHT,
     POINTER_MIDDLE,
+    SCROLL,                     // スクロール    マウス : ホイール / パッド : 右スティック上下
 
 #if UNITY_EDITOR
     DEBUG_MENU,         // デバッグメニュー

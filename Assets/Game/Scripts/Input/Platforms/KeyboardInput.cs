@@ -105,6 +105,14 @@ public class KeyboardInput : IInput
         return new Vector2( mouseX, mouseY );
     }
 
+    /// <summary>
+    /// マウスホイールの回転量を返します(奥へ回すと正)
+    /// </summary>
+    public float GetScrollPressed()
+    {
+        return Input.mouseScrollDelta.y;
+    }
+
     public bool IsDebugMenuPressed( InputTriggerMode mode )
     {
         return GetKeyByMode( KeyCode.F12, mode );
