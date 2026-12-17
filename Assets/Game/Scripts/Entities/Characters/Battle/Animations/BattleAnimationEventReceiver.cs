@@ -99,8 +99,9 @@ namespace Frontier.Entities
             IsAttacked = false;
 
             // 弾が当たる前に次の攻撃へ移るため、この弾で相手が倒されるかどうかを予測して判定する
+            // (連携攻撃の途中で後続のヒットが予定されている場合は、近接攻撃(IsDefeated)と同様に倒れたとはみなさない)
             var opponent = _readOnlyBattleLogic.Value.GetOpponent();
-            ContinueAttackIfRemaining( ( opponent.GetStatusRef.CurHP + opponent.BattleParams.TmpParam.ExpectedHpChange ) <= 0 );
+            ContinueAttackIfRemaining( _readOnlyBattleLogic.Value.WillDefeatByNextHit( opponent ) );
         }
 
         /// <summary>

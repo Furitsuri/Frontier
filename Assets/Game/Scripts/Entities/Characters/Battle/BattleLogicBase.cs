@@ -60,6 +60,17 @@ protected Character _opponent                                       = null;
         /// 倒れたことが確定しているか。連携攻撃の途中(後続のヒットが予定されている間)は、HPが0以下であっても確定しません
         /// </summary>
         public bool IsDefeated => _readOnlyOwner.Value.GetStatusRef.IsDead() && _readOnlyOwner.Value.BattleParams.TmpParam.RemainingCooperativeHits <= 0;
+        /// <summary>
+        /// 指定の変動量の攻撃を1回受けた場合に、倒れたことが確定するかを予測します(IsDefeatedと同じ条件で判定します)。
+        /// 連携攻撃の途中で、この1回の後にも後続のヒットが予定されている場合は、HPが0以下になっても確定しません
+        /// </summary>
+        /// <param name="hpChange">受ける攻撃によるHPの変動量</param>
+        public bool WouldBeDefeatedBy( int hpChange )
+        {
+            var owner = _readOnlyOwner.Value;
+            // 受けた際に残りヒット数を1消費するため(TemporaryParameter.ConsumeCooperativeHit)、残りが1以下であればこの1回が最後となる
+            return ( owner.GetStatusRef.CurHP + hpChange ) <= 0 && owner.BattleParams.TmpParam.RemainingCooperativeHits <= 1;
+        }
         public ActionRangeController ActionRangeCtrl => _actionRangeCtrl;           // 行動範囲管理クラスの取得
         /// <summary>
         /// 指定スキルのリアクション通知処理を取得します。装備していない、またはリアクション型でないスキルの場合はnullを返します
@@ -446,6 +457,18 @@ protected Character _opponent                                       = null;
         }
 
         /// <summary>
+        /// 設定済みの攻撃(SetAttackTargets)を次に1回当てた場合に、指定の対象が倒れたことが確定するかを予測します。
+        /// 遠隔攻撃の複数回攻撃において、弾が当たる前に次の攻撃へ移るかを判定するために用います
+        /// </summary>
+        /// <param name="target">攻撃対象</param>
+        public bool WillDefeatByNextHit( Character target )
+        {
+            if( null == target || null == _getAttackHpChange ) { return false; }
+
+            return target.BattleLogic.WouldBeDefeatedBy( _getAttackHpChange( target ) );
+        }
+
+        /// <summary>
         /// 設定済みの攻撃対象全員に、1回分の攻撃を与えます
         /// </summary>
         /// <returns>攻撃対象が設定されていたか</returns>
@@ -481,8 +504,7 @@ protected Character _opponent                                       = null;
 
             if( IsDefeated )
             {
-                owner.GetStatusRef.CurHP = 0;
-                owner.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.DIE );
+                BeDefeated();
             }
             // HPが減らない場合と、ガードスキルの使用中は、被弾モーションを再生しない
             else if( hpChange < 0 && GetUsingSkillSlotIndexById( ActiveSkillID.GUARD ) < 0 )
@@ -493,6 +515,35 @@ protected Character _opponent                                       = null;
             // ダメージを与えられなかった場合("No Damage"と表示される場合)は、攻撃の種別によらず、攻撃を弾く共通の音を鳴らす
             _sePlayer.Play( ( hpChange == 0 ) ? _prefabReg.NoDamageSe : hitSe );
             _presenter.ShowDamageOnCharacter( owner, hpChange, damageDisplayTime );
+        }
+
+        /// <summary>
+        /// 連携攻撃で予定されていたヒットが残ったまま(倒れたことが確定しないまま)、HPが0以下となっている場合に、倒れたことを確定させます。
+        /// 予定していたヒット数と実際に与えたヒット数が食い違った場合に、HPが0のまま生き残ることを防ぐため、連携攻撃の終了時に呼び出してください
+        /// </summary>
+        /// <returns>倒れたことを確定させたか(既に確定している場合や、HPが残っている場合はfalse)</returns>
+        public bool ConfirmPendingDefeat()
+        {
+            var owner = _readOnlyOwner.Value;
+            if( !owner.GetStatusRef.IsDead() || owner.BattleParams.TmpParam.RemainingCooperativeHits <= 0 ) { return false; }
+
+            Debug.LogWarning( $"連携攻撃で予定されていたヒットが{owner.BattleParams.TmpParam.RemainingCooperativeHits}回残ったまま終了したため、{owner.name}が倒れたことを確定させます。" );
+
+            owner.BattleParams.TmpParam.SetRemainingCooperativeHits( 0 );
+            BeDefeated();
+
+            return true;
+        }
+
+        /// <summary>
+        /// 倒れたことが確定した際の処理として、HPを0にそろえ、死亡モーションを再生します
+        /// (死亡の通知は、死亡モーションのイベントから行われます。BattleAnimationEventReceiver.DieOnAnimEvent参照)
+        /// </summary>
+        private void BeDefeated()
+        {
+            var owner = _readOnlyOwner.Value;
+            owner.GetStatusRef.CurHP = 0;
+            owner.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.DIE );
         }
 
         /// <summary>

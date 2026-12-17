@@ -17,10 +17,11 @@ namespace Frontier.Sequences
     /// (命中を与え終えないままスキルが終了した場合も、その時点で与え終えたものとみなします)。
     /// カメラは、直前のCooperativeVortexIntroSequenceが開始した連携攻撃用のカメラを引き継いで使い続け、
     /// 各組の発動タイミングで、その組の使用者へ注目させます(BattleCameraController.FocusCooperativeAttackers)。全エントリの完了後、通常のカメラの位置へ戻り終えてから終了します。
+    /// なお、全エントリの完了時に、予定のヒットが残ったままHPが0以下となっている参加者がいれば、倒れたことを確定させ、その死亡アニメーションの完了を待ってからカメラを戻します(ConfirmPendingDefeats)。
     /// </summary>
     public class CooperativeSkillSequence : ISequence
     {
-        private enum Phase { SHOW_COMMAND_NAME, ACTIVATING, FINISHING, RETURNING_CAMERA }
+        private enum Phase { SHOW_COMMAND_NAME, ACTIVATING, FINISHING, WAITING_PENDING_DEATHS, RETURNING_CAMERA }
 
         private const string COOPERATIVE_COMMAND_NAME     = "Cooperation Attack";
         private const float  COOPERATIVE_COMMAND_DURATION = 0.85f;
@@ -38,6 +39,9 @@ namespace Frontier.Sequences
 
         // 連携に参加したキャラクター(各エントリの使用者と攻撃対象)。終了時の後片付けの対象
         private readonly List<Character> _participants = new List<Character>();
+
+        // 全エントリの完了時に、倒れたことを確定させた(予定のヒットが残っていた)参加者の、死亡アニメーションの完了待ち
+        private readonly DeathAnimationWaiter _pendingDeathWaiter = new DeathAnimationWaiter();
 
         public CooperativeSkillSequence( List<CooperativeSkillEntry> entries )
         {
@@ -155,6 +159,14 @@ namespace Frontier.Sequences
                     if( !_finished[i] ) { return false; }
                 }
 
+                ConfirmPendingDefeats();
+                _phase = Phase.WAITING_PENDING_DEATHS;
+            }
+
+            if( _phase == Phase.WAITING_PENDING_DEATHS )
+            {
+                if( !_pendingDeathWaiter.Update() ) { return false; }
+
                 _btlRtnCtrl.GetBtlCameraCtrl.BeginReturnCooperativeCamera( _entries[_entries.Count - 1].Attacker );
                 _phase = Phase.RETURNING_CAMERA;
             }
@@ -228,6 +240,22 @@ namespace Frontier.Sequences
             {
                 CombatSequenceCleanup.CollectParticipants( entry.Attacker, entry.AttackTargetCharaKeys, _btlRtnCtrl.BtlCharaCdr, _participants );
                 CombatSequenceCleanup.AddUnique( _participants, entry.Target );
+            }
+        }
+
+        /// <summary>
+        /// 予定していたヒットが残ったままHPが0以下となっている参加者について、倒れたことを確定させ、死亡アニメーションの完了を待つ対象とします。
+        /// 予定のヒット数と実際に与えたヒット数が食い違った場合でも、HPが0のまま生き残らないようにするための安全策です。
+        /// 後片付け(ResetParticipants)で残りヒット数が0に戻されると判定出来なくなるため、全エントリの完了時、Endより前に行います
+        /// </summary>
+        private void ConfirmPendingDefeats()
+        {
+            _pendingDeathWaiter.Clear();
+            foreach( var participant in _participants )
+            {
+                if( null == participant || null == participant.BattleLogic ) { continue; }
+
+                if( participant.BattleLogic.ConfirmPendingDefeat() ) { _pendingDeathWaiter.Track( participant ); }
             }
         }
 
