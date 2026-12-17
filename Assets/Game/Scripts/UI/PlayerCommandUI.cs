@@ -1,6 +1,7 @@
 ﻿using Frontier.Combat;
 using Frontier.Battle;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,10 +13,14 @@ namespace Frontier
     {
         [SerializeField] private GameObject _TMPCommandStringSample;
         [SerializeField] private CommandItem _commandItemSample;
+        [Header( "選択不可の項目(スキルゲージの不足等)の文字色(通常/カーソルが合っている場合)" )]
+        [SerializeField] private Color _disabledColor           = new Color( 0.5f, 0.5f, 0.5f, 1.0f );
+        [SerializeField] private Color _disabledSelectedColor   = new Color( 0.55f, 0.3f, 0.3f, 1.0f );
 
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
 
         private List<CommandItem> _commandItems = new List<CommandItem>();
+        private HashSet<int> _disabledItemIndices = new HashSet<int>();  // 選択不可として表示する項目(_commandItemsの添字)
         private RectTransform _commandUIBaseRectTransform;
         private VerticalLayoutGroup _cmdTextVerticalLayout;
         private float _defaultWidth; // Setup()時点の幅。表示するコマンドの文字列がこれより狭い場合はこの幅を下限として使う
@@ -76,16 +81,16 @@ namespace Frontier
         {
             if( _commandItems.Count == 0 ) { return; }
 
-            // 一度全てを白色に設定
-            foreach( var command in _commandItems )
-            {
-                command.SetColor( Color.white );
-            }
+            int currentIndex = ( _activeCommandScript != null ) ? _activeCommandScript.GetCurrentIndex() : -1;
 
-            // 選択項目を赤色に設定
-            if( _activeCommandScript != null )
+            // 通常の項目は白色、選択項目は赤色とする。選択不可の項目はそれぞれグレー寄りの色とする
+            for( int i = 0; i < _commandItems.Count; ++i )
             {
-                _commandItems[_activeCommandScript.GetCurrentIndex()].SetColor( Color.red );
+                bool isSelected = ( i == currentIndex );
+                bool isDisabled = _disabledItemIndices.Contains( i );
+
+                if( isDisabled )    { _commandItems[i].SetColor( isSelected ? _disabledSelectedColor : _disabledColor ); }
+                else                { _commandItems[i].SetColor( isSelected ? Color.red : Color.white ); }
             }
         }
 
@@ -129,9 +134,9 @@ namespace Frontier
 
         /// <summary>
         /// スキル使用オプションのリストをUIに設定します。
-        /// 表示する選択肢を options で指定します。
+        /// 表示する選択肢を options で、そのうち選択不可として表示する選択肢を disabledOptions で指定します。
         /// </summary>
-        public void SetUseSkillOptionList( List<USE_SKILL_OPTION_TAG> options )
+        public void SetUseSkillOptionList( List<USE_SKILL_OPTION_TAG> options, IReadOnlyCollection<USE_SKILL_OPTION_TAG> disabledOptions = null )
         {
             float fontSize = 0;
 
@@ -140,6 +145,7 @@ namespace Frontier
                 Destroy( command.gameObject );
             }
             _commandItems.Clear();
+            _disabledItemIndices.Clear();
 
             for( int i = 0; i < options.Count; ++i )
             {
@@ -148,6 +154,8 @@ namespace Frontier
                 commandItem.transform.SetParent( this.gameObject.transform, false );
                 commandItem.SetTextKey( _useSkillOptionTextKeys[( int ) options[i]] );
                 _commandItems.Add( commandItem );
+
+                if( disabledOptions != null && disabledOptions.Contains( options[i] ) ) { _disabledItemIndices.Add( i ); }
 
                 fontSize = commandItem.GetFontSize();
             }
@@ -168,6 +176,7 @@ namespace Frontier
                 Destroy( command.gameObject );
             }
             _commandItems.Clear();
+            _disabledItemIndices.Clear();
 
             for( int i = 0; i < options.Count; ++i )
             {
@@ -195,6 +204,7 @@ namespace Frontier
                 Destroy( command.gameObject );
             }
             _commandItems.Clear();
+            _disabledItemIndices.Clear();
 
             for( int i = 0; i < options.Count; ++i )
             {
@@ -224,6 +234,7 @@ namespace Frontier
                 Destroy( command.gameObject );
             }
             _commandItems.Clear();
+            _disabledItemIndices.Clear();
 
             // 実行可能なコマンドの文字列をリストに追加し、そのゲームオブジェクトを子として登録
             for( int i = 0; i < executableCommands.Count; ++i )

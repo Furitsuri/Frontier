@@ -182,6 +182,9 @@ static public class Constants
     public const float DIE_ANIMATION_WAIT_TIMEOUT = 5.0f;
     // 防衛線が重なって敵が進入出来ないタイルの、経路探索上のコスト(1ターンの移動では越えられない大きさとする)
     public const int GROUNDWORK_BLOCKED_TILE_PATH_COST = 1000;
+    // 連携としてスキルを実行する際に、スキル本来のコストへ上乗せされるスキルゲージの消費量(参加キャラクター1人あたり)。
+    // 連携予約(QUEUE)では予約時点では消費せず、実際に連携として実行された場合のみ消費する(単独で実行された・予約が潰れた場合は消費しない)
+    public const int COOPERATIVE_SKILL_SURCHARGE = 1;
     // 連携演出(渦巻きエフェクト)の1キャラクターあたりの表示時間
     public const float COOPERATIVE_VORTEX_DURATION = 1.0f;
     // 連携演出(渦巻きエフェクト)において、次のキャラクターの表示を開始するタイミング(表示時間に対する割合)

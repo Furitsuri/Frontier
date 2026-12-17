@@ -9,7 +9,7 @@
     "UI_CMD_ATTACK": "Attack",
     "UI_CMD_SKILL": "Skill",
     "UI_CMD_WAIT": "Wait",
-    "UI_CMD_USE_SKILL_OPTION_EXECUTION": "Execution",
+    "UI_CMD_USE_SKILL_OPTION_EXECUTION": "Solo",
     "UI_CMD_USE_SKILL_OPTION_QUEUE": "Queue",
     "UI_CMD_USE_SKILL_OPTION_COOPERATIVE": "Cooperative",
     "UI_CMD_RESERVED_ACTION_EXECUTE": "Execute",

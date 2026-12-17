@@ -15,7 +15,9 @@ namespace Frontier.Battle
         /// 予約データを攻撃者に適用します(ゴーストへの着地先の設定、使用ONのスキル(効果・ゲージ消費量)の適用、
         /// キュー状態解除、ゲージ消費、自己バフ登録)。対象キャラクターを解決して返します。
         /// </summary>
-        public static Character Apply( SkillActionReservationData data, Character attacker, StageController stageCtrl, BattleCharacterCoordinator btlCharaCdr )
+        /// <param name="isCooperative">連携として実行するか。連携の場合のみ、上乗せ分(COOPERATIVE_SKILL_SURCHARGE)のゲージも消費します
+        ///                             (予約時点では上乗せ分を消費せず確保のみとしているため、単独で実行される場合は消費しない)</param>
+        public static Character Apply( SkillActionReservationData data, Character attacker, StageController stageCtrl, BattleCharacterCoordinator btlCharaCdr, bool isCooperative )
         {
             // ゴーストを使用するスキル（ダッシュ斬りなど）は、ゴーストの位置を着地先として移動するため、予約時の着地先を設定し直す
             // (表示はしない。予約の確定時に非表示にしたゴーストを、実行時まで非表示のまま用いる)
@@ -40,6 +42,7 @@ namespace Frontier.Battle
             attacker.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.QUEUED );
             attacker.BattleLogic.ActionRangeCtrl.ClearMoveDirectionArrows();
             attacker.BattleLogic.ConsumeSkillGaugeForSkill();
+            if( isCooperative ) { attacker.BattleLogic.ConsumeCooperativeSurcharge(); }
 
             var target = data.FocusedTargetCharaKey.IsValid()
                 ? btlCharaCdr.GetCharacter( data.FocusedTargetCharaKey )

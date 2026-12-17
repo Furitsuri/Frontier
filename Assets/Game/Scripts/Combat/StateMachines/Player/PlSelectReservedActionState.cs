@@ -159,7 +159,7 @@ namespace Frontier.Battle
                 return;
             }
 
-            _target = ReservedSkillActionApplier.Apply( data, _plOwner, _stageCtrl, _btlRtnCtrl.BtlCharaCdr );
+            _target = ReservedSkillActionApplier.Apply( data, _plOwner, _stageCtrl, _btlRtnCtrl.BtlCharaCdr, isCooperative: false );
 
             var attackTargetKeys = new List<CharacterKey>( data.AttackTargetCharaKeys );
             _sequenceFcd.RegistSkillAction( _plOwner, _target, data.UseSkillID, attackTargetKeys );

@@ -250,6 +250,18 @@ protected Character _opponent                                       = null;
         }
 
         /// <summary>
+        /// 連携としてスキルを実行する際の上乗せ分(COOPERATIVE_SKILL_SURCHARGE)のスキルゲージを消費します。
+        /// スキル本来のコストの消費(ConsumeSkillGaugeForSkill)の後に呼び出してください。
+        /// </summary>
+        public void ConsumeCooperativeSurcharge()
+        {
+            ref var status = ref _readOnlyOwner.Value.GetStatusRef;
+            Debug.Assert( COOPERATIVE_SKILL_SURCHARGE <= status.CurSkillGauge, "連携の上乗せ分のスキルゲージが不足しています。選択時の判定(CanAffordCooperativeSurcharge)を確認してください。" );
+
+            status.CurSkillGauge = Mathf.Max( 0, status.CurSkillGauge - COOPERATIVE_SKILL_SURCHARGE );
+        }
+
+        /// <summary>
         /// 指定した量のスキルゲージを消費させ、ゲージのUIの表示を更新します。
         /// 予約データ等、TmpParam.SkillGaugeConsumptionとは別に既に確定している消費量を反映したい場合は、
         /// 直接この引数ありのオーバーロードを使用してください。

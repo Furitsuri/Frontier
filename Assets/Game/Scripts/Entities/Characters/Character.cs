@@ -393,6 +393,15 @@ namespace Frontier.Entities
             return true;
         }
 
+        /// <summary>
+        /// 保留中のスキルゲージ消費量(使用ONのスキルのコスト)に、連携としての上乗せ分(COOPERATIVE_SKILL_SURCHARGE)を加えても
+        /// 現在のスキルゲージで足りるかを返します(連携・連携予約を選べるかの判定に用います)
+        /// </summary>
+        public bool CanAffordCooperativeSurcharge()
+        {
+            return BattleParams.TmpParam.SkillGaugeConsumption + COOPERATIVE_SKILL_SURCHARGE <= _status.CurSkillGauge;
+        }
+
         public ActiveSkillID GetEquipSkillID( int slotIdx )
         {
             if( slotIdx < 0 || EQUIPABLE_ACTIVE_SKILL_MAX_NUM <= slotIdx )

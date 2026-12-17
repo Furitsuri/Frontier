@@ -210,7 +210,8 @@ namespace Frontier.Battle
 
         /// <summary>
         /// 死亡したキャラクターを攻撃対象としていた予約のうち、攻撃対象が全滅したものを強制的に行動終了させます。
-        /// 予約していたスキルは実行されず、その場でゲージのみ消費して行動を終えます
+        /// 予約していたスキルは実行されず、スキルゲージも消費せずに(スキル本来のコスト・連携の上乗せ分とも予約時点では未消費のため)行動を終えます。
+        /// 行動を1つ無駄にすること自体を不発の罰則とし、コストまでは失わせない方針です
         /// （攻撃対象の一部のみが死亡し、他に生存対象が残っている予約はそのまま継続されます）。
         /// </summary>
         private void ForceEndExhaustedReservations( in CharacterKey deadTargetKey )
@@ -220,8 +221,6 @@ namespace Frontier.Battle
             {
                 var attacker = GetPlayer( reservation.AttackerKey );
                 if( attacker == null ) { continue; }
-
-                attacker.BattleLogic.ConsumeSkillGauge( reservation.SkillGaugeConsumption );
 
                 attacker.SetGhostActive( false );
                 attacker.BattleLogic.ActionRangeCtrl.ClearMoveDirectionArrows();

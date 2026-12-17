@@ -1,6 +1,7 @@
 ﻿using Frontier.Combat;
 using Frontier.UI;
 using System.Collections.Generic;
+using System.Linq;
 using static Constants;
 
 namespace Frontier.Battle
@@ -31,7 +32,14 @@ namespace Frontier.Battle
             }
             _commandList.Init( ref commandIndices, CommandList.CommandDirection.VERTICAL, false, _cmdIdxVal );
 
-            _presenter.InitUseSkillOptionView( this, options );
+            // 選択不可の選択肢は表示したまま(理由をゲージ等で確認出来るよう、カーソルも合わせられる)とし、
+            // 初期のカーソル位置のみ選択可能な先頭の選択肢とする
+            int firstSelectableIdx = options.FindIndex( option => !IsDisabled( option ) );
+            if( 0 <= firstSelectableIdx ) { _commandList.SetCurrentValue( ( int ) options[firstSelectableIdx] ); }
+
+            _presenter.InitUseSkillOptionView( this, options, _context?.DisabledOptions );
+
+            NotifyCursorOptionChanged();
         }
 
         public override bool Update()
@@ -54,16 +62,29 @@ namespace Frontier.Battle
 
             _inputFcd.RegisterInputCodes(
                 (GuideIcon.VERTICAL_CURSOR, "Select",  CanAcceptDefault, new AcceptContextInput( AcceptDirection ), MENU_DIRECTION_INPUT_INTERVAL, hashCode),
-                (GuideIcon.CONFIRM,         "Confirm", CanAcceptDefault, new AcceptContextInput( AcceptConfirm ),   0.0f, hashCode),
+                (GuideIcon.CONFIRM,         "Confirm", CanAcceptConfirm, new AcceptContextInput( AcceptConfirm ),   0.0f, hashCode),
                 (GuideIcon.CANCEL,          "Back",    CanAcceptDefault, new AcceptContextInput( AcceptCancel ),    0.0f, hashCode)
             );
         }
 
         public int GetCurrentIndex() => _cmdIdxVal.index;
 
+        /// <summary>
+        /// 選択不可の選択肢(スキルゲージの不足等)にカーソルが合っている間は決定出来ないようにします
+        /// </summary>
+        protected override bool CanAcceptConfirm()
+        {
+            if( !CanAcceptDefault() ) { return false; }
+
+            return !IsDisabled( ( USE_SKILL_OPTION_TAG ) _cmdIdxVal.value );
+        }
+
         protected override bool AcceptDirection( InputContext context )
         {
-            return _commandList.OperateListCursor( context.Cursor );
+            if( !_commandList.OperateListCursor( context.Cursor ) ) { return false; }
+
+            NotifyCursorOptionChanged();
+            return true;
         }
 
         protected override bool AcceptConfirm( InputContext context )
@@ -78,6 +99,16 @@ namespace Frontier.Battle
             Back();
 
             return true;
+        }
+
+        private bool IsDisabled( USE_SKILL_OPTION_TAG option )
+        {
+            return _context?.DisabledOptions?.Contains( option ) ?? false;
+        }
+
+        private void NotifyCursorOptionChanged()
+        {
+            _context?.OnCursorOptionChanged?.Invoke( ( USE_SKILL_OPTION_TAG ) _cmdIdxVal.value );
         }
 
         private List<USE_SKILL_OPTION_TAG> GetOptions()

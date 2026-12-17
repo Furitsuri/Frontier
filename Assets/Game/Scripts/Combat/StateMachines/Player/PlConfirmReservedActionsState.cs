@@ -141,7 +141,7 @@ namespace Frontier.Battle
             _lastExecutedAttacker = attacker;
 
             // ゴーストは確定時に非表示にしている(ReservedSkillActionApplier.Apply内で、非表示のまま予約時の着地先を設定し直す)
-            var target = ReservedSkillActionApplier.Apply( data, attacker, _stageCtrl, _btlRtnCtrl.BtlCharaCdr );
+            var target = ReservedSkillActionApplier.Apply( data, attacker, _stageCtrl, _btlRtnCtrl.BtlCharaCdr, isCooperative: false );
 
             var attackTargetKeys = new List<CharacterKey>( data.AttackTargetCharaKeys );
             _sequenceFcd.RegistSkillAction( attacker, target, data.UseSkillID, attackTargetKeys );
@@ -158,7 +158,7 @@ namespace Frontier.Battle
             var entries = new List<CooperativeSkillEntry>( reservations.Count );
             foreach( var ( data, attacker ) in reservations )
             {
-                var target = ReservedSkillActionApplier.Apply( data, attacker, _stageCtrl, _btlRtnCtrl.BtlCharaCdr );
+                var target = ReservedSkillActionApplier.Apply( data, attacker, _stageCtrl, _btlRtnCtrl.BtlCharaCdr, isCooperative: true );
                 entries.Add( _sequenceFcd.CreateCooperativeEntry( data.UseSkillID, attacker, target, new List<CharacterKey>( data.AttackTargetCharaKeys ) ) );
             }
 

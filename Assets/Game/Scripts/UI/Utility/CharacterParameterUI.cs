@@ -15,6 +15,8 @@ namespace Frontier.UI
         [SerializeField] public int _layerMaskIndex = 0;
         [SerializeField] public float _cameraAngleY;
         [SerializeField] public float BlinkingDuration;
+        [Tooltip( "連携・連携予約で、スキル本来のコストに上乗せされる分のスキルゲージを点滅させる色(通常の消費分は緑で点滅)" )]
+        [SerializeField] public Color CooperativeSurchargeBlinkColor = new Color( 1.0f, 0.55f, 0.0f, 1.0f );
         [SerializeField] public TextMeshProUGUI TMPMaxHPValue;
         [SerializeField] public TextMeshProUGUI TMPCurHPValue;
         [SerializeField] public TextMeshProUGUI TMPAtkValue;

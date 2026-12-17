@@ -30,10 +30,10 @@ public class CharacterParameterPresenter : PhasePresenterBase
     // 使い回されているため、「勢力」や「戦闘」の概念をこのクラス自身は一切知らないようにする。
     private Func<Character, Color> _backgroundColorResolver = null;
 
-    // 表示するスキルの使用予定(使用ONのスキル、スキルゲージの消費予定量)を決定する処理。呼び出し元がSetSkillUsePlanResolverで差し込む。
-    // 未設定(null)の画面では、キャラクター自身の値(TmpParam)を表示する。
+    // 表示するスキルの使用予定(使用ONのスキル、スキルゲージの消費予定量、連携としての上乗せ分)を決定する処理。呼び出し元がSetSkillUsePlanResolverで差し込む。
+    // 未設定(null)の画面では、キャラクター自身の値(TmpParam)を表示する(上乗せ分は無し)。
     // (戦闘画面では、スキルを予約中のキャラクターの使用予定は予約データ側にあるため、BattleRoutinePresenterが差し込む)
-    private Func<Character, ( bool[] toggledOn, int gaugeConsumption )> _skillUsePlanResolver = null;
+    private Func<Character, ( bool[] toggledOn, int gaugeConsumption, int cooperativeSurcharge )> _skillUsePlanResolver = null;
 
     // キャラクター切替スライド演出用(IncomingTargetImageが割り当てられている画面でのみ使用する)。
     // _characterCamera/TargetImageは「切替前」のキャラクターを表示し続け、
@@ -121,10 +121,11 @@ public class CharacterParameterPresenter : PhasePresenterBase
     }
 
     /// <summary>
-    /// 表示するスキルの使用予定(使用ONのスキル、スキルゲージの消費予定量)を決定する処理を差し込みます。
+    /// 表示するスキルの使用予定(使用ONのスキル、スキルゲージの消費予定量、連携としての上乗せ分)を決定する処理を差し込みます。
     /// 未設定(null)のままなら、キャラクター自身の値(TmpParam)を表示します。
+    /// 上乗せ分は、通常の消費予定量の手前(残る側)のゲージを、別の色(CharacterParameterUI.CooperativeSurchargeBlinkColor)で点滅させて示します。
     /// </summary>
-    public void SetSkillUsePlanResolver( Func<Character, ( bool[] toggledOn, int gaugeConsumption )> resolver )
+    public void SetSkillUsePlanResolver( Func<Character, ( bool[] toggledOn, int gaugeConsumption, int cooperativeSurcharge )> resolver )
     {
         _skillUsePlanResolver = resolver;
     }
@@ -132,11 +133,11 @@ public class CharacterParameterPresenter : PhasePresenterBase
     /// <summary>
     /// 表示するスキルの使用予定を取得します
     /// </summary>
-    private ( bool[] toggledOn, int gaugeConsumption ) GetSkillUsePlan( Character character )
+    private ( bool[] toggledOn, int gaugeConsumption, int cooperativeSurcharge ) GetSkillUsePlan( Character character )
     {
         if( null != _skillUsePlanResolver ) { return _skillUsePlanResolver( character ); }
 
-        return ( character.BattleParams.TmpParam.IsSkillsToggledON, character.BattleParams.TmpParam.SkillGaugeConsumption );
+        return ( character.BattleParams.TmpParam.IsSkillsToggledON, character.BattleParams.TmpParam.SkillGaugeConsumption, 0 );
     }
 
     public void AssignCharacter( Character character, int layerMaskIndex )
@@ -395,8 +396,8 @@ public class CharacterParameterPresenter : PhasePresenterBase
                 {
                     elem.color = Color.green;
 
-                    // スキルゲージ使用時の点滅開始
-                    if( IsValidBlinkGaugeElement( i, status.CurSkillGauge, skillUsePlan.gaugeConsumption ) )
+                    // スキルゲージ使用時の点滅開始(連携としての上乗せ分も含む)
+                    if( IsValidBlinkGaugeElement( i, status.CurSkillGauge, skillUsePlan.gaugeConsumption + skillUsePlan.cooperativeSurcharge ) )
                     {
                         _blinkingElapsedTime = 0f;
                     }
@@ -463,6 +464,14 @@ public class CharacterParameterPresenter : PhasePresenterBase
                         _blinkingElapsedTime += DeltaTimeProvider.DeltaTime;
                         _alpha      = Mathf.PingPong( _blinkingElapsedTime / _blinkingDuration, 1.0f );
                         elem.color  = new Color( 0, 1, 0, _alpha );
+                    }
+                    // 連携としての上乗せ分は、通常の消費分と見分けられるよう別の色で点滅させる
+                    else if( IsValidBlinkGaugeElement( i, status.CurSkillGauge, skillUsePlan.gaugeConsumption + skillUsePlan.cooperativeSurcharge ) )
+                    {
+                        _blinkingElapsedTime += DeltaTimeProvider.DeltaTime;
+                        _alpha      = Mathf.PingPong( _blinkingElapsedTime / _blinkingDuration, 1.0f );
+                        var color   = _parameterUI.CooperativeSurchargeBlinkColor;
+                        elem.color  = new Color( color.r, color.g, color.b, _alpha );
                     }
                     else
                     {

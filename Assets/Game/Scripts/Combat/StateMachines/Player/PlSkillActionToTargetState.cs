@@ -141,6 +141,7 @@ namespace Frontier.Battle
         public override object ExitState()
         {
             _blinkController.StopAll();
+            _presenter.SetCooperativeSurchargePreview( null );
             CleanupTargetSelectionState( _plOwner, _targetSelector.TargetCharacter );
             _provisionalOriginDisplay.Clear();
             _attackForecastDisplay.Clear();
@@ -202,6 +203,9 @@ namespace Frontier.Battle
 
                 // 連携攻撃が選ばれなかった場合は、パラメータの表示を合計ダメージから自身の攻撃のみのものへ戻す
                 if( USE_SKILL_OPTION_TAG.COOPERATIVE != optionState?.SelectedOption ) { RevertCooperativeTotalDamagePreview(); }
+                // 連携の上乗せ分が掛からない選択(単独実行・キャンセル)の場合は、上乗せ分のゲージの表示も止める
+                // (連携・連携予約の場合は、確認ダイアログを挟む間も表示を残し、実際の消費・予約の時点で止める)
+                if( !IsCooperativeSurchargeOption( optionState?.SelectedOption ?? USE_SKILL_OPTION_TAG.NONE ) ) { _presenter.SetCooperativeSurchargePreview( null ); }
 
                 switch( optionState?.SelectedOption )
                 {
@@ -234,8 +238,9 @@ namespace Frontier.Battle
                 }
                 else
                 {
-                    // 連携攻撃の確認画面で表示していた合計ダメージを、自身の攻撃のみのものへ戻す
+                    // 連携攻撃の確認画面で表示していた合計ダメージ・上乗せ分のゲージを、自身の攻撃のみのものへ戻す
                     RevertCooperativeTotalDamagePreview();
+                    _presenter.SetCooperativeSurchargePreview( null );
 
                     // NOの場合は対象選択へ戻る。使用方法の選択(PlSkillUseOptionState)を経由していた場合は、
                     // その際に消去したタイル描画を、選択をキャンセルされた場合と同様に戻す
@@ -314,17 +319,25 @@ namespace Frontier.Battle
 
             if( ActiveSkillsData.data[( int ) _useSkillID].IsCooperative )
             {
+                // 連携・連携予約はスキル本来のコストに上乗せ分(COOPERATIVE_SKILL_SURCHARGE)が必要となるため、
+                // 既に連携の対象となっている敵に対しても、上乗せ分の不要な単独実行(EXECUTION)を選べるようにする
                 var cooperativeAttackers = _candidateFinder.GetCooperativeAttackers( _targetSelector.AttackTargetCharaKeys );
                 var options = ( cooperativeAttackers.Count > 0 )
-                    ? new List<USE_SKILL_OPTION_TAG> { USE_SKILL_OPTION_TAG.COOPERATIVE, USE_SKILL_OPTION_TAG.QUEUE }
+                    ? new List<USE_SKILL_OPTION_TAG> { USE_SKILL_OPTION_TAG.COOPERATIVE, USE_SKILL_OPTION_TAG.EXECUTION, USE_SKILL_OPTION_TAG.QUEUE }
                     : new List<USE_SKILL_OPTION_TAG> { USE_SKILL_OPTION_TAG.EXECUTION,   USE_SKILL_OPTION_TAG.QUEUE };
 
-                if( cooperativeAttackers.Count > 0 ) { ApplyCooperativeTotalDamagePreview(); }
+                // 上乗せ分のゲージが足りない場合、連携・連携予約は選択不可(グレー表示)とする
+                var disabledOptions = new List<USE_SKILL_OPTION_TAG>();
+                if( !_plOwner.CanAffordCooperativeSurcharge() )
+                {
+                    disabledOptions.Add( USE_SKILL_OPTION_TAG.COOPERATIVE );
+                    disabledOptions.Add( USE_SKILL_OPTION_TAG.QUEUE );
+                }
 
                 // 選択した攻撃範囲以外のタイル描画を全てクリアする
                 _plOwner.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.MOVEABLE | TileMapType.ATTACKABLE );
 
-                SetSendTransitionContext( new SkillUseOptionContext( options, cooperativeAttackers ) );
+                SetSendTransitionContext( new SkillUseOptionContext( options, cooperativeAttackers, disabledOptions, OnUseSkillOptionCursorChanged ) );
                 _isWaitingForOptionResult = true;
                 TransitState( ( int ) TransitTag.USE_SKILL_OPTION );
             }
@@ -594,6 +607,29 @@ namespace Frontier.Battle
             );
 
             _reservationQueue.Enqueue( data );
+
+            // 以降、上乗せ分を確保している表示は予約データから行う(BattleRoutinePresenter.GetSkillUsePlan)
+            _presenter.SetCooperativeSurchargePreview( null );
+        }
+
+        /// <summary>
+        /// 使用方法の選択肢が、連携としての上乗せ分(COOPERATIVE_SKILL_SURCHARGE)の掛かるものかを返します
+        /// </summary>
+        private static bool IsCooperativeSurchargeOption( USE_SKILL_OPTION_TAG option )
+        {
+            return USE_SKILL_OPTION_TAG.COOPERATIVE == option || USE_SKILL_OPTION_TAG.QUEUE == option;
+        }
+
+        /// <summary>
+        /// 使用方法の選択(PlSkillUseOptionState)のカーソルが指す選択肢が変わった際に呼ばれます(選択の開始時も含む)。
+        /// 連携・連携予約を指している間は上乗せ分のゲージを別の色で点滅させ、連携を指している間のみ連携の合計ダメージを表示します。
+        /// </summary>
+        private void OnUseSkillOptionCursorChanged( USE_SKILL_OPTION_TAG option )
+        {
+            _presenter.SetCooperativeSurchargePreview( IsCooperativeSurchargeOption( option ) ? _plOwner : null );
+
+            if( USE_SKILL_OPTION_TAG.COOPERATIVE == option ) { ApplyCooperativeTotalDamagePreview(); }
+            else { RevertCooperativeTotalDamagePreview(); }
         }
 
         /// <summary>
@@ -666,7 +702,7 @@ namespace Frontier.Battle
             {
                 if( !_reservationQueue.TryDequeueByAttackerKey( attacker.GetCharacterKey(), out var data ) ) { continue; }
 
-                var target = ReservedSkillActionApplier.Apply( data, attacker, _stageCtrl, _btlRtnCtrl.BtlCharaCdr );
+                var target = ReservedSkillActionApplier.Apply( data, attacker, _stageCtrl, _btlRtnCtrl.BtlCharaCdr, isCooperative: true );
 
                 // 行動終了の確定は、連携攻撃が完全に終わったタイミングで参加キャラクター全員分まとめて CooperativeSkillSequence.End() で行う
 
@@ -674,6 +710,8 @@ namespace Frontier.Battle
             }
 
             _plOwner.BattleLogic.ConsumeSkillGaugeForSkill();
+            _plOwner.BattleLogic.ConsumeCooperativeSurcharge();
+            _presenter.SetCooperativeSurchargePreview( null );
             ClearRangeDisplayOnExecution();
             _targetSelector.TargetCharacter?.BattleLogic.ConsumeSkillGauge();
 
