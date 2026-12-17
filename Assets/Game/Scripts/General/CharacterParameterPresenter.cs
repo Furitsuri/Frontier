@@ -449,6 +449,11 @@ public class CharacterParameterPresenter : PhasePresenterBase
             _parameterUI.TMPDiffHPValue.text = "";
         }
 
+        // スキルゲージの点滅の経過時間は、点滅しているゲージの数によらず1フレームにつき1回だけ進める
+        // (ゲージ1つごとに進めると、点滅するゲージが多いほど(連携の上乗せ分を含む場合等)点滅が速くなり、ゲージ間で明るさもずれるため)
+        _blinkingElapsedTime += DeltaTimeProvider.DeltaTime;
+        _alpha = Mathf.PingPong( _blinkingElapsedTime / _blinkingDuration, 1.0f );
+
         // スキルゲージの表示
         for( int i = 0; i < Constants.SKILL_GAUGE_MAX; ++i )
         {
@@ -461,15 +466,11 @@ public class CharacterParameterPresenter : PhasePresenterBase
                     // スキルゲージ使用時は点滅させる
                     if( IsValidBlinkGaugeElement( i, status.CurSkillGauge, skillUsePlan.gaugeConsumption ) )
                     {
-                        _blinkingElapsedTime += DeltaTimeProvider.DeltaTime;
-                        _alpha      = Mathf.PingPong( _blinkingElapsedTime / _blinkingDuration, 1.0f );
                         elem.color  = new Color( 0, 1, 0, _alpha );
                     }
                     // 連携としての上乗せ分は、通常の消費分と見分けられるよう別の色で点滅させる
                     else if( IsValidBlinkGaugeElement( i, status.CurSkillGauge, skillUsePlan.gaugeConsumption + skillUsePlan.cooperativeSurcharge ) )
                     {
-                        _blinkingElapsedTime += DeltaTimeProvider.DeltaTime;
-                        _alpha      = Mathf.PingPong( _blinkingElapsedTime / _blinkingDuration, 1.0f );
                         var color   = CooperativeColorConfig.Instance?.ThemeColor ?? Color.blue;
                         elem.color  = new Color( color.r, color.g, color.b, _alpha );
                     }
