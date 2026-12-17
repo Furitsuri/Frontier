@@ -34,16 +34,15 @@ namespace Frontier.UI
         /// <summary>
         /// 初期化します
         /// </summary>
-        /// <param name="btlUiRect">BattleUISystemのRectTransform(HPゲージの位置計算の基準)</param>
-        /// <param name="uiCamera">BattleUISystemに用いるUI用カメラ</param>
-        public void Setup( RectTransform btlUiRect, Camera uiCamera )
+        /// <param name="placer">戦闘UI上での位置・大きさを求めるクラス</param>
+        public void Setup( CharacterFollowUiPlacer placer )
         {
             _template.Setup();
-            _template.Init( btlUiRect, uiCamera );
+            _template.Init( placer );
 
             _statusEffectIconOffset = _template.transform.InverseTransformPoint( _statusEffectIconTemplate.transform.position );
 
-            _pool                   = new PerCharacterUiPool<CharacterHpGaugeUI>( _template, _gaugeLayer, ui => ui.Init( btlUiRect, uiCamera ) );
+            _pool                   = new PerCharacterUiPool<CharacterHpGaugeUI>( _template, _gaugeLayer, ui => ui.Init( placer ) );
             _statusEffectIconPool   = new PerCharacterUiPool<StatusEffectIconView>( _statusEffectIconTemplate, _statusEffectIconLayer, null );
         }
 

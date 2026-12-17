@@ -15,8 +15,7 @@ namespace Frontier.UI
     {
         [SerializeField] private Image[] _orbs;
 
-        private RectTransform _btlUiRectTransform;
-        private Camera _btlUiCamera;
+        private CharacterFollowUiPlacer _placer;    // 戦闘UI上での位置を求める(画面上部のアニマ表示へ飛んでいく演出のため、ズームに合わせた伸縮は行わない)
         private Vector2 _startLocalPos;
         private Vector2 _targetLocalPos;
         private Vector3[] _orbInitialScales;
@@ -43,12 +42,10 @@ namespace Frontier.UI
         /// <summary>
         /// 初期化します
         /// </summary>
-        /// <param name="rect">BattleUISystemのRectTransform</param>
-        /// <param name="uiCamera">BattleUISystemに用いるUI用カメラ</param>
-        public void Init( RectTransform rect, Camera uiCamera )
+        /// <param name="placer">戦闘UI上での位置を求めるクラス</param>
+        public void Init( CharacterFollowUiPlacer placer )
         {
-            _btlUiRectTransform = rect;
-            _btlUiCamera        = uiCamera;
+            _placer = placer;
         }
 
         /// <summary>
@@ -59,8 +56,7 @@ namespace Frontier.UI
         /// <param name="onArrived">全ての球が到達した際に呼ばれるコールバック(実際のアニマ加算はここで行うこと)</param>
         public void Play( Vector3 startWorldPos, Vector2 targetLocalPos, Action onArrived )
         {
-            var screenPos = RectTransformUtility.WorldToScreenPoint( Camera.main, startWorldPos );
-            RectTransformUtility.ScreenPointToLocalPointInRectangle( _btlUiRectTransform, screenPos, _btlUiCamera, out _startLocalPos );
+            _startLocalPos = _placer.WorldToLocal( startWorldPos );
 
             _targetLocalPos = targetLocalPos;
             _onArrived       = onArrived;

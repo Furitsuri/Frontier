@@ -260,6 +260,10 @@ static public class Constants
     // 攻撃対象選択中、予測ダメージ分のHPゲージ点滅と連動してカメラを寄せる際の距離倍率
     // (通常距離を100とした場合、85相当になるようにする)
     public const float BATTLE_CAMERA_TARGET_SELECT_ZOOM_SCALE = 0.85f;
+    // カメラのズームに合わせてキャラクターを追従するUI(HPゲージ等)を伸縮させる場合の、大きさの倍率の下限・上限
+    // (引いた時に読めないほど小さく、寄った時に画面を覆うほど大きくならないようにする)
+    public const float FOLLOW_UI_ZOOM_SCALE_MIN = 0.7f;
+    public const float FOLLOW_UI_ZOOM_SCALE_MAX = 1.5f;
 
     // ダッシュスラッシュ: ダッシュ開始時の前方向速度
     public const float DASH_SLASH_INITIAL_SPEED             = 10f;

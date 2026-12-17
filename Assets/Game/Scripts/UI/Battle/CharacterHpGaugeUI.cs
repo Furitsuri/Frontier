@@ -41,14 +41,14 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     [Tooltip( "件数の表示形式({0}に件数が入ります)" )]
     [SerializeField] private string _reservationTargetCountFormat = "×{0}";
 
-    private RectTransform _btlUiRectTransform;
-    private Camera _btlUiCamera;
+    private CharacterFollowUiPlacer _placer;            // 戦闘UI上での位置・大きさを求める
     private RectTransform _selfRectTransform;
     private Image _fillImage;
     private Image _predictedDamageImage;
     private int _predictedDamageAmount;
     private StatusEffectIconView _statusEffectIcon;     // 付与されている状態異常・撃破確定のアイコンを表示する枠(別の親に配置される)
     private Vector3 _statusEffectIconOffset;            // このHPゲージのローカル座標系における、上記の枠の位置
+    private Vector3 _statusEffectIconBaseScale;         // 上記の枠の等倍時の大きさ(カメラのズームに合わせた伸縮の基準)
     private bool _isProvisionalMoveIconVisible = true;  // 既定は表示可。操作中のキャラクターのみ一時的に不可とされる
     public Character TargetCharacter { get; private set; }
 
@@ -85,11 +85,9 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
             return;
         }
 
-        var worldPos    = TargetCharacter.transform.position + Vector3.up * Constants.HP_GAUGE_WORLD_OFFSET_Y;
-        var worldCamera = Camera.main;
-        var screenPos   = RectTransformUtility.WorldToScreenPoint( worldCamera, worldPos );
-        RectTransformUtility.ScreenPointToLocalPointInRectangle( _btlUiRectTransform, screenPos, _btlUiCamera, out var pos );
-        _selfRectTransform.localPosition = pos;
+        var worldPos = TargetCharacter.transform.position + Vector3.up * Constants.HP_GAUGE_WORLD_OFFSET_Y;
+        _selfRectTransform.localPosition = _placer.WorldToLocal( worldPos );
+        _selfRectTransform.localScale    = Vector3.one * _placer.FollowScale;   // 子(暫定移動アイコン・予約の攻撃対象マーカー)も合わせて伸縮する
         UpdateStatusEffectIconPosition();
 
         var status = TargetCharacter.GetStatusRef;
@@ -132,8 +130,9 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     /// <param name="offset">このHPゲージのローカル座標系における枠の位置</param>
     public void AttachStatusEffectIcon( StatusEffectIconView icon, Vector3 offset )
     {
-        _statusEffectIcon       = icon;
-        _statusEffectIconOffset = offset;
+        _statusEffectIcon           = icon;
+        _statusEffectIconOffset     = offset;
+        _statusEffectIconBaseScale  = icon.transform.localScale;
         _statusEffectIcon.gameObject.SetActive( gameObject.activeSelf );
         UpdateStatusEffectIconPosition();
     }
@@ -142,7 +141,9 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     {
         if( _statusEffectIcon == null ) { return; }
 
-        _statusEffectIcon.transform.position = transform.TransformPoint( _statusEffectIconOffset );
+        // 枠はHPゲージの子ではないため、位置(TransformPointによりHPゲージの伸縮も反映される)に加え、大きさも合わせる
+        _statusEffectIcon.transform.position   = transform.TransformPoint( _statusEffectIconOffset );
+        _statusEffectIcon.transform.localScale = _statusEffectIconBaseScale * _placer.FollowScale;
     }
 
     /// <summary>
@@ -347,12 +348,10 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     /// <summary>
     /// 初期化します
     /// </summary>
-    /// <param name="rect">BattleUISystemのRectTransform</param>
-    /// <param name="uiCamera">BattleUISystemに用いるUI用カメラ</param>
-    public void Init( RectTransform rect, Camera uiCamera )
+    /// <param name="placer">戦闘UI上での位置・大きさを求めるクラス</param>
+    public void Init( CharacterFollowUiPlacer placer )
     {
-        _btlUiRectTransform = rect;
-        _btlUiCamera        = uiCamera;
+        _placer = placer;
     }
 
     /// <summary>

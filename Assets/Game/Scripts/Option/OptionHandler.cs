@@ -28,6 +28,9 @@ namespace Frontier.Option
         /// <summary>攻撃時に戦闘フィールドへ遷移し、寄りのカメラワークで映すか</summary>
         public bool IsAttackCloseUpEnabled => _saveData?.IsAttackCloseUpEnabled ?? false;
 
+        /// <summary>戦闘中、キャラクターを追従するUI(HPゲージ等)をカメラのズームに合わせて伸縮させるか</summary>
+        public bool IsFollowUiZoomScalingEnabled => _saveData?.IsFollowUiZoomScalingEnabled ?? false;
+
         /// <summary>戦闘中にCONFIRMを押している間の早送り倍率</summary>
         public float BattleFastForwardRate => BATTLE_FAST_FORWARD_RATES[GetBattleFastForwardRateIndex()];
 
@@ -53,6 +56,7 @@ namespace Frontier.Option
                     _inputFcd.SetGuideVisible( value );
                 } ),
                 new ToggleOptionItem( "ATTACK CLOSE-UP", _saveData.IsAttackCloseUpEnabled, value => _saveData.IsAttackCloseUpEnabled = value ),
+                new ToggleOptionItem( "ZOOM UI SCALING", _saveData.IsFollowUiZoomScalingEnabled, value => _saveData.IsFollowUiZoomScalingEnabled = value ),
                 new ChoiceOptionItem( "FAST FORWARD",
                     Array.ConvertAll( BATTLE_FAST_FORWARD_RATES, rate => $"x{rate:0.0}" ),
                     GetBattleFastForwardRateIndex(),

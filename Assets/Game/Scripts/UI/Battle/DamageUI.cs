@@ -1,10 +1,10 @@
-﻿using TMPro;
+﻿using Frontier.UI;
+using TMPro;
 using UnityEngine;
 
 public class DamageUI : UiMonoBehaviour
 {
-    private RectTransform _btlUiRectTransform;
-    private Camera _btlUiCamera;
+    private CharacterFollowUiPlacer _placer;    // 戦闘UI上での位置・大きさを求める
     private float _remainingTime = -1f;
     public TextMeshProUGUI damageText;
 
@@ -37,11 +37,10 @@ public class DamageUI : UiMonoBehaviour
         // 位置追従処理とは独立して進行させる
         if( CharacterTransform != null )
         {
-            var pos         = Vector2.zero;
-            var worldCamera = Camera.main;
-            var screenPos   = RectTransformUtility.WorldToScreenPoint( worldCamera, CharacterTransform.position );
-            RectTransformUtility.ScreenPointToLocalPointInRectangle( _btlUiRectTransform, screenPos, _btlUiCamera, out pos );
-            GetComponent<RectTransform>().localPosition = pos;
+            var rectTransform           = GetComponent<RectTransform>();
+            rectTransform.localPosition = _placer.WorldToLocal( CharacterTransform.position );
+            // 桁数に応じた縮小(ApplyFitScale)は子の_fitTargetで行うため、こちらとは掛け合わされる
+            rectTransform.localScale    = Vector3.one * _placer.FollowScale;
         }
 
         if( _remainingTime > 0f )
@@ -57,12 +56,10 @@ public class DamageUI : UiMonoBehaviour
     /// <summary>
     /// 初期化します
     /// </summary>
-    /// <param name="rect">BattleUISystemのRectTransform</param>
-    /// <param name="uiCamera">BattleUISystemに用いるUI用カメラ</param>
-    public void Init( RectTransform rect, Camera uiCamera )
+    /// <param name="placer">戦闘UI上での位置・大きさを求めるクラス</param>
+    public void Init( CharacterFollowUiPlacer placer )
     {
-        _btlUiRectTransform = rect;
-        _btlUiCamera        = uiCamera;
+        _placer = placer;
     }
 
     /// <summary>

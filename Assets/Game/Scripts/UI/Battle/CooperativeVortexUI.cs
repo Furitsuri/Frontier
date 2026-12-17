@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using Frontier.UI;
+using UnityEngine;
 
 /// <summary>
 /// 連携演出において、キャラクターの画面上の位置(2Dカメラ座標)に渦巻きエフェクトを表示するUIです。
@@ -8,8 +9,7 @@ public class CooperativeVortexUI : UiMonoBehaviour
 {
     [SerializeField] private float _rotationSpeed = 280f;   // 縮小中の回転速度(度/秒)
 
-    private RectTransform _btlUiRectTransform;
-    private Camera _btlUiCamera;
+    private CharacterFollowUiPlacer _placer;    // 戦闘UI上での位置・大きさを求める
     private RectTransform _selfRectTransform;
     private float _duration = -1f;
     private float _elapsed;
@@ -20,16 +20,13 @@ public class CooperativeVortexUI : UiMonoBehaviour
     {
         if( CharacterTransform == null ) { return; }
 
-        var worldCamera = Camera.main;
-        var screenPos   = RectTransformUtility.WorldToScreenPoint( worldCamera, CharacterTransform.position );
-        RectTransformUtility.ScreenPointToLocalPointInRectangle( _btlUiRectTransform, screenPos, _btlUiCamera, out var pos );
-        _selfRectTransform.localPosition = pos;
+        _selfRectTransform.localPosition = _placer.WorldToLocal( CharacterTransform.position );
 
         if( _duration > 0f )
         {
             _elapsed += Time.deltaTime;
             float rate = Mathf.Clamp01( _elapsed / _duration );
-            _selfRectTransform.localScale = Vector3.one * ( _initialScale * ( 1f - rate ) );
+            _selfRectTransform.localScale = Vector3.one * ( _initialScale * ( 1f - rate ) * _placer.FollowScale );
             _selfRectTransform.Rotate( 0f, 0f, _rotationSpeed * Time.deltaTime );
 
             if( rate >= 1f ) { Hide(); }
@@ -39,13 +36,11 @@ public class CooperativeVortexUI : UiMonoBehaviour
     /// <summary>
     /// 初期化します
     /// </summary>
-    /// <param name="rect">BattleUISystemのRectTransform</param>
-    /// <param name="uiCamera">BattleUISystemに用いるUI用カメラ</param>
-    public void Init( RectTransform rect, Camera uiCamera )
+    /// <param name="placer">戦闘UI上での位置・大きさを求めるクラス</param>
+    public void Init( CharacterFollowUiPlacer placer )
     {
-        _btlUiRectTransform = rect;
-        _btlUiCamera        = uiCamera;
-        _selfRectTransform  = GetComponent<RectTransform>();
+        _placer            = placer;
+        _selfRectTransform = GetComponent<RectTransform>();
     }
 
     /// <summary>
@@ -58,7 +53,7 @@ public class CooperativeVortexUI : UiMonoBehaviour
         _duration     = duration;
         _elapsed      = 0f;
         _initialScale = initialScale;
-        _selfRectTransform.localScale    = Vector3.one * initialScale;
+        _selfRectTransform.localScale    = Vector3.one * ( initialScale * _placer.FollowScale );
         _selfRectTransform.localRotation = Quaternion.identity;
         gameObject.SetActive( true );
     }

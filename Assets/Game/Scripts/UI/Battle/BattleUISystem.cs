@@ -82,6 +82,7 @@ namespace Frontier.UI
 
         private RectTransform _rectTransform;     // BattleUIのRectTransform
         private Camera _uiCamera;                 // UI表示用のカメラ
+        private CharacterFollowUiPlacer _followUiPlacer; // キャラクター等を追従するUIの、戦闘UI上での位置・大きさを求める
 
         public void Setup()
         {
@@ -102,10 +103,20 @@ namespace Frontier.UI
             GuideMessage?.Setup();
             TileHeight?.Setup();
 
-            HpGauges.Setup( _rectTransform, _uiCamera );
-            DamageValues.Setup( _rectTransform, _uiCamera );
-            CooperativeVortices.Setup( _rectTransform, _uiCamera );
-            AnimaRewardEffects.Setup( _rectTransform, _uiCamera );
+            LazyInject.GetOrCreate( ref _followUiPlacer, () => new CharacterFollowUiPlacer( _rectTransform, _uiCamera ) );
+
+            HpGauges.Setup( _followUiPlacer );
+            DamageValues.Setup( _followUiPlacer );
+            CooperativeVortices.Setup( _followUiPlacer );
+            AnimaRewardEffects.Setup( _followUiPlacer );
+        }
+
+        /// <summary>
+        /// キャラクターを追従するUI(HPゲージ・ダメージ数値・連携の渦巻き)の大きさの倍率を設定します(等倍=1)
+        /// </summary>
+        public void SetFollowUiScale( float scale )
+        {
+            _followUiPlacer.FollowScale = scale;
         }
 
         public void SetActiveLeftParameterWindow( bool isActive )
@@ -212,7 +223,7 @@ namespace Frontier.UI
         public AttackForecastIconUI CreateAttackForecastIcon( AttackForecastIconUI prefab )
         {
             var ui = Instantiate( prefab, HpGauges.transform.parent );
-            ui.Init( _rectTransform, _uiCamera );
+            ui.Init( _followUiPlacer );
             ui.Hide();
 
             return ui;

@@ -20,14 +20,13 @@ namespace Frontier.UI
         /// <summary>
         /// 初期化します
         /// </summary>
-        /// <param name="btlUiRect">BattleUISystemのRectTransform(表示位置の計算の基準)</param>
-        /// <param name="uiCamera">BattleUISystemに用いるUI用カメラ</param>
-        public void Setup( RectTransform btlUiRect, Camera uiCamera )
+        /// <param name="placer">戦闘UI上での位置・大きさを求めるクラス</param>
+        public void Setup( CharacterFollowUiPlacer placer )
         {
             _template.Setup();
-            _template.Init( btlUiRect, uiCamera );
+            _template.Init( placer );
 
-            _pool = new PerCharacterUiPool<DamageUI>( _template, transform, ui => ui.Init( btlUiRect, uiCamera ) );
+            _pool = new PerCharacterUiPool<DamageUI>( _template, transform, ui => ui.Init( placer ) );
         }
 
         /// <summary>

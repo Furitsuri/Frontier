@@ -14,9 +14,8 @@ namespace Frontier.UI
         [SerializeField] private RawImage _portraitImage;           // 枠内に収めるキャラクターの画像
         [SerializeField] private float _screenEdgeMargin = 60f;     // 画面端からアイコンの中心までの最小距離(キャンバス上の長さ)
 
-        private RectTransform _btlUiRectTransform;
+        private CharacterFollowUiPlacer _placer;    // 戦闘UI上での位置を求める(画面端に出すアイコンのため、ズームに合わせた伸縮は行わない)
         private RectTransform _selfRectTransform;
-        private Camera _btlUiCamera;
         private Canvas _canvas;
 
         /// <summary>
@@ -27,14 +26,12 @@ namespace Frontier.UI
         /// <summary>
         /// 初期化します
         /// </summary>
-        /// <param name="rect">BattleUISystemのRectTransform</param>
-        /// <param name="uiCamera">BattleUISystemに用いるUI用カメラ</param>
-        public void Init( RectTransform rect, Camera uiCamera )
+        /// <param name="placer">戦闘UI上での位置を求めるクラス</param>
+        public void Init( CharacterFollowUiPlacer placer )
         {
-            _btlUiRectTransform = rect;
-            _btlUiCamera        = uiCamera;
+            _placer             = placer;
             _selfRectTransform  = GetComponent<RectTransform>();
-            _canvas             = rect.GetComponentInParent<Canvas>();
+            _canvas             = placer.BattleUiRect.GetComponentInParent<Canvas>();
         }
 
         /// <summary>
@@ -51,8 +48,7 @@ namespace Frontier.UI
         /// <param name="screenPos">画面上の位置(ピクセル)</param>
         public void Show( Vector2 screenPos )
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle( _btlUiRectTransform, screenPos, _btlUiCamera, out var pos );
-            _selfRectTransform.localPosition = pos;
+            _selfRectTransform.localPosition = _placer.ScreenToLocal( screenPos );
 
             if( !gameObject.activeSelf ) { gameObject.SetActive( true ); }
         }

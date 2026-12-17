@@ -66,7 +66,11 @@ namespace Frontier
         void Update()
         {
             if( _activeSequence != null ) { _activeSequence.Update(); }
-            else                          { _followingHandler.Update(); }
+            else
+            {
+                _followingHandler.Update();
+                _sharedState.Presenter?.SetCameraZoomScale( _followingHandler.ZoomScale );   // キャラクターを追従するUIをズームに合わせて伸縮させるため
+            }
         }
 
         void LateUpdate()

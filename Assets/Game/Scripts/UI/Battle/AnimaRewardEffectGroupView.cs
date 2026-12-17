@@ -16,8 +16,7 @@ namespace Frontier.UI
         [Tooltip( "アニマ獲得エフェクトの複製元(兼1つ目のインスタンス)。自身の子として配置します" )]
         [SerializeField] private AnimaRewardEffectUI _template;
 
-        private RectTransform _btlUiRectTransform;
-        private Camera _btlUiCamera;
+        private CharacterFollowUiPlacer _placer;
 
         // 生成済みのインスタンス一覧(非アクティブなものを使い回す)
         private readonly List<AnimaRewardEffectUI> _effects = new List<AnimaRewardEffectUI>();
@@ -25,15 +24,13 @@ namespace Frontier.UI
         /// <summary>
         /// 初期化します
         /// </summary>
-        /// <param name="btlUiRect">BattleUISystemのRectTransform(表示位置の計算の基準)</param>
-        /// <param name="uiCamera">BattleUISystemに用いるUI用カメラ</param>
-        public void Setup( RectTransform btlUiRect, Camera uiCamera )
+        /// <param name="placer">戦闘UI上での位置・大きさを求めるクラス</param>
+        public void Setup( CharacterFollowUiPlacer placer )
         {
-            _btlUiRectTransform = btlUiRect;
-            _btlUiCamera        = uiCamera;
+            _placer = placer;
 
             _template.Setup();
-            _template.Init( _btlUiRectTransform, _btlUiCamera );
+            _template.Init( _placer );
             _effects.Clear();
             _effects.Add( _template );
         }
@@ -75,7 +72,7 @@ namespace Frontier.UI
 
             var newEffect = Instantiate( _template, transform );
             newEffect.Setup();
-            newEffect.Init( _btlUiRectTransform, _btlUiCamera );
+            newEffect.Init( _placer );
             _effects.Add( newEffect );
             return newEffect;
         }

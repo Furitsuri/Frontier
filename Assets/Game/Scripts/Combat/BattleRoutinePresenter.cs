@@ -21,6 +21,7 @@ namespace Frontier.Battle
 
         private CharacterParameterPresenter[] _parameterPresenters;
         private TileHeightPresenter _tileHeightPresenter;
+        private FollowUiScalePresenter _followUiScalePresenter;
         private StatusEffectIconPresenter _statusEffectIconPresenter;
         private SkillReservationPresenter _skillReservationPresenter;
         private StageClearPresenter _stageClearPresenter;
@@ -44,6 +45,7 @@ namespace Frontier.Battle
             };
 
             _tileHeightPresenter        = _hierarchyBld.InstantiateWithDiContainer<TileHeightPresenter>( false );
+            _followUiScalePresenter     = _hierarchyBld.InstantiateWithDiContainer<FollowUiScalePresenter>( false );
             _stageClearPresenter        = _hierarchyBld.InstantiateWithDiContainer<StageClearPresenter>( false );
             _phaseAnimationPresenter    = _hierarchyBld.InstantiateWithDiContainer<PhaseAnimationPresenter>( false );
             _statusEffectIconPresenter  = _hierarchyBld.InstantiateWithDiContainer<StatusEffectIconPresenter>( false );
@@ -120,6 +122,15 @@ namespace Frontier.Battle
             }
 
             _tileHeightPresenter.Update();
+            _followUiScalePresenter.Update();
+        }
+
+        /// <summary>
+        /// カメラのズーム操作による距離倍率を受け取ります(BattleCameraControllerから呼ばれます)
+        /// </summary>
+        public void SetCameraZoomScale( float zoomScale )
+        {
+            _followUiScalePresenter.SetCameraZoomScale( zoomScale );
         }
 
         public void SetActiveBattleUI( bool isActive )

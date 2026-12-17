@@ -23,12 +23,11 @@ namespace Frontier.UI
         /// <summary>
         /// 初期化します
         /// </summary>
-        /// <param name="btlUiRect">BattleUISystemのRectTransform(表示位置の計算の基準)</param>
-        /// <param name="uiCamera">BattleUISystemに用いるUI用カメラ</param>
-        public void Setup( RectTransform btlUiRect, Camera uiCamera )
+        /// <param name="placer">戦闘UI上での位置・大きさを求めるクラス</param>
+        public void Setup( CharacterFollowUiPlacer placer )
         {
             _template.Setup();
-            _template.Init( btlUiRect, uiCamera );
+            _template.Init( placer );
 
             // 渦の色は連携のテーマカラーに揃える(複製はテンプレートのマテリアルを引き継ぐため、複製前に適用する)
             var image = _template.GetComponent<Image>();
@@ -37,7 +36,7 @@ namespace Frontier.UI
                 image.material = CooperativeColorConfig.CreateThemedMaterial( image.material, VORTEX_COLOR_PROPERTY );
             }
 
-            _pool = new PerCharacterUiPool<CooperativeVortexUI>( _template, transform, ui => ui.Init( btlUiRect, uiCamera ) );
+            _pool = new PerCharacterUiPool<CooperativeVortexUI>( _template, transform, ui => ui.Init( placer ) );
         }
 
         /// <summary>
