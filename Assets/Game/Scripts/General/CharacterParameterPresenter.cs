@@ -123,7 +123,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
     /// <summary>
     /// 表示するスキルの使用予定(使用ONのスキル、スキルゲージの消費予定量、連携としての上乗せ分)を決定する処理を差し込みます。
     /// 未設定(null)のままなら、キャラクター自身の値(TmpParam)を表示します。
-    /// 上乗せ分は、通常の消費予定量の手前(残る側)のゲージを、別の色(CharacterParameterUI.CooperativeSurchargeBlinkColor)で点滅させて示します。
+    /// 上乗せ分は、通常の消費予定量の手前(残る側)のゲージを、別の色(連携のテーマカラー: CooperativeColorConfig.ThemeColor)で点滅させて示します。
     /// </summary>
     public void SetSkillUsePlanResolver( Func<Character, ( bool[] toggledOn, int gaugeConsumption, int cooperativeSurcharge )> resolver )
     {
@@ -470,7 +470,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
                     {
                         _blinkingElapsedTime += DeltaTimeProvider.DeltaTime;
                         _alpha      = Mathf.PingPong( _blinkingElapsedTime / _blinkingDuration, 1.0f );
-                        var color   = _parameterUI.CooperativeSurchargeBlinkColor;
+                        var color   = CooperativeColorConfig.Instance?.ThemeColor ?? Color.blue;
                         elem.color  = new Color( color.r, color.g, color.b, _alpha );
                     }
                     else

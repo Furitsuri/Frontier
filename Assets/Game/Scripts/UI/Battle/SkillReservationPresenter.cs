@@ -1,6 +1,7 @@
 ﻿using Frontier.Battle;
 using Frontier.Registries;
 using Frontier.StateMachine;
+using UnityEngine;
 using Zenject;
 
 namespace Frontier.UI
@@ -17,8 +18,15 @@ namespace Frontier.UI
         [Inject] private SkillActionReservationQueue _reservationQueue = null;
         [Inject] private PrefabRegistry _prefabReg = null;
 
+        // リムライトのマテリアル(Frontier/Character/RimLightOverlay)の、ふちの色のプロパティ名
+        private const string RIM_COLOR_PROPERTY = "_RimColor";
+
+        // ふちの色を連携のテーマカラーに揃えたリムライトのマテリアル(付加・解除の判定に同じものを用いるため、一度だけ生成して使い回す)
+        private Material _rimMaterial = null;
+
         public void Setup()
         {
+            _rimMaterial = CooperativeColorConfig.CreateThemedMaterial( _prefabReg.SkillReservationRimMaterial, RIM_COLOR_PROPERTY );
             _reservationQueue.OnChanged += Refresh;
         }
 
@@ -27,7 +35,7 @@ namespace Frontier.UI
         /// </summary>
         private void Refresh()
         {
-            var rimMaterial = _prefabReg.SkillReservationRimMaterial;
+            var rimMaterial = _rimMaterial;
             var hpGauges    = _uiSystem.BattleUi.HpGauges;
             foreach( var chara in hpGauges.GetDisplayedCharacters() )
             {

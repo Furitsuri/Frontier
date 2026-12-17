@@ -1,5 +1,6 @@
 ﻿using Frontier.Entities;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Frontier.UI
 {
@@ -14,6 +15,9 @@ namespace Frontier.UI
         [Tooltip( "キャラクターごとの渦巻きエフェクトの複製元。自身の子として配置し、非表示の状態で保持します" )]
         [SerializeField] private CooperativeVortexUI _template;
 
+        // 渦のマテリアル(Frontier/CircularBarrier)の、塗りの色のプロパティ名
+        private const string VORTEX_COLOR_PROPERTY = "_Color";
+
         private PerCharacterUiPool<CooperativeVortexUI> _pool;
 
         /// <summary>
@@ -25,6 +29,13 @@ namespace Frontier.UI
         {
             _template.Setup();
             _template.Init( btlUiRect, uiCamera );
+
+            // 渦の色は連携のテーマカラーに揃える(複製はテンプレートのマテリアルを引き継ぐため、複製前に適用する)
+            var image = _template.GetComponent<Image>();
+            if( null != image )
+            {
+                image.material = CooperativeColorConfig.CreateThemedMaterial( image.material, VORTEX_COLOR_PROPERTY );
+            }
 
             _pool = new PerCharacterUiPool<CooperativeVortexUI>( _template, transform, ui => ui.Init( btlUiRect, uiCamera ) );
         }
