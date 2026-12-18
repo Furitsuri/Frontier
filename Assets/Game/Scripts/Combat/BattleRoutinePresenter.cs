@@ -282,6 +282,31 @@ namespace Frontier.Battle
         }
 
         /// <summary>
+        /// 連携攻撃の1回分の命中のダメージ表記を、同じキャラクター上で表示中の他の表記と重ならない位置へ表示します
+        /// </summary>
+        public void ShowCooperativeDamageOnCharacter( Character chara, int hpChange, float duration )
+        {
+            _uiSystem.BattleUi.ShowCooperativeDamageOnCharacter( chara, hpChange, duration );
+        }
+
+        /// <summary>
+        /// 連携攻撃の終了時に、指定キャラクターが受けた合計ダメージを表示します
+        /// </summary>
+        /// <param name="totalHpChange">連携攻撃で受けたHPの変動量の合計(負の値でダメージ)</param>
+        public void ShowCooperativeDamageTotal( Character chara, int totalHpChange )
+        {
+            _uiSystem.BattleUi.CooperativeDamageValues?.ShowTotal( chara, totalHpChange );
+        }
+
+        /// <summary>
+        /// 連携攻撃の合計ダメージを表示中かを返します
+        /// </summary>
+        public bool IsShowingCooperativeDamageTotal()
+        {
+            return _uiSystem.BattleUi.CooperativeDamageValues?.IsShowingTotal() ?? false;
+        }
+
+        /// <summary>
         /// 回復行動の結果として、指定キャラクターに回復量を表示します(回復量が0の場合は表示しません)。
         /// durationが負の値の場合は自動非表示を行いません。
         /// </summary>
@@ -481,6 +506,7 @@ namespace Frontier.Battle
         private void CleanupDamageUIs()
         {
             _uiSystem.BattleUi.DamageValues.Cleanup();
+            _uiSystem.BattleUi.CooperativeDamageValues?.Cleanup();
         }
 
         static public int GetLayerMaskIndexFromWinType( ParameterWindowType winType )

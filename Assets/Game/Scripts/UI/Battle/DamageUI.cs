@@ -24,6 +24,12 @@ public class DamageUI : UiMonoBehaviour
 
     public Transform CharacterTransform { get; set; }
 
+    /// <summary>
+    /// キャラクターの位置からずらして表示する量(UI上の座標。追従UIの伸縮に合わせて拡縮されます)。
+    /// 連携攻撃で、同じキャラクターへの複数のダメージ表記が重ならないようにするために使用します
+    /// </summary>
+    public Vector2 ScreenOffset { get; set; } = Vector2.zero;
+
     void Update()
     {
         // 表示指示の時点で親階層が非アクティブだった場合、TMPが文字幅を測れないため、ここで改めて枠に収める
@@ -38,7 +44,7 @@ public class DamageUI : UiMonoBehaviour
         if( CharacterTransform != null )
         {
             var rectTransform           = GetComponent<RectTransform>();
-            rectTransform.localPosition = _placer.WorldToLocal( CharacterTransform.position );
+            rectTransform.localPosition = ( Vector3 ) ( _placer.WorldToLocal( CharacterTransform.position ) + ScreenOffset * _placer.FollowScale );
             // 桁数に応じた縮小(ApplyFitScale)は子の_fitTargetで行うため、こちらとは掛け合わされる
             rectTransform.localScale    = Vector3.one * _placer.FollowScale;
         }

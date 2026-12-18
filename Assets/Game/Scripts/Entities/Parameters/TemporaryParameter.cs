@@ -28,6 +28,9 @@ namespace Frontier.Entities
         public int TotalExpectedHpChange;
         // 連携攻撃において、このキャラクターに予定されている残りヒット数(0なら通常攻撃、または連携攻撃対象外)
         public int RemainingCooperativeHits;
+        // 連携攻撃において、このキャラクターが受けた命中の数と、それによるHPの変動量の合計(連携攻撃の終了時の合計ダメージの表示に使用)
+        public int CooperativeHitsReceived;
+        public int CooperativeHpChangeTotal;
 
         public void Setup()
         {
@@ -57,6 +60,7 @@ namespace Frontier.Entities
             IsSkillQueued = false;
             TotalExpectedHpChange = ExpectedHpChange = SkillGaugeConsumption = 0;
             RemainingCooperativeHits = 0;
+            CooperativeHitsReceived = CooperativeHpChangeTotal = 0;
         }
 
         /// <summary>
@@ -142,11 +146,26 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 連携攻撃における残りヒット数を1消費します(0未満にはなりません)
+        /// 連携攻撃の残りヒット数と、受けた命中の数・HPの変動量の合計を0に戻します
         /// </summary>
-        public void ConsumeCooperativeHit()
+        public void ClearCooperativeHits()
         {
-            if( 0 < RemainingCooperativeHits ) { --RemainingCooperativeHits; }
+            RemainingCooperativeHits = CooperativeHitsReceived = CooperativeHpChangeTotal = 0;
+        }
+
+        /// <summary>
+        /// 攻撃を1回受けた際に呼び出します。連携攻撃の命中であれば、残りヒット数を1消費し、受けた命中の数とHPの変動量を合計へ加えます
+        /// </summary>
+        /// <param name="hpChange">この命中によるHPの変動量</param>
+        /// <returns>連携攻撃の命中であったか(残りヒット数が残っていたか)</returns>
+        public bool RecordCooperativeHit( int hpChange )
+        {
+            if( RemainingCooperativeHits <= 0 ) { return false; }
+
+            --RemainingCooperativeHits;
+            ++CooperativeHitsReceived;
+            CooperativeHpChangeTotal += hpChange;
+            return true;
         }
 
         public void SetUseableSkillFlag( int index, bool isUseable )

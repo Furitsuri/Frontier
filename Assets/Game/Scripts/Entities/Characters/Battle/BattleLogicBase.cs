@@ -41,7 +41,7 @@ protected Character _opponent                                       = null;
 
         /// <summary>
         /// 攻撃アニメーションのイベント等で、設定済みの攻撃対象へ攻撃を与えた際(HitAttackTargets)に、与えた命中の数(対象の数)を通知します。
-        /// スキルによる攻撃が、予定していた命中を全て与え終えたかの判定に用います(SkillActionBase.HasDealtAllHits)
+        /// スキルによる攻撃が、最初の命中を与えたかの判定に用います(SkillActionBase.HasDealtFirstHit)
         /// </summary>
         public event Action<int> OnAttackTargetsHit;
         private Func<Character, int> _getAttackHpChange                     = null;                 // 攻撃対象のHPの変動量(1回分)を取得する処理
@@ -68,7 +68,7 @@ protected Character _opponent                                       = null;
         public bool WouldBeDefeatedBy( int hpChange )
         {
             var owner = _readOnlyOwner.Value;
-            // 受けた際に残りヒット数を1消費するため(TemporaryParameter.ConsumeCooperativeHit)、残りが1以下であればこの1回が最後となる
+            // 受けた際に残りヒット数を1消費するため(TemporaryParameter.RecordCooperativeHit)、残りが1以下であればこの1回が最後となる
             return ( owner.GetStatusRef.CurHP + hpChange ) <= 0 && owner.BattleParams.TmpParam.RemainingCooperativeHits <= 1;
         }
         public ActionRangeController ActionRangeCtrl => _actionRangeCtrl;           // 行動範囲管理クラスの取得
@@ -500,7 +500,7 @@ protected Character _opponent                                       = null;
             var owner = _readOnlyOwner.Value;
 
             owner.GetStatusRef.CurHP += hpChange;
-            owner.BattleParams.TmpParam.ConsumeCooperativeHit();
+            bool isCooperativeHit = owner.BattleParams.TmpParam.RecordCooperativeHit( hpChange );
 
             if( IsDefeated )
             {
@@ -514,7 +514,9 @@ protected Character _opponent                                       = null;
 
             // ダメージを与えられなかった場合("No Damage"と表示される場合)は、攻撃の種別によらず、攻撃を弾く共通の音を鳴らす
             _sePlayer.Play( ( hpChange == 0 ) ? _prefabReg.NoDamageSe : hitSe );
-            _presenter.ShowDamageOnCharacter( owner, hpChange, damageDisplayTime );
+            // 連携攻撃の命中は、立て続けに当たる他の命中の表記と重ならないよう、連携攻撃用の表記で表示する
+            if( isCooperativeHit )  { _presenter.ShowCooperativeDamageOnCharacter( owner, hpChange, damageDisplayTime ); }
+            else                    { _presenter.ShowDamageOnCharacter( owner, hpChange, damageDisplayTime ); }
         }
 
         /// <summary>
@@ -580,8 +582,8 @@ protected Character _opponent                                       = null;
             _opponent = null;   // 対戦相手情報をリセット
             _attackTargets.Clear();
             _getAttackHpChange = null;
-            // 連携攻撃で予定されていたヒットが残っていても、次の戦闘へは持ち越さない
-            owner.BattleParams.TmpParam.SetRemainingCooperativeHits( 0 );
+            // 連携攻撃で予定されていたヒットが残っていても、次の戦闘へは持ち越さない(受けた命中の合計も同様)
+            owner.BattleParams.TmpParam.ClearCooperativeHits();
             ResetUseSkills();   // 使用スキル情報をリセット
 
             // 使用ONのまま攻撃を受けたスキル(防御時のGUARD等)のフラグもリセットする

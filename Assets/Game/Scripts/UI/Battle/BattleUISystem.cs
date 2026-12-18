@@ -56,6 +56,9 @@ namespace Frontier.UI
         [Header( "DamageValueGroupView" )]
         public DamageValueGroupView DamageValues; // ダメージ表記の生成・管理（EffectLayerに配置）
 
+        [Header( "CooperativeDamageValueGroupView" )]
+        public CooperativeDamageValueGroupView CooperativeDamageValues; // 連携攻撃のダメージ表記(命中ごと・合計)の生成・管理（EffectLayerに配置）
+
         [Header( "CharacterHpGaugeGroupView" )]
         public CharacterHpGaugeGroupView HpGauges; // キャラクター頭上の常時表示HPゲージの生成・管理（CharacterFollowLayerに配置）
 
@@ -107,6 +110,7 @@ namespace Frontier.UI
 
             HpGauges.Setup( _followUiPlacer );
             DamageValues.Setup( _followUiPlacer );
+            CooperativeDamageValues?.Setup( _followUiPlacer );
             CooperativeVortices.Setup( _followUiPlacer );
             AnimaRewardEffects.Setup( _followUiPlacer );
         }
@@ -177,6 +181,16 @@ namespace Frontier.UI
         {
             ( string text, Color color ) = ResolveDamageContent( hpChange );
             DamageValues.Show( chara, text, color, duration );
+        }
+
+        /// <summary>
+        /// 連携攻撃の1回分の命中のダメージ表記を、同じキャラクター上で表示中の他の表記と重ならない位置へ表示します。
+        /// 文言と色の決定は ShowDamageOnCharacter と同様です
+        /// </summary>
+        public void ShowCooperativeDamageOnCharacter( Character chara, int hpChange, float duration )
+        {
+            ( string text, Color color ) = ResolveDamageContent( hpChange );
+            CooperativeDamageValues?.ShowHit( chara, text, color, duration );
         }
 
         /// <summary>

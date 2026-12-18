@@ -13,10 +13,13 @@ namespace Frontier.Sequences
     /// 連携スキルシーケンス。
     /// コマンド名を表示した後、エントリを「組」(同時に発動する攻撃のまとまり)ごとに順番に発動し、全エントリが完了したら終了します。
     /// 組は、エントリの並び順に、直前のエントリたちと攻撃対象が重ならない限り同じ組へ加えて作ります(BuildWaves)。
-    /// 次の組は、今の組の全エントリが予定していた命中を全て与え終えた(最後のダメージが表示された)瞬間に発動します
-    /// (命中を与え終えないままスキルが終了した場合も、その時点で与え終えたものとみなします)。
+    /// 次の組は、今の組の全エントリが最初の命中を与えた(最初のダメージが表示された)瞬間に発動します。多段攻撃であっても残りの命中は待たず、次の組の攻撃と並行して続きます
+    /// (命中を与えないままスキルが終了した場合も、その時点で与えたものとみなします)。
     /// カメラは、直前のCooperativeVortexIntroSequenceが開始した連携攻撃用のカメラを引き継いで使い続け、
     /// 各組の発動タイミングで、その組の使用者へ注目させます(BattleCameraController.FocusCooperativeAttackers)。全エントリの完了後、通常のカメラの位置へ戻り終えてから終了します。
+    /// 複数のエントリ(使用者)から攻撃される対象については、その対象を攻撃する最後のエントリがスキルの処理を終えた時点で、受けた合計ダメージを表示します
+    /// (倒した対象の死亡アニメーションの完了は待ちません。1つのエントリからしか攻撃されない対象は、多段攻撃であっても表示しません)。
+    /// カメラを戻すのは、全エントリの完了(倒した対象の死亡アニメーションの完了を含む)と、合計ダメージの表示の終了の両方を待ってからです。
     /// なお、全エントリの完了時に、予定のヒットが残ったままHPが0以下となっている参加者がいれば、倒れたことを確定させ、その死亡アニメーションの完了を待ってからカメラを戻します(ConfirmPendingDefeats)。
     /// </summary>
     public class CooperativeSkillSequence : ISequence
@@ -40,6 +43,9 @@ namespace Frontier.Sequences
         // 連携に参加したキャラクター(各エントリの使用者と攻撃対象)。終了時の後片付けの対象
         private readonly List<Character> _participants = new List<Character>();
 
+        // 合計ダメージを表示する(複数のエントリから攻撃される)対象と、その対象を攻撃するエントリの添字の一覧。表示したものから取り除く
+        private readonly List<( Character target, List<int> entryIndices )> _pendingTotals = new List<( Character, List<int> )>();
+
         // 全エントリの完了時に、倒れたことを確定させた(予定のヒットが残っていた)参加者の、死亡アニメーションの完了待ち
         private readonly DeathAnimationWaiter _pendingDeathWaiter = new DeathAnimationWaiter();
 
@@ -58,6 +64,7 @@ namespace Frontier.Sequences
 
             AssignRemainingCooperativeHits();
             CollectParticipants();
+            CollectPendingTotals();
             BuildWaves();
 
             // コマンド名表示前に全エントリのゴーストを非表示
@@ -100,7 +107,7 @@ namespace Frontier.Sequences
         /// <summary>
         /// エントリを、同時に発動する組に分けます。
         /// エントリの並び順に、今の組のどのエントリとも攻撃対象が重ならなければ今の組へ加え、重なる場合は新しい組を始めます
-        /// (同じ対象への攻撃は、前の攻撃の最後のダメージが表示されてから発動させるため)
+        /// (同じ対象への攻撃は、前の攻撃の最初のダメージが表示されてから発動させるため)
         /// </summary>
         private void BuildWaves()
         {
@@ -140,11 +147,14 @@ namespace Frontier.Sequences
                 _finished[i] = _entries[i].SkillAction.Update();
             }
 
+            // 対象を攻撃する最後のエントリがスキルの処理を終えたら、倒した対象の死亡アニメーションの完了を待たずに合計ダメージを表示する
+            ShowFinishedDamageTotals();
+
             if( _phase == Phase.ACTIVATING )
             {
                 if( _nextWaveIndex < _waves.Count )
                 {
-                    if( HasCurrentWaveDealtAllHits() ) { ActivateWave( _nextWaveIndex ); }
+                    if( HasCurrentWaveDealtFirstHit() ) { ActivateWave( _nextWaveIndex ); }
                 }
                 else
                 {
@@ -158,6 +168,9 @@ namespace Frontier.Sequences
                 {
                     if( !_finished[i] ) { return false; }
                 }
+
+                // 合計ダメージの表示が終わるまでは次へ進まない
+                if( 0 < _pendingTotals.Count || _btlRtnCtrl.BtlPresenter.IsShowingCooperativeDamageTotal() ) { return false; }
 
                 ConfirmPendingDefeats();
                 _phase = Phase.WAITING_PENDING_DEATHS;
@@ -177,15 +190,23 @@ namespace Frontier.Sequences
         }
 
         /// <summary>
-        /// 直前に発動した組の全エントリが、予定していた命中を全て与え終えたか(またはスキルを終えたか)を返します
+        /// 直前に発動した組の全エントリが、最初の命中を与えたか(またはスキルを終えたか)を返します
         /// </summary>
-        private bool HasCurrentWaveDealtAllHits()
+        private bool HasCurrentWaveDealtFirstHit()
         {
             foreach( int index in _waves[_nextWaveIndex - 1] )
             {
-                if( !_finished[index] && !_entries[index].SkillAction.HasDealtAllHits ) { return false; }
+                if( !_finished[index] && !_entries[index].SkillAction.HasDealtFirstHit ) { return false; }
             }
             return true;
+        }
+
+        /// <summary>
+        /// 指定のエントリが発動済みで、スキル自体の処理を終えたか(倒した対象の死亡アニメーションの完了は問いません)を返します
+        /// </summary>
+        private bool IsActionFinished( int entryIndex )
+        {
+            return IsStarted( entryIndex ) && ( _finished[entryIndex] || _entries[entryIndex].SkillAction.IsActionFinished );
         }
 
         /// <summary>
@@ -237,6 +258,52 @@ namespace Frontier.Sequences
         private void CollectParticipants()
         {
             CooperativeSkillEntry.CollectParticipants( _entries, _btlRtnCtrl.BtlCharaCdr, _participants );
+        }
+
+        /// <summary>
+        /// 複数のエントリから攻撃される対象と、その対象を攻撃するエントリを集めます。
+        /// 攻撃対象は死亡するとキーで取得出来なくなるため、ダメージを与える前(シーケンスの開始時)に参照を確保しておきます
+        /// </summary>
+        private void CollectPendingTotals()
+        {
+            _pendingTotals.Clear();
+
+            var entryIndicesByKey = new Dictionary<CharacterKey, List<int>>();
+            for( int i = 0; i < _entries.Count; ++i )
+            {
+                if( _entries[i].AttackTargetCharaKeys == null ) { continue; }
+
+                foreach( var key in _entries[i].AttackTargetCharaKeys )
+                {
+                    if( !entryIndicesByKey.TryGetValue( key, out var indices ) ) { entryIndicesByKey[key] = indices = new List<int>(); }
+                    if( !indices.Contains( i ) ) { indices.Add( i ); }
+                }
+            }
+
+            foreach( var pair in entryIndicesByKey )
+            {
+                if( pair.Value.Count < 2 ) { continue; }
+
+                var target = _btlRtnCtrl.BtlCharaCdr.GetCharacter( pair.Key );
+                if( null != target ) { _pendingTotals.Add( ( target, pair.Value ) ); }
+            }
+        }
+
+        /// <summary>
+        /// 合計ダメージを表示する対象のうち、その対象を攻撃する全エントリがスキルの処理を終えたものについて、受けた合計ダメージを表示します。
+        /// 後片付け(ResetParticipants)で合計が0に戻されるため、Endより前に行います
+        /// </summary>
+        private void ShowFinishedDamageTotals()
+        {
+            for( int i = _pendingTotals.Count - 1; 0 <= i; --i )
+            {
+                var ( target, entryIndices ) = _pendingTotals[i];
+                if( !entryIndices.All( IsActionFinished ) ) { continue; }
+
+                var tmpParam = target.BattleParams.TmpParam;
+                if( 0 < tmpParam.CooperativeHitsReceived ) { _btlRtnCtrl.BtlPresenter.ShowCooperativeDamageTotal( target, tmpParam.CooperativeHpChangeTotal ); }
+                _pendingTotals.RemoveAt( i );
+            }
         }
 
         /// <summary>

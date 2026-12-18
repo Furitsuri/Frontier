@@ -61,15 +61,14 @@ namespace Frontier.Combat
         /// </summary>
         public virtual int HitNumPerTarget => 0;
 
-        // このスキルが与える予定の命中の総数(対象1体あたりの命中回数×開始時の対象の数)と、これまでに与えた命中の数
-        private int _expectedHitNum = 0;
+        // これまでに与えた命中の数
         private int _dealtHitNum    = 0;
 
         /// <summary>
-        /// 予定していた命中を全て与え終えたか(最後のダメージが表示されたか)。
-        /// 連携攻撃において、次の攻撃者が発動するタイミングの判定に用います。命中を予定しないスキルは常にfalseです
+        /// 最初の命中を与えたか(最初のダメージが表示されたか)。
+        /// 連携攻撃において、次の攻撃者が発動するタイミングの判定に用います。命中を与えないスキルは常にfalseです
         /// </summary>
-        public bool HasDealtAllHits => 0 < _expectedHitNum && _expectedHitNum <= _dealtHitNum;
+        public bool HasDealtFirstHit => 0 < _dealtHitNum;
 
         public SkillActionBase( Character owner )
         {
@@ -110,7 +109,6 @@ namespace Frontier.Combat
             _isWaitingForDeaths = false;
 
             // 命中は、スキル自身がダメージを与える場合(ApplyDamageToTarget)と、使用者の攻撃アニメーションのイベントで与える場合(BattleLogicBase.HitAttackTargets)の両方を数える
-            _expectedHitNum = HitNumPerTarget * _targetCharacters.Count;
             _dealtHitNum    = 0;
             if( _owner?.BattleLogic != null ) { _owner.BattleLogic.OnAttackTargetsHit += CountDealtHits; }
 
@@ -125,6 +123,11 @@ namespace Frontier.Combat
 
             if( _cameraProcess != null ) { _btlCamCtrl?.EndSkillCameraProcess(); }
         }
+
+        /// <summary>
+        /// スキル自体の処理を終えたか(倒した対象の死亡アニメーションの完了は問いません)
+        /// </summary>
+        public bool IsActionFinished => _isWaitingForDeaths;
 
         /// <summary>
         /// スキルを更新します。スキル自体の処理を終えた後も、倒した対象の死亡アニメーションが完了するまではシーケンスを終了しません。
