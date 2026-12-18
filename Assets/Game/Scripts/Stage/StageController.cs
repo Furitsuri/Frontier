@@ -41,6 +41,15 @@ namespace Frontier.Stage
         #region PUBLIC_METHOD
 
         /// <summary>
+        /// 読込時に生成した StageProp のモデルをすべて破棄します。
+        /// デバッグのステージ編集等、編集側が独自に管理するモデルへ置き換える場合に呼び出してください
+        /// </summary>
+        public void DestroySpawnedStagePropVisuals()
+        {
+            _stageFileLoader.DestroySpawnedStagePropVisuals();
+        }
+
+        /// <summary>
         /// 初期化を行います
         /// </summary>
         /// <param name="btlCameraCtrl">戦闘用のカメラ</param>

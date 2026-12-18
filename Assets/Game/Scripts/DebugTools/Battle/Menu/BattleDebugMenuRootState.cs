@@ -14,6 +14,7 @@ namespace Frontier.DebugTools.Battle
         {
             NOTICE = 0,
             FILE_LIST,
+            STAGE_EDIT,
         }
 
         [Inject] private BattleDebugSetupSource _setupSource = null;
@@ -93,6 +94,10 @@ namespace Frontier.DebugTools.Battle
                     FinishMenu( BattleDebugMenuResult.START_BATTLE );
                     break;
 
+                case BattleDebugMenuItem.EDIT_STAGE:
+                    TransitState( ( int ) TransitTag.STAGE_EDIT );
+                    break;
+
                 case BattleDebugMenuItem.LOAD_FILE:
                     OpenFileList( BattleDebugFileListContext.Mode.LOAD );
                     break;
@@ -102,7 +107,7 @@ namespace Frontier.DebugTools.Battle
                     break;
 
                 default:
-                    // 味方編集・敵編集・ステージ編集は後の段階で実装する
+                    // 味方編集・敵編集は後の段階で実装する
                     OpenNotice( NotImplementedMessage );
                     break;
             }

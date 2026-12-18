@@ -23,23 +23,10 @@ namespace Frontier.DebugTools.StageEditor
 
         [Inject] private HierarchyBuilderBase _hierarchyBld   = null;
         [Inject] private GridCursorController _gridCursorCtrl = null;
-        [Inject] private StageEditorController.StageEditRefParams _refParams = null;
 
-        private Action<EditActionContext> PlaceTileCallback;
-        private Action<EditActionContext> ResizeTileGridCallback;
-        private Action<EditActionContext> ToggleDeployableCallback;
-        private Action<EditActionContext> PlaceEnemyCallback;
-        private Action<EditActionContext> EditEnemyCallback;
-        private Action<EditActionContext> DeleteEnemyCallback;
-        private Action<EditActionContext> PlaceStagePropCallback;
-        private Action<EditActionContext> EditStagePropCallback;
-        private Action<EditActionContext> DeleteStagePropCallback;
-        private Action<EditActionContext> ApplyBackgroundColorCallback;
-        private Func <int, StageEditMode> ChangeEditModeCallback;
-
-        private StageEditorEditBase _currentEdit            = null;
-        private StageEditorEditBase[] _editClasses          = null;
-        private Action<EditActionContext>[]  _editCallbacks  = null;
+        private StageEditCallbacks _callbacks               = null;
+        private Action<StageEditMode> _onModeChanged        = null;
+        private StageEditModeController _modeCtrl           = null;
         private StageEditMode _editMode                     = StageEditMode.NONE;
 
         // オービットカメラ（注視点=グリッドカーソルを中心に回り込む）の状態
@@ -49,63 +36,24 @@ namespace Frontier.DebugTools.StageEditor
 
         public GameObject[] tilePrefabs;
 
-        public void SetCallbacks( Action<EditActionContext> placeTileCb, Action<EditActionContext> risizeTileGridCb, Action<EditActionContext> toggleDeployableCb, Action<EditActionContext> placeEnemyCb, Action<EditActionContext> editEnemyCb, Action<EditActionContext> deleteEnemyCb, Action<EditActionContext> placeStagePropCb, Action<EditActionContext> editStagePropCb, Action<EditActionContext> deleteStagePropCb, Action<EditActionContext> applyBackgroundColorCb, Func<int, StageEditMode> changeEditModeCb )
+        /// <param name="callbacks">各モードの編集クラスが確定時に呼び出す編集処理</param>
+        /// <param name="initialMode">最初の編集モード</param>
+        /// <param name="onModeChanged">編集モードが切り替わった際の処理</param>
+        public void SetCallbacks( StageEditCallbacks callbacks, StageEditMode initialMode, Action<StageEditMode> onModeChanged )
         {
-            PlaceTileCallback           = placeTileCb;
-            ResizeTileGridCallback      = risizeTileGridCb;
-            ToggleDeployableCallback    = toggleDeployableCb;
-            PlaceEnemyCallback          = placeEnemyCb;
-            EditEnemyCallback           = editEnemyCb;
-            DeleteEnemyCallback         = deleteEnemyCb;
-            PlaceStagePropCallback      = placeStagePropCb;
-            EditStagePropCallback       = editStagePropCb;
-            DeleteStagePropCallback     = deleteStagePropCb;
-            ApplyBackgroundColorCallback = applyBackgroundColorCb;
-            ChangeEditModeCallback      = changeEditModeCb;
-            _editMode                   = ChangeEditModeCallback(0);  // コールバック設定の際に0を指定してコールすることで現在のeditModeを設定
+            _callbacks      = callbacks;
+            _editMode       = initialMode;
+            _onModeChanged  = onModeChanged;
         }
 
         public override void Init( object context )
         {
             base.Init( context );
 
-            // エディットモード毎に編集出来る内容を切り替えるため、各エディットクラスを配列内に挿入
-            _editClasses = new StageEditorEditBase[( int ) StageEditMode.NUM]
-            {
-                _hierarchyBld.InstantiateWithDiContainer<StageEditorEditTileInformation>(false),
-                _hierarchyBld.InstantiateWithDiContainer<StageEditorEditRowAndColumn>(false),
-                _hierarchyBld.InstantiateWithDiContainer<StageEditorEditDeployableTile>(false),
-                _hierarchyBld.InstantiateWithDiContainer<StageEditorEditEnemyCursor>(false),
-                _hierarchyBld.InstantiateWithDiContainer<StageEditorEditStagePropCursor>(false),
-                _hierarchyBld.InstantiateWithDiContainer<StageEditorEditBackgroundColor>(false),
-            };
-
-            // EDIT_ENEMY の StageEditorEditEnemyCursor に配置・編集・削除コールバックを渡す
-            var enemyCursor = (StageEditorEditEnemyCursor)_editClasses[( int ) StageEditMode.EDIT_ENEMY];
-            enemyCursor.SetEnemyCallbacks( PlaceEnemyCallback, EditEnemyCallback, DeleteEnemyCallback );
-
-            // EDIT_STAGE_PROP の StageEditorEditStagePropCursor に配置・編集・削除コールバックを渡す
-            var stagePropCursor = (StageEditorEditStagePropCursor)_editClasses[( int ) StageEditMode.EDIT_STAGE_PROP];
-            stagePropCursor.SetStagePropCallbacks( PlaceStagePropCallback, EditStagePropCallback, DeleteStagePropCallback );
-
-            _editCallbacks = new Action<EditActionContext>[( int ) StageEditMode.NUM]
-            {
-                PlaceTileCallback,
-                ResizeTileGridCallback,
-                ToggleDeployableCallback,
-                PlaceEnemyCallback,         // カーソルクラスは内部で使わないが配列は維持
-                PlaceStagePropCallback,     // カーソルクラスは内部で使わないが配列は維持
-                ApplyBackgroundColorCallback,
-            };
-
-            // 前/次モードへの切替コールバックを公開する。ColorPickerWindow等、Game Viewのフォーカスに
-            // 依存しない経路(EditorWindow自身のEvent.current等)からモード切替を呼べるようにするため。
-            _refParams.GoToPreviousMode = GoToPreviousMode;
-            _refParams.GoToNextMode     = GoToNextMode;
-
-            _currentEdit = _editClasses[(int)_editMode];
-            SetCurrentEditRefreshCallback();
-            _currentEdit.Init( _editCallbacks[( int ) _editMode] );
+            // エディットモード毎に編集出来る内容を切り替える。
+            // 保存・読込から戻った際にも Init が呼ばれるため、直前の編集モードから再開する
+            LazyInject.GetOrCreate( ref _modeCtrl, () => _hierarchyBld.InstantiateWithDiContainer<StageEditModeController>( false ) );
+            _modeCtrl.Init( StageEditModeController.AllModes, _editMode, _callbacks, OnModeChanged, RefreshInputCodes );
 
             // オービットカメラを初期化（カメラは BattleCameraController プレハブが提供する Camera.main）
             _camera      = Camera.main;
@@ -115,7 +63,7 @@ namespace Frontier.DebugTools.StageEditor
 
         public override bool Update()
         {
-            _currentEdit.Update();
+            _modeCtrl.Update();
 
             UpdateCameraTransform();
 
@@ -159,25 +107,7 @@ namespace Frontier.DebugTools.StageEditor
         {
             int hashCode = GetInputCodeHash();
 
-            string sub12Label = _currentEdit.GetSub12Label();
-            string sub34Label = _currentEdit.GetSub34Label();
-
-            InputCode sub12Code = sub12Label != null
-                ? (InputCode)(new GuideIcon[] { GuideIcon.SUB1, GuideIcon.SUB2 }, sub12Label,
-                    new EnableCallback[] { CanAcceptSub1, CanAcceptSub2 },
-                    new IAcceptInputBase[] { new AcceptContextInput( AcceptSub1 ), new AcceptContextInput( AcceptSub2 ) },
-                    0.0f, hashCode)
-                : null;
-
-            // 値の増減(Sub3/Sub4)は押しっぱなしでも受け付けられるよう、DownRepeatモード+インターバルで登録する
-            InputCode sub34Code = sub34Label != null
-                ? (InputCode)(new GuideIcon[] { GuideIcon.SUB3, GuideIcon.SUB4 }, sub34Label,
-                    new EnableCallback[] { CanAcceptSub3, CanAcceptSub4 },
-                    new IAcceptInputBase[] { new AcceptContextInput( AcceptSub3 ), new AcceptContextInput( AcceptSub4 ) },
-                    STAGE_EDITOR_VALUE_REPEAT_INTERVAL, hashCode, InputTriggerMode.DownRepeat)
-                : null;
-
-            InputCode cancelCode = _currentEdit.CanAcceptCancel()
+            InputCode cancelCode = _modeCtrl.CanAcceptEditCancel()
                 ? (InputCode)(GuideIcon.CANCEL, "BACK", CanAcceptCancel, new AcceptContextInput( AcceptCancel ), 0.0f, hashCode)
                 : null;
 
@@ -186,111 +116,24 @@ namespace Frontier.DebugTools.StageEditor
             InputCode cameraCode = (InputCode)(new GuideIcon[] { GuideIcon.POINTER_MOVE, GuideIcon.POINTER_RIGHT }, "CAMERA\nMOVE", CanAcceptCamera, new AcceptContextInput( AcceptCameraInput ), 0.0f, hashCode);
             cameraCode.RepeatDelay = 0f;
 
+            _inputFcd.RegisterInputCodes( _modeCtrl.CreateInputCodes( hashCode ) );
             _inputFcd.RegisterInputCodes(
-                (GuideIcon.ALL_CURSOR, "SELECT",    CanAcceptInputAlways, new AcceptContextInput( AcceptDirection ), 0.1f, hashCode),
-                (GuideIcon.CONFIRM, "APPLY",        CanAcceptInputAlways, new AcceptContextInput( AcceptConfirm ), 0.0f, hashCode),
-                (new GuideIcon[] { GuideIcon.TOOL, GuideIcon.INFO }, "MODE\nCHANGE", new EnableCallback[] { CanAcceptTool, CanAcceptInfo }, new IAcceptInputBase[] { new AcceptContextInput( AcceptTool ), new AcceptContextInput( AcceptInfo ) }, 0.0f, hashCode),
                 (GuideIcon.OPT1, "LOAD",            CanAcceptInputAlways, new AcceptContextInput( AcceptOptional1 ), 0.0f, hashCode),
                 (GuideIcon.OPT2, "SAVE",            CanAcceptInputAlways, new AcceptContextInput( AcceptOptional2 ), 0.0f, hashCode),
-                sub12Code,
-                sub34Code,
                 cancelCode,
                 cameraCode,
                 (GuideIcon.DEBUG_MENU, "FILE\nNAME", CanAcceptInputAlways, new AcceptContextInput( AcceptDebugTransition ), 0.0f, hashCode)
             );
         }
 
-        protected override bool CanAcceptTool() { return 0 < (int)_editMode ; }
-        protected override bool CanAcceptInfo() { return ( int )_editMode < (int)StageEditMode.NUM - 1; }
-        protected override bool CanAcceptCancel() { return _currentEdit.CanAcceptCancel(); }
-        protected override bool CanAcceptSub1() { return _currentEdit.CanAcceptSub1(); }
-        protected override bool CanAcceptSub2() { return _currentEdit.CanAcceptSub2(); }
-        protected override bool CanAcceptSub3() { return _currentEdit.CanAcceptSub3(); }
-        protected override bool CanAcceptSub4() { return _currentEdit.CanAcceptSub4(); }
-
-        protected override bool AcceptDirection( InputContext context )
-        {
-            return _gridCursorCtrl.OperateGridCursor( context.Cursor );
-        }
-
-        /// <summary>
-        /// 決定入力を受け取った際の処理を行います
-        /// </summary>
-        /// <param name="isInput">決定入力</param>
-        /// <returns>入力実行の有無</returns>
-        protected override bool AcceptConfirm( InputContext context )
-        {
-            return _currentEdit.AcceptConfirm( context );
-        }
+        protected override bool CanAcceptCancel() { return _modeCtrl.CanAcceptEditCancel(); }
 
         /// <summary>
         /// キャンセル入力を受け取った際の処理を行います（サブモードからカーソルモードへ戻ります）
         /// </summary>
         protected override bool AcceptCancel( InputContext context )
         {
-            return _currentEdit.AcceptCancel( context );
-        }
-
-        /// <summary>
-        /// エディットモードを一つ前のモードに変更します
-        /// </summary>
-        /// <param name="isInput"></param>
-        /// <returns>入力実行の有無</returns>
-        protected override bool AcceptTool( InputContext context )
-        {
-            if( !base.AcceptTool( context ) ) { return false; }
-
-            GoToPreviousMode();
-            return true;
-        }
-
-        /// <summary>
-        /// エディットモードを一つ後ろのモードに変更します
-        /// </summary>
-        /// <param name="isInput">情報画面入力</param>
-        /// <returns>入力実行の有無</returns>
-        protected override bool AcceptInfo( InputContext context )
-        {
-            if( !base.AcceptInfo( context ) ) { return false; }
-
-            GoToNextMode();
-            return true;
-        }
-
-        /// <summary>
-        /// エディットモードを一つ前のモードに変更します。
-        /// AcceptTool(通常のTool/Fボタン入力)から呼ばれる他、ColorPickerWindow等、
-        /// Game Viewのフォーカスに依存しない経路からも直接呼び出せるよう public にしています。
-        /// 境界(先頭モード)にいる場合は何もしません。
-        /// </summary>
-        public void GoToPreviousMode()
-        {
-            if( !CanAcceptTool() ) { return; }
-
-            _currentEdit.Exit();
-            _editMode = ChangeEditModeCallback( -1 );
-            _inputFcd.UnregisterInputCodes();
-            _currentEdit = _editClasses[( int )_editMode];
-            SetCurrentEditRefreshCallback();
-            _currentEdit.Init( _editCallbacks[( int )_editMode] );
-            RegisterInputCodes();
-        }
-
-        /// <summary>
-        /// エディットモードを一つ後ろのモードに変更します。GoToPreviousMode の逆方向版です。
-        /// 境界(末尾モード)にいる場合は何もしません。
-        /// </summary>
-        public void GoToNextMode()
-        {
-            if( !CanAcceptInfo() ) { return; }
-
-            _currentEdit.Exit();
-            _editMode = ChangeEditModeCallback( 1 );
-            _inputFcd.UnregisterInputCodes();
-            _currentEdit = _editClasses[( int )_editMode];
-            SetCurrentEditRefreshCallback();
-            _currentEdit.Init( _editCallbacks[( int )_editMode] );
-            RegisterInputCodes();
+            return _modeCtrl.AcceptEditCancel( context );
         }
 
         /// <summary>
@@ -321,11 +164,6 @@ namespace Frontier.DebugTools.StageEditor
             return true;
         }
 
-        protected override bool AcceptSub1( InputContext context ) { return _currentEdit.AcceptSub1( context ); }
-        protected override bool AcceptSub2( InputContext context ) { return _currentEdit.AcceptSub2( context ); }
-        protected override bool AcceptSub3( InputContext context ) { return _currentEdit.AcceptSub3( context ); }
-        protected override bool AcceptSub4( InputContext context ) { return _currentEdit.AcceptSub4( context ); }
-
         /// <summary>
         /// ファイルネーム編集へ遷移させます
         /// </summary>
@@ -340,15 +178,21 @@ namespace Frontier.DebugTools.StageEditor
         }
 
         /// <summary>
-        /// 現在の _currentEdit に入力コード再登録コールバックを設定します
+        /// 編集モードが切り替わった際に、再開時のためにモードを記録して通知します
         /// </summary>
-        private void SetCurrentEditRefreshCallback()
+        private void OnModeChanged( StageEditMode mode )
         {
-            _currentEdit.RefreshInputCodes = () =>
-            {
-                _inputFcd.UnregisterInputCodes();
-                RegisterInputCodes();
-            };
+            _editMode = mode;
+            _onModeChanged?.Invoke( mode );
+        }
+
+        /// <summary>
+        /// 入力コードを登録し直します(モードの切り替え・サブモードの変更時に呼ばれる)
+        /// </summary>
+        private void RefreshInputCodes()
+        {
+            _inputFcd.UnregisterInputCodes( GetInputCodeHash() );
+            RegisterInputCodes();
         }
     }
 }

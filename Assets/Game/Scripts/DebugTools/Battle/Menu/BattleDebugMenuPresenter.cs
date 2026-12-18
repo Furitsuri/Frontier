@@ -29,6 +29,12 @@ namespace Frontier.DebugTools.Battle
         };
 
         private BattleDebugUI _view             = null;
+
+        /// <summary>
+        /// ステージ編集の表示
+        /// </summary>
+        public BattleDebugStageEditPresenter StageEdit { get; } = new BattleDebugStageEditPresenter();
+
         private int _listTopIndex               = 0;    // ファイルの一覧で、表示している範囲の先頭の行
         private readonly List<string> _visibleRows = new List<string>( MaxVisibleRows );
 
@@ -38,6 +44,7 @@ namespace Frontier.DebugTools.Battle
             _view.MenuView.gameObject.SetActive( false );
             _view.NoticeView.gameObject.SetActive( false );
             _view.FileNameView.Init();
+            StageEdit.Init( _view.StageEditView );
         }
 
         public void HideMenu()

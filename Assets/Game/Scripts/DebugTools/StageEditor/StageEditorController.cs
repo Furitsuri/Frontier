@@ -82,7 +82,7 @@ namespace Frontier.DebugTools.StageEditor
             public int StagePropDirection = ( int ) Direction.BACK;
             public int SelectedStagePropParamIndex = 0;
 
-            /// <summary>配置済み StageProp の (グリッドインデックス → _stagePropList インデックス) マップ</summary>
+            /// <summary>配置済み StageProp の (グリッドインデックス → StageEditOperations.StageProps のインデックス) マップ</summary>
             public Dictionary<int, int> GridIndexToStagePropListIndex = new Dictionary<int, int>();
 
             /// <summary>配置済み・ロード済み StageProp の (グリッドインデックス → StageProp) マップ。ビジュアル管理に使用。</summary>
@@ -321,12 +321,8 @@ namespace Frontier.DebugTools.StageEditor
         // ロード時に生成した敵ビジュアル一覧（エディター終了・再ロード時に破棄）
         private List<Character> _loadedEnemyVisuals = new List<Character>();
 
-        // 登録済み StageProp データ一覧
-        private List<StagePropDataSerializer.StagePropStatusData> _stagePropList
-            = new List<StagePropDataSerializer.StagePropStatusData>();
-
-        // ロード時に生成した StageProp ビジュアル一覧（エディター終了・再ロード時に破棄）
-        private List<Frontier.Entities.StageProp> _loadedStagePropVisuals = new List<Frontier.Entities.StageProp>();
+        // 地形・StageProp・背景色の編集処理(戦闘デバッグのステージ編集と共有)
+        private StageEditOperations _editOps = null;
 
         public Holder<string> EditFileName => _editFileName;
 
@@ -346,6 +342,7 @@ namespace Frontier.DebugTools.StageEditor
             LazyInject.GetOrCreate( ref _bgGradientCtrl, () => _hierarchyBld.InstantiateWithDiContainer<StageBackgroundGradientController>( false ) );
 
             LazyInject.GetOrCreate( ref _inputGuideView, () => _hierarchyBld.InstantiateWithDiContainer<InputGuidePresenter>( false ) );
+            LazyInject.GetOrCreate( ref _editOps, () => _hierarchyBld.InstantiateWithDiContainer<StageEditOperations>( false ) );
 
             _btlCamCtrl.Setup( false );
             _bgGradientCtrl.Setup();
@@ -354,25 +351,25 @@ namespace Frontier.DebugTools.StageEditor
             _inputFcd.Init();           // 入力ファサードの初期化
             TileMaterialLibrary.Init(); // タイルマテリアルの初期化
 
+            _editOps.Setup( tilePrefabs, _refParams, _gridCursorCtrl, _sizeAdjuster, _bgGradientCtrl );
+
             _stageDataProvider.CurrentData = CreateDefaultStage();         // プロバイダーに登録
             _refParams.AdaptStageData( _stageDataProvider.CurrentData );    // 作成したステージデータの内容を参照パラメータに適応
-            _refParams.AdaptBackgroundGradient( _stageDataProvider.CurrentData.BgTopColor, _stageDataProvider.CurrentData.BgMiddleColor, _stageDataProvider.CurrentData.BgBottomColor );
-            _bgGradientCtrl.ApplyGradient( _refParams.BgTopColor, _refParams.BgMiddleColor, _refParams.BgBottomColor );
-            ApplyDeployableColoringForCurrentMode();                       // 初期モード(EDIT_TILE)では配置可否グレーを表示しない
+            _editOps.ApplyStageBackground();
+            _editOps.ApplyDeployableColoring();                            // 初期モード(EDIT_TILE)では配置可否グレーを表示しない
 
             _gridCursorCtrl.Init( 0 );
             _stageEditorView.Init( EditFileName );
             _stageFileLoader.Init( tilePrefabs );
 
-            _sizeAdjuster.SetGridCursorController( _gridCursorCtrl );
-            _gridCursorCtrl.OnGridCursorMoved       = AutoAdjustCursorSizeForTile;
-
             _refParams.TryLoadEnemyAtGridIndex        = TryLoadEnemyAtGridIndex;
-            _refParams.TryLoadStagePropAtGridIndex    = TryLoadStagePropAtGridIndex;
-            _refParams.UnregisterStagePropOccupied    = ( anchor, size ) => _sizeAdjuster.UnregisterStagePropOccupied( anchor, size );
-            _refParams.RestoreStagePropOccupied       = ( anchor, size ) => _sizeAdjuster.RegisterStagePropOccupied( anchor, size );
-            _refParams.SetGridCursorSize              = size => _gridCursorCtrl.SetGridCursorSize( size );
-            _stageEditorHandler.Init( _stageEditorView, PlaceTile, ResizeTileGrid, ToggleDeployable, PlaceEnemy, EditEnemy, DeleteEnemy, PlaceStageProp, EditStageProp, DeleteStageProp, ApplyBackgroundColor, SaveStage, LoadStage, ChangeEditMode );
+
+            var editCallbacks               = _editOps.CreateCallbacks();
+            editCallbacks.ToggleDeployable  = ToggleDeployable;
+            editCallbacks.PlaceEnemy        = PlaceEnemy;
+            editCallbacks.EditEnemy         = EditEnemy;
+            editCallbacks.DeleteEnemy       = DeleteEnemy;
+            _stageEditorHandler.Init( _stageEditorView, editCallbacks, _editMode, OnEditModeChanged, SaveStage, LoadStage );
             _stageEditorHandler.Enter();
 
             // StageEditor では独自のオービットカメラ（StageEditorEditingState）でカメラを制御するため、
@@ -394,71 +391,6 @@ namespace Frontier.DebugTools.StageEditor
         }
 
         /// <summary>
-        /// 指定された位置にタイルを設置します
-        /// </summary>
-        private void PlaceTile( EditActionContext context )
-        {
-            var data = _stageDataProvider.CurrentData;
-
-            bool isDeployable   = data.GetTile( context.X, context.Y ).StaticData().IsDeployable;   // 以前の配置可能状態を取得
-            data.GetTile( context.X, context.Y ).Dispose();
-            data.SetTile( context.X, context.Y, _hierarchyBld.CreateComponentAndOrganizeWithDiContainer<Tile>( tilePrefabs[0], true, false, $"Tile_X{context.X}_Y{context.Y}" ) );
-            data.GetTile( context.X, context.Y ).Init( context.X, context.Y, isDeployable, _refParams.SelectedHeight, ( TileType ) _refParams.SelectedType );
-
-            // タイルの追加・変更で隣接関係が変わるため、側面マスク（面カリング）を再計算する
-            data.ApplyTileSideFaceMasks();
-
-            // Init で配置可否カラーが付くため、現在モードに応じた色味へ補正する
-            ApplyDeployableColoringForCurrentMode( data.GetTile( context.X, context.Y ) );
-        }
-
-        /// <summary>
-        /// タイルの行数、列数を編集します
-        /// </summary>
-        private void ResizeTileGrid( EditActionContext context )
-        {
-            StageData resizeStageData = _hierarchyBld.InstantiateWithDiContainer<StageData>(false);
-            resizeStageData.Init( _stageDataProvider.CurrentData.MaxDeployableUnits, context.Y, context.X );
-
-            int minRow = Mathf.Min( context.Y, _stageDataProvider.CurrentData.TileRowNum );
-            int minCol = Mathf.Min( context.X, _stageDataProvider.CurrentData.TileColNum );
-
-            for ( int i = 0; i < context.X; ++i )
-            {
-                for ( int j = 0; j < context.Y; ++j )
-                {
-                    // 変更前のステージデータと重複するタイルは変更前のものを複製する
-                    if ( i < minCol && j < minRow )
-                    {
-                        resizeStageData.SetTile( i, j, _stageDataProvider.CurrentData.GetTile( i, j ).Clone( i, j, tilePrefabs ) );
-                    }
-                    else
-                    {
-                        // 追加で生成するタイルは、端のタイルを参照して作成する
-                        if( minCol <= i && minRow <= j )
-                        {
-                            resizeStageData.SetTile( i, j, _stageDataProvider.CurrentData.GetTile( minCol - 1, minRow - 1 ).Clone( i, j, tilePrefabs ) );
-                        }
-                        else if( minCol <= i )
-                        {
-                            resizeStageData.SetTile( i, j, _stageDataProvider.CurrentData.GetTile( minCol - 1, j ).Clone( i, j, tilePrefabs ) );
-                        }
-                        else if( minRow <= j )
-                        {
-                            resizeStageData.SetTile( i, j, _stageDataProvider.CurrentData.GetTile( i, minRow - 1 ).Clone( i, j, tilePrefabs ) );
-                        }
-                    }
-                }
-            }
-
-            _stageDataProvider.CurrentData.Dispose();
-            _stageDataProvider.CurrentData = resizeStageData;      // 作成したデータを保持
-
-            _gridCursorCtrl.Init( 0 );  // グリッドカーソル位置を初期化
-            ApplyDeployableColoringForCurrentMode();   // 再生成したタイルへ現在モードの色味を反映
-        }
-
-        /// <summary>
         /// 指定された位置のタイルの配置可能状態を切り替えます
         /// </summary>
         private void ToggleDeployable( EditActionContext context )
@@ -475,47 +407,6 @@ namespace Frontier.DebugTools.StageEditor
 
             data.GetTile( context.X, context.Y ).StaticData().IsDeployable = !data.GetTile( context.X, context.Y ).StaticData().IsDeployable;
             data.GetTile( context.X, context.Y ).ApplyDeployableColor();
-        }
-
-        /// <summary>
-        /// 現在の _refParams の背景色を Skybox とステージデータへ即座に反映します。
-        /// EDIT_BACKGROUND_COLOR モードで値を変更するたびに呼ばれ、リアルタイムプレビューを実現します。
-        /// </summary>
-        private void ApplyBackgroundColor( EditActionContext context )
-        {
-            _bgGradientCtrl.ApplyGradient( _refParams.BgTopColor, _refParams.BgMiddleColor, _refParams.BgBottomColor );
-            _stageDataProvider.CurrentData.SetBackgroundGradient( _refParams.BgTopColor, _refParams.BgMiddleColor, _refParams.BgBottomColor );
-        }
-
-        /// <summary>
-        /// 現在の編集モードに応じて、全タイルの配置可否カラー（グレー表示）を切り替えます。
-        /// 配置可否のグレー表示は EDIT_CHARACTER_DEPLOYMENT_TILE モードのときだけ行い、
-        /// それ以外のモードでは本来の色味で表示します。
-        /// </summary>
-        private void ApplyDeployableColoringForCurrentMode()
-        {
-            var data = _stageDataProvider.CurrentData;
-            if( data == null ) { return; }
-
-            for( int i = 0; i < data.GetTileTotalNum(); ++i )
-            {
-                ApplyDeployableColoringForCurrentMode( data.GetTile( i ) );
-            }
-        }
-
-        /// <summary>
-        /// 指定タイル1枚について、現在の編集モードに応じた配置可否カラーを適用します。
-        /// </summary>
-        private void ApplyDeployableColoringForCurrentMode( Tile tile )
-        {
-            if( _editMode == StageEditMode.EDIT_CHARACTER_DEPLOYMENT_TILE )
-            {
-                tile.ApplyDeployableColor();    // 配置不可タイルをグレーにする
-            }
-            else
-            {
-                tile.ClearUndeployableColor();  // 他モードでは本来の色味に戻す
-            }
         }
 
         /// <summary>
@@ -694,18 +585,17 @@ namespace Frontier.DebugTools.StageEditor
         }
 
         /// <summary>
-        /// エディットモードを変更します
+        /// エディットモードが切り替わった際に、表示とタイルの色味を切り替えます
         /// </summary>
-        /// <param name="add">モードの変更に加算する値</param>
-        private StageEditMode ChangeEditMode( int add )
+        private void OnEditModeChanged( StageEditMode mode )
         {
-            var nextMode    = Math.Clamp( ( int )_editMode + add, 0, (int)StageEditMode.NUM - 1 );
-            _editMode       = ( StageEditMode )nextMode;
+            _editMode = mode;
 
             _stageEditorView.SwitchEditParamView( _editMode );   // モードに応じたパラメータを表示
-            ApplyDeployableColoringForCurrentMode();             // 配置可否のグレー表示はこのモードのときだけにする
 
-            return _editMode;
+            // 配置可否のグレー表示はキャラクターの配置可能タイルを編集するモードのときだけにする
+            _editOps.ShowsDeployableColor = _editMode == StageEditMode.EDIT_CHARACTER_DEPLOYMENT_TILE;
+            _editOps.ApplyDeployableColoring();
         }
 
         /// <summary>
@@ -727,7 +617,7 @@ namespace Frontier.DebugTools.StageEditor
             }
 
             // StageProp データを保存
-            if( !StagePropDataSerializer.Save( _stagePropList, fileName ) )
+            if( !StagePropDataSerializer.Save( new List<StagePropDataSerializer.StagePropStatusData>( _editOps.StageProps ), fileName ) )
             {
                 return false;
             }
@@ -749,20 +639,8 @@ namespace Frontier.DebugTools.StageEditor
 
             _refParams.AdaptStageData( _stageDataProvider.CurrentData );    // ロード後に列・行数を同期
             _gridCursorCtrl.Init( 0 );  // グリッドカーソルの位置をタイル番号0の地点に合わせる
-            ApplyDeployableColoringForCurrentMode();   // ロードしたタイルへ現在モードの色味を反映
-
-            // 背景色を同期。本項目に未対応の古いステージデータの場合は既定配色にフォールバックする
-            var loadedData = _stageDataProvider.CurrentData;
-            if( loadedData.HasBackgroundGradient )
-            {
-                _refParams.AdaptBackgroundGradient( loadedData.BgTopColor, loadedData.BgMiddleColor, loadedData.BgBottomColor );
-            }
-            else
-            {
-                _refParams.AdaptBackgroundGradient( StageBackgroundGradientController.DefaultTopColor, StageBackgroundGradientController.DefaultMiddleColor, StageBackgroundGradientController.DefaultBottomColor );
-                loadedData.SetBackgroundGradient( _refParams.BgTopColor, _refParams.BgMiddleColor, _refParams.BgBottomColor );
-            }
-            _bgGradientCtrl.ApplyGradient( _refParams.BgTopColor, _refParams.BgMiddleColor, _refParams.BgBottomColor );
+            _editOps.ApplyDeployableColoring(); // ロードしたタイルへ現在モードの色味を反映
+            _editOps.ApplyStageBackground();    // 背景色を同期(未対応の古いステージデータの場合は既定配色にフォールバック)
 
             // 敵キャラクターデータをロード
             var loadedEnemies = EnemyDataSerializer.Load( fileName );
@@ -787,183 +665,12 @@ namespace Frontier.DebugTools.StageEditor
             var loadedProps = StagePropDataSerializer.Load( fileName );
             if ( loadedProps != null )
             {
-                DestroyLoadedStagePropVisuals();
-                _stagePropList.Clear();
-                _refParams.GridIndexToStagePropListIndex.Clear();
-                _sizeAdjuster.ClearStagePropOccupied();
-
-                foreach ( var prop in loadedProps )
-                {
-                    int listIndex = _stagePropList.Count;
-                    _stagePropList.Add( prop );
-                    _refParams.GridIndexToStagePropListIndex[prop.TileIndex] = listIndex;
-                }
-
                 // StageFileLoader が生成したモデルを破棄してエディタ管理モデルと重複しないようにする
                 _stageFileLoader.DestroySpawnedStagePropVisuals();
-                SpawnLoadedStagePropVisuals();
+                _editOps.SetStageProps( loadedProps );
             }
 
             return true;
-        }
-
-        /// <summary>
-        /// StageProp データをテンプレートから生成してリストに登録します。
-        /// </summary>
-        private void PlaceStageProp( EditActionContext context )
-        {
-            var data = new StagePropDataSerializer.StagePropStatusData
-            {
-                Prefab    = _refParams.StagePropPrefab,
-                Size      = _refParams.StagePropSize,
-                TileIndex = _refParams.StagePropTileIndex,
-                Direction = _refParams.StagePropDirection,
-            };
-
-            _stagePropList.Add( data );
-            _refParams.GridIndexToStagePropListIndex[data.TileIndex] = _stagePropList.Count - 1;
-            _sizeAdjuster.RegisterStagePropOccupied( data.TileIndex, data.Size );
-            Debug.Log( $"[StageEditor] StageProp を登録しました (TileIndex={data.TileIndex} Prefab={(Frontier.Entities.STAGE_PROPS)data.Prefab})" );
-        }
-
-        /// <summary>
-        /// 配置済み StageProp データを現在の _refParams 値で更新します。
-        /// context.ExtraIntValues[0] に旧グリッドインデックス、[1] に新グリッドインデックスが格納されていることを前提とします。
-        /// </summary>
-        private void EditStageProp( EditActionContext context )
-        {
-            if ( context.ExtraIntValues.Count == 0 ) return;
-
-            int oldGridIndex = context.ExtraIntValues[0];
-            int newGridIndex = context.ExtraIntValues.Count >= 2 ? context.ExtraIntValues[1] : oldGridIndex;
-
-            if ( !_refParams.GridIndexToStagePropListIndex.TryGetValue( oldGridIndex, out int listIndex ) ) return;
-
-            int oldSize = _stagePropList[listIndex].Size;
-            _sizeAdjuster.UnregisterStagePropOccupied( oldGridIndex, oldSize );
-
-            if ( newGridIndex != oldGridIndex )
-            {
-                _refParams.GridIndexToStagePropListIndex.Remove( oldGridIndex );
-                _refParams.GridIndexToStagePropListIndex[newGridIndex] = listIndex;
-            }
-
-            var data = _stagePropList[listIndex];
-            data.TileIndex = newGridIndex;
-            data.Direction = _refParams.StagePropDirection;
-            data.Size      = _refParams.StagePropSize;
-            data.Prefab    = _refParams.StagePropPrefab;   // プレハブ変更を反映
-            _stagePropList[listIndex] = data;
-
-            _sizeAdjuster.RegisterStagePropOccupied( newGridIndex, data.Size );
-            if ( _refParams.GridIndexToStageProp.TryGetValue( newGridIndex, out var editedProp ) )
-                editedProp.RefreshOccupiedTileIndices( newGridIndex, _stageDataProvider.CurrentData.TileColNum );
-
-            Debug.Log( $"[StageEditor] StageProp を更新しました (ListIndex={listIndex} GridIndex={oldGridIndex}→{newGridIndex})" );
-        }
-
-        /// <summary>
-        /// 配置済み StageProp を削除します。
-        /// context.ExtraIntValues[0] に対象プロップのグリッドインデックスが格納されていることを前提とします。
-        /// リストを詰めたうえで、グリッド→リストインデックスのマップを再構築します。
-        /// </summary>
-        private void DeleteStageProp( EditActionContext context )
-        {
-            if ( context.ExtraIntValues.Count == 0 ) return;
-
-            int gridIndex = context.ExtraIntValues[0];
-            if ( !_refParams.GridIndexToStagePropListIndex.TryGetValue( gridIndex, out int listIndex ) ) return;
-
-            // ビジュアル（モデル）を破棄
-            if ( _refParams.GridIndexToStageProp.TryGetValue( gridIndex, out var prop ) )
-            {
-                if ( prop != null )
-                {
-                    _loadedStagePropVisuals.Remove( prop );
-                    GameObject.Destroy( prop.gameObject );
-                }
-                _refParams.GridIndexToStageProp.Remove( gridIndex );
-            }
-
-            // 占有タイル登録を解除
-            _sizeAdjuster.UnregisterStagePropOccupied( gridIndex, _stagePropList[listIndex].Size );
-
-            // データ本体をリストから削除（以降の要素が前へ詰まる）
-            _stagePropList.RemoveAt( listIndex );
-
-            // リストを詰めたことでインデックスがずれるため、グリッド→リストインデックスを再構築する
-            _refParams.GridIndexToStagePropListIndex.Clear();
-            for ( int i = 0; i < _stagePropList.Count; ++i )
-            {
-                _refParams.GridIndexToStagePropListIndex[_stagePropList[i].TileIndex] = i;
-            }
-
-            Debug.Log( $"[StageEditor] StageProp を削除しました (GridIndex={gridIndex})" );
-        }
-
-        /// <summary>
-        /// 指定グリッドインデックスに配置されている StageProp データを _refParams に読み込みます。
-        /// </summary>
-        private bool TryLoadStagePropAtGridIndex( int gridIndex )
-        {
-            if ( !_refParams.GridIndexToStagePropListIndex.TryGetValue( gridIndex, out int listIndex ) ) return false;
-
-            var data = _stagePropList[listIndex];
-            _refParams.StagePropPrefab    = data.Prefab;
-            _refParams.StagePropSize      = data.Size;
-            _refParams.StagePropTileIndex = data.TileIndex;
-            _refParams.StagePropDirection = data.Direction;
-            return true;
-        }
-
-        /// <summary>サブモード中はスキップし、それ以外は adjuster にサイズ調整を委譲します。</summary>
-        private void AutoAdjustCursorSizeForTile( int tileIndex )
-        {
-            if ( _refParams.StagePropSubModeActive || _refParams.EnemySubModeActive ) return;
-            _sizeAdjuster.AdjustCursorSizeForTile( tileIndex );
-        }
-
-        /// <summary>ロードした StageProp データに対応するモデルを生成してシーンに配置します。</summary>
-        private void SpawnLoadedStagePropVisuals()
-        {
-            if ( _prefabReg?.StagePropPrefabs == null ) return;
-
-            foreach ( var data in _stagePropList )
-            {
-                if ( data.Prefab < 0 || _prefabReg.StagePropPrefabs.Length <= data.Prefab ) continue;
-
-                var prop = _hierarchyBld.CreateComponentAndOrganizeWithDiContainer<Frontier.Entities.StageProp>(
-                    _prefabReg.StagePropPrefabs[data.Prefab], true, true, $"[StagePropLoaded_{data.TileIndex}]" );
-                if ( prop == null ) continue;
-
-                prop.SetSize( data.Size );
-                var pos = GridPositionUtility.CalcSizeAwareCenter( data.TileIndex, data.Size, _stageDataProvider );
-                prop.SetPosition( pos );
-                prop.SetRotation( ( Direction ) data.Direction );
-                prop.RefreshOccupiedTileIndices( data.TileIndex, _stageDataProvider.CurrentData.TileColNum );
-
-                _loadedStagePropVisuals.Add( prop );
-                _refParams.GridIndexToStageProp[data.TileIndex] = prop;
-                _sizeAdjuster.RegisterStagePropOccupied( data.TileIndex, data.Size );
-            }
-        }
-
-        /// <summary>ロード時に生成した StageProp モデルをすべて破棄します。</summary>
-        private void DestroyLoadedStagePropVisuals()
-        {
-            foreach ( var p in _loadedStagePropVisuals )
-            {
-                if ( p != null ) GameObject.Destroy( p.gameObject );
-            }
-            _loadedStagePropVisuals.Clear();
-
-            foreach ( var kvp in new Dictionary<int, Frontier.Entities.StageProp>( _refParams.GridIndexToStageProp ) )
-            {
-                if ( kvp.Value == null )
-                {
-                    _refParams.GridIndexToStageProp.Remove( kvp.Key );
-                }
-            }
         }
 
         /// <summary>ロードした敵データに対応するモデルを生成してシーンに配置します。</summary>

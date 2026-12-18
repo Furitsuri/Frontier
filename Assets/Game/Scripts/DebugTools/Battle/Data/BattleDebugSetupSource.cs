@@ -1,8 +1,11 @@
 ﻿using Frontier.Battle;
+using Frontier.DebugTools.StageEditor;
 using Frontier.Entities;
 using Frontier.Loaders;
 using Frontier.Stage;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 using static Frontier.Loaders.BattleFileLoader;
 
 #if UNITY_EDITOR
@@ -35,6 +38,11 @@ namespace Frontier.DebugTools.Battle
         /// 現在のデータに配置されている敵の数
         /// </summary>
         public int EnemyCount => _data.Enemies.Count;
+
+        /// <summary>
+        /// 味方・敵が配置されているグリッドインデックス
+        /// </summary>
+        public IEnumerable<int> CharacterGridIndices => _data.Players.Concat( _data.Enemies ).Select( deployData => deployData.InitGridIndex );
 
         // 味方の配置もデータで決めているため、配置フェーズは行わない
         public bool PlacesPlayers => true;
@@ -81,6 +89,51 @@ namespace Frontier.DebugTools.Battle
             FileName            = fileName;
             HasUnsavedChanges   = false;
             return true;
+        }
+
+        /// <summary>
+        /// 配置する StageProp のデータの複製を取得します
+        /// </summary>
+        public List<StagePropDataSerializer.StagePropStatusData> CloneStageProps()
+        {
+            return _data.Clone().StageProps;
+        }
+
+        /// <summary>
+        /// ステージ編集の結果をデータへ反映します。
+        /// 列数が変わった場合はキャラクターのグリッドインデックスを同じ位置へ置き直し、ステージに収まらなくなったキャラクターは取り除きます
+        /// </summary>
+        /// <param name="editedStage">編集したステージ</param>
+        /// <param name="stageProps">編集後の StageProp</param>
+        public void ApplyStageEdit( StageData editedStage, IEnumerable<StagePropDataSerializer.StagePropStatusData> stageProps )
+        {
+            int oldCol = _data.Stage.TileColNum;
+
+            editedStage.SetupSaveData();
+            _data.Stage         = JsonUtility.FromJson<StageData>( JsonUtility.ToJson( editedStage ) );
+            _data.StageProps    = new List<StagePropDataSerializer.StagePropStatusData>( stageProps );
+
+            RemapCharacters( _data.Players, oldCol );
+            RemapCharacters( _data.Enemies, oldCol );
+
+            MarkDirty();
+        }
+
+        private void RemapCharacters( List<CharacterDeployData> deployDatas, int oldCol )
+        {
+            for( int i = deployDatas.Count - 1; 0 <= i; --i )
+            {
+                var deployData = deployDatas[i];
+                if( !StageEditOperations.TryRemapGridIndex( deployData.InitGridIndex, oldCol, _data.Stage.TileColNum, _data.Stage.TileRowNum, Constants.GRID_SIZE_MIN, out int newIndex ) )
+                {
+                    Debug.Log( $"[BattleDebug] ステージに収まらなくなったため、キャラクターを取り除きました (Tag={deployData.status.characterTag} GridIndex={deployData.InitGridIndex})" );
+                    deployDatas.RemoveAt( i );
+                    continue;
+                }
+
+                deployData.InitGridIndex = newIndex;
+                deployDatas[i] = deployData;
+            }
         }
 
         public bool LoadStage( StageFileLoader stageFileLoader )
