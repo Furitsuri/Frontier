@@ -23,6 +23,8 @@ namespace Frontier.DebugTools.StageEditor
         SKILL_2,
         SKILL_3,
         SKILL_4,
+        PASSIVE_1,
+        PASSIVE_2,
 
         NUM,
     }

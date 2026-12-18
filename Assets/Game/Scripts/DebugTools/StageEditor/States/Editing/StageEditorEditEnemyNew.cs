@@ -20,19 +20,10 @@ namespace Frontier.DebugTools.StageEditor
     /// </summary>
     public class StageEditorEditEnemyNew : StageEditorEditBase
     {
-        private struct ParamDescriptor
-        {
-            public string      Name;
-            public int         Min;
-            public int         Max;
-            public Func<int>   Getter;
-            public Action<int> Setter;
-        }
-
         [Inject] private PrefabRegistry   _prefabReg        = null;
         [Inject] private CharacterFactory _characterFactory = null;
 
-        private List<ParamDescriptor> _params           = new List<ParamDescriptor>();
+        private List<CharacterParamDescriptor> _params  = new List<CharacterParamDescriptor>();
         private Character             _previewCharacter  = null;
         private int                   _shownPrefabIndex  = -1;
 
@@ -71,32 +62,7 @@ namespace Frontier.DebugTools.StageEditor
 
         private void BuildParamDescriptors()
         {
-            int maxPrefab = ( _prefabReg != null && _prefabReg.EnemyPrefabs != null )
-                ? Mathf.Max( 0, _prefabReg.EnemyPrefabs.Length - 1 )
-                : 0;
-
-            _params.Clear();
-            _params.Add( new ParamDescriptor { Name = "Prefab",      Min = 0,            Max = maxPrefab,    Getter = () => _refParams.EnemyPrefab,      Setter = v => _refParams.EnemyPrefab      = v } );
-            _params.Add( new ParamDescriptor { Name = "Level",       Min = 1,            Max = 99,           Getter = () => _refParams.EnemyLevel,       Setter = v => _refParams.EnemyLevel       = v } );
-            _params.Add( new ParamDescriptor { Name = "MaxHP",       Min = 1,            Max = 9999,         Getter = () => _refParams.EnemyMaxHP,       Setter = v => _refParams.EnemyMaxHP       = v } );
-            _params.Add( new ParamDescriptor { Name = "Atk",         Min = 0,            Max = 999,          Getter = () => _refParams.EnemyAtk,         Setter = v => _refParams.EnemyAtk         = v } );
-            _params.Add( new ParamDescriptor { Name = "Def",         Min = 0,            Max = 999,          Getter = () => _refParams.EnemyDef,         Setter = v => _refParams.EnemyDef         = v } );
-            _params.Add( new ParamDescriptor { Name = "MoveRange",   Min = 1,            Max = 10,           Getter = () => _refParams.EnemyMoveRange,   Setter = v => _refParams.EnemyMoveRange   = v } );
-            _params.Add( new ParamDescriptor { Name = "JumpForce",   Min = 0,            Max = 10,           Getter = () => _refParams.EnemyJumpForce,   Setter = v => _refParams.EnemyJumpForce   = v } );
-            _params.Add( new ParamDescriptor { Name = "AtkRange",    Min = 1,            Max = 10,           Getter = () => _refParams.EnemyAtkRange,    Setter = v => _refParams.EnemyAtkRange    = v } );
-            _params.Add( new ParamDescriptor { Name = "SkillGaugeMax", Min = 1,            Max = 9999,         Getter = () => _refParams.EnemySkillGaugeMax, Setter = v => _refParams.EnemySkillGaugeMax = v } );
-            _params.Add( new ParamDescriptor { Name = "SkillGaugeRecovery", Min = 0,            Max = 999,          Getter = () => _refParams.EnemySkillGaugeRecovery, Setter = v => _refParams.EnemySkillGaugeRecovery = v } );
-            _params.Add( new ParamDescriptor { Name = "ThinkType", Min = 0, Max = ( int ) ThinkingType.NUM - 1, Getter = () => _refParams.EnemyThinkType, Setter = v => _refParams.EnemyThinkType = v } );
-            // InterceptType / InterceptGroupId は ThinkType が INTERCEPT の場合のみ有効(無効な間は PREV/NEXT で読み飛ばされる)
-            _params.Add( new ParamDescriptor { Name = "InterceptType", Min = 0, Max = ( int ) InterceptType.NUM - 1, Getter = () => _refParams.EnemyInterceptType, Setter = v => _refParams.EnemyInterceptType = v } );
-            _params.Add( new ParamDescriptor { Name = "InterceptGroupId", Min = 0, Max = 99, Getter = () => _refParams.EnemyInterceptGroupId, Setter = v => _refParams.EnemyInterceptGroupId = v } );
-            // InitGridIndex はカーソル位置から UpdatePreviewPosition() で自動設定。Sub3/Sub4 は無効。
-            _params.Add( new ParamDescriptor { Name = "InitGridIndex", Min = int.MaxValue, Max = int.MinValue, Getter = () => _refParams.EnemyInitGridIndex, Setter = v => { } } );
-            _params.Add( new ParamDescriptor { Name = "InitDir",  Min = 0,                    Max = 3,                    Getter = () => _refParams.EnemyInitDir,  Setter = v => _refParams.EnemyInitDir  = v } );
-            _params.Add( new ParamDescriptor { Name = "Skill1",   Min = ( int ) ActiveSkillID.NONE - 1, Max = ( int ) ActiveSkillID.NUM,  Getter = () => _refParams.EnemySkill1,  Setter = v => _refParams.EnemySkill1  = v } );
-            _params.Add( new ParamDescriptor { Name = "Skill2",   Min = ( int ) ActiveSkillID.NONE - 1, Max = ( int ) ActiveSkillID.NUM,  Getter = () => _refParams.EnemySkill2,  Setter = v => _refParams.EnemySkill2  = v } );
-            _params.Add( new ParamDescriptor { Name = "Skill3",   Min = ( int ) ActiveSkillID.NONE - 1, Max = ( int ) ActiveSkillID.NUM,  Getter = () => _refParams.EnemySkill3,  Setter = v => _refParams.EnemySkill3  = v } );
-            _params.Add( new ParamDescriptor { Name = "Skill4",   Min = ( int ) ActiveSkillID.NONE - 1, Max = ( int ) ActiveSkillID.NUM,  Getter = () => _refParams.EnemySkill4,  Setter = v => _refParams.EnemySkill4  = v } );
+            _params = _refParams.CreateCharacterParamDescriptors( _prefabReg );
         }
 
         // ──── 毎フレーム更新 ──────────────────────────────────────────────
@@ -143,10 +109,11 @@ namespace Frontier.DebugTools.StageEditor
             HidePreview();
 
             if ( _characterFactory == null ) return;
-            if ( _prefabReg == null || _prefabReg.EnemyPrefabs == null ) return;
-            if ( prefabIdx < 0 || _prefabReg.EnemyPrefabs.Length <= prefabIdx ) return;
+            var prefabs = _refParams.GetCharacterPrefabs( _prefabReg );
+            if ( prefabs == null ) return;
+            if ( prefabIdx < 0 || prefabs.Length <= prefabIdx ) return;
 
-            _previewCharacter = _characterFactory.CreateCharacter( CHARACTER_TAG.ENEMY, prefabIdx );
+            _previewCharacter = _characterFactory.CreateCharacter( _refParams.EditingCharacterTag, prefabIdx );
             if ( _previewCharacter == null ) return;
 
             _previewCharacter.gameObject.name = "[EnemyPreview]";
@@ -199,12 +166,12 @@ namespace Frontier.DebugTools.StageEditor
         // ──── 入力受付判定 ────────────────────────────────────────────────
 
         /// <summary>
-        /// カーソル位置に既に敵が配置されている場合は確定を受け付けません。
+        /// カーソル位置に既にキャラクター等が配置されている場合は確定を受け付けません。
         /// (同一タイルへの重複配置は、戦闘中にタイル位置からキャラクターを逆引きする処理を破綻させるため禁止する)
         /// </summary>
         public override bool CanAcceptConfirm()
         {
-            return !_refParams.GridIndexToEnemyListIndex.ContainsKey( _refParams.EnemyInitGridIndex );
+            return _refParams.CanPlaceCharacterAt( _refParams.EnemyInitGridIndex );
         }
 
         public override bool CanAcceptSub1()
@@ -220,15 +187,13 @@ namespace Frontier.DebugTools.StageEditor
         public override bool CanAcceptSub3()
         {
             if ( _params.Count == 0 ) return false;
-            var p = _params[_refParams.SelectedEnemyParamIndex];
-            return p.Min < p.Getter();
+            return _params[_refParams.SelectedEnemyParamIndex].CanDecrease();
         }
 
         public override bool CanAcceptSub4()
         {
             if ( _params.Count == 0 ) return false;
-            var p = _params[_refParams.SelectedEnemyParamIndex];
-            return p.Getter() < p.Max;
+            return _params[_refParams.SelectedEnemyParamIndex].CanIncrease();
         }
 
         // ──── 入力処理 ────────────────────────────────────────────────────
@@ -272,7 +237,7 @@ namespace Frontier.DebugTools.StageEditor
             if ( !base.AcceptSub3( context ) ) return false;
 
             var p = _params[_refParams.SelectedEnemyParamIndex];
-            p.Setter( Math.Clamp( p.Getter() - 1, p.Min, p.Max ) );
+            p.Add( -1 );
 
             if ( p.Name == "Prefab" ) RefreshPreview();
             return true;
@@ -283,7 +248,7 @@ namespace Frontier.DebugTools.StageEditor
             if ( !base.AcceptSub4( context ) ) return false;
 
             var p = _params[_refParams.SelectedEnemyParamIndex];
-            p.Setter( Math.Clamp( p.Getter() + 1, p.Min, p.Max ) );
+            p.Add( 1 );
 
             if ( p.Name == "Prefab" ) RefreshPreview();
             return true;

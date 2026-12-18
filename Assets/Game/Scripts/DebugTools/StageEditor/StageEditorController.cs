@@ -36,6 +36,12 @@ namespace Frontier.DebugTools.StageEditor
             public Action GoToNextMode     = null;
 
             // --- 敵配置テンプレート ---
+            // 戦闘デバッグの味方編集でも同じ項目・編集クラスを使う(EditingCharacterTag で陣営を切り替える)。
+            // 名前の Enemy は「EDIT_ENEMY モードで編集するキャラクター」の意味で、味方の編集中は味方の値を表す
+
+            /// <summary>EDIT_ENEMY モードで編集する陣営(ステージエディタでは常に ENEMY)</summary>
+            public CHARACTER_TAG EditingCharacterTag = CHARACTER_TAG.ENEMY;
+
             public int EnemyLevel         = 1;
             public int EnemyMaxHP         = 100;
             public int EnemyAtk           = 10;
@@ -55,7 +61,15 @@ namespace Frontier.DebugTools.StageEditor
             public int EnemySkill2        = ( int ) ActiveSkillID.NONE;
             public int EnemySkill3        = ( int ) ActiveSkillID.NONE;
             public int EnemySkill4        = ( int ) ActiveSkillID.NONE;
+            public int EnemyPassive1      = ( int ) PassiveSkillID.NONE;
+            public int EnemyPassive2      = ( int ) PassiveSkillID.NONE;
             public int SelectedEnemyParamIndex = 0;
+
+            /// <summary>
+            /// キャラクターを置けないグリッドインデックスかを返します(他の陣営のキャラクター・StageProp の位置等)。
+            /// null の場合は同じ陣営のキャラクターとの重なりのみ判定します
+            /// </summary>
+            public Func<int, bool> IsGridIndexBlocked = null;
 
             /// <summary>配置済み敵の (グリッドインデックス → _enemyStatusList インデックス) マップ</summary>
             public Dictionary<int, int> GridIndexToEnemyListIndex = new Dictionary<int, int>();
@@ -194,8 +208,73 @@ namespace Frontier.DebugTools.StageEditor
                 "Prefab", "Level", "MaxHP", "Atk", "Def", "MoveRange",
                 "JumpForce", "AtkRange", "SkillGaugeMax", "SkillGaugeRecovery",
                 "ThinkType", "InterceptType", "InterceptGroupId", "InitGridIndex", "InitDir",
-                "Skill1", "Skill2", "Skill3", "Skill4"
+                "Skill1", "Skill2", "Skill3", "Skill4",
+                "Passive1", "Passive2"
             };
+
+            /// <summary>
+            /// 編集中の陣営のキャラクターのプレハブ一覧を取得します
+            /// </summary>
+            public GameObject[] GetCharacterPrefabs( PrefabRegistry prefabReg )
+            {
+                if( prefabReg == null ) { return null; }
+
+                return EditingCharacterTag == CHARACTER_TAG.PLAYER ? prefabReg.PlayerPrefabs : prefabReg.EnemyPrefabs;
+            }
+
+            /// <summary>
+            /// 指定のグリッドインデックスへキャラクターを置けるかを返します
+            /// </summary>
+            /// <param name="gridIndex">置く位置</param>
+            /// <param name="ownGridIndex">配置済みのキャラクターを動かす場合は、その元の位置(そこは自身が占めているため置ける)</param>
+            public bool CanPlaceCharacterAt( int gridIndex, int ownGridIndex = -1 )
+            {
+                if( gridIndex == ownGridIndex ) { return true; }
+                if( GridIndexToEnemyListIndex.ContainsKey( gridIndex ) ) { return false; }
+
+                return !( IsGridIndexBlocked?.Invoke( gridIndex ) ?? false );
+            }
+
+            /// <summary>
+            /// キャラクターの各パラメータの編集範囲と参照先を、EnemyParamNames と同じ順で作成します
+            /// (新規配置・既存の編集で共有します)
+            /// </summary>
+            public List<CharacterParamDescriptor> CreateCharacterParamDescriptors( PrefabRegistry prefabReg )
+            {
+                var prefabs     = GetCharacterPrefabs( prefabReg );
+                int maxPrefab   = prefabs != null ? Mathf.Max( 0, prefabs.Length - 1 ) : 0;
+                int skillMin    = ( int ) ActiveSkillID.NONE;
+                int skillMax    = ( int ) ActiveSkillID.NUM - 1;
+                int passiveMin  = ( int ) PassiveSkillID.NONE;
+                int passiveMax  = ( int ) PassiveSkillID.NUM - 1;
+
+                return new List<CharacterParamDescriptor>
+                {
+                    new CharacterParamDescriptor( "Prefab",             0, maxPrefab,   () => EnemyPrefab,              v => EnemyPrefab              = v ),
+                    new CharacterParamDescriptor( "Level",              1, 99,          () => EnemyLevel,               v => EnemyLevel               = v ),
+                    new CharacterParamDescriptor( "MaxHP",              1, 9999,        () => EnemyMaxHP,               v => EnemyMaxHP               = v ),
+                    new CharacterParamDescriptor( "Atk",                0, 999,         () => EnemyAtk,                 v => EnemyAtk                 = v ),
+                    new CharacterParamDescriptor( "Def",                0, 999,         () => EnemyDef,                 v => EnemyDef                 = v ),
+                    new CharacterParamDescriptor( "MoveRange",          1, 10,          () => EnemyMoveRange,           v => EnemyMoveRange           = v ),
+                    new CharacterParamDescriptor( "JumpForce",          0, 10,          () => EnemyJumpForce,           v => EnemyJumpForce           = v ),
+                    new CharacterParamDescriptor( "AtkRange",           1, 10,          () => EnemyAtkRange,            v => EnemyAtkRange            = v ),
+                    new CharacterParamDescriptor( "SkillGaugeMax",      1, 9999,        () => EnemySkillGaugeMax,       v => EnemySkillGaugeMax       = v ),
+                    new CharacterParamDescriptor( "SkillGaugeRecovery", 0, 999,         () => EnemySkillGaugeRecovery,  v => EnemySkillGaugeRecovery  = v ),
+                    new CharacterParamDescriptor( "ThinkType",          0, ( int ) ThinkingType.NUM - 1,  () => EnemyThinkType,  v => EnemyThinkType  = v ),
+                    // InterceptType / InterceptGroupId は ThinkType が INTERCEPT の場合のみ有効(無効な間は PREV/NEXT で読み飛ばされる)
+                    new CharacterParamDescriptor( "InterceptType",      0, ( int ) InterceptType.NUM - 1, () => EnemyInterceptType, v => EnemyInterceptType = v ),
+                    new CharacterParamDescriptor( "InterceptGroupId",   0, 99,          () => EnemyInterceptGroupId,    v => EnemyInterceptGroupId    = v ),
+                    // InitGridIndex はカーソル位置から自動設定されるため読み取り専用(Sub3/Sub4 は無効)
+                    new CharacterParamDescriptor( "InitGridIndex",      int.MaxValue, int.MinValue, () => EnemyInitGridIndex, v => { } ),
+                    new CharacterParamDescriptor( "InitDir",            0, 3,           () => EnemyInitDir,             v => EnemyInitDir             = v ),
+                    new CharacterParamDescriptor( "Skill1",             skillMin, skillMax, () => EnemySkill1,          v => EnemySkill1              = v ),
+                    new CharacterParamDescriptor( "Skill2",             skillMin, skillMax, () => EnemySkill2,          v => EnemySkill2              = v ),
+                    new CharacterParamDescriptor( "Skill3",             skillMin, skillMax, () => EnemySkill3,          v => EnemySkill3              = v ),
+                    new CharacterParamDescriptor( "Skill4",             skillMin, skillMax, () => EnemySkill4,          v => EnemySkill4              = v ),
+                    new CharacterParamDescriptor( "Passive1",           passiveMin, passiveMax, () => EnemyPassive1,    v => EnemyPassive1            = v ),
+                    new CharacterParamDescriptor( "Passive2",           passiveMin, passiveMax, () => EnemyPassive2,    v => EnemyPassive2            = v ),
+                };
+            }
 
             public int GetEnemyParamValue( int index )
             {
@@ -220,6 +299,8 @@ namespace Frontier.DebugTools.StageEditor
                     ( int ) EditorEnemyParamTag.SKILL_2        => EnemySkill2,
                     ( int ) EditorEnemyParamTag.SKILL_3        => EnemySkill3,
                     ( int ) EditorEnemyParamTag.SKILL_4        => EnemySkill4,
+                    ( int ) EditorEnemyParamTag.PASSIVE_1      => EnemyPassive1,
+                    ( int ) EditorEnemyParamTag.PASSIVE_2      => EnemyPassive2,
                     _                                          => 0,
                 };
             }
@@ -233,14 +314,29 @@ namespace Frontier.DebugTools.StageEditor
             {
                 if ( !IsEnemyParamEnabled( index ) ) return "-";
                 if ( index == ( int ) EditorEnemyParamTag.INTERCEPT_TYPE ) return ( ( InterceptType ) EnemyInterceptType ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.PREFAB      ) return ( ( ENEMIES ) EnemyPrefab ).ToString();
+                if ( index == ( int ) EditorEnemyParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.ENEMY ? ( ( ENEMIES ) EnemyPrefab ).ToString() : EnemyPrefab.ToString();
                 if ( index == ( int ) EditorEnemyParamTag.THINK_TYPE  ) return ( ( ThinkingType ) EnemyThinkType ).ToString();
                 if ( index == ( int ) EditorEnemyParamTag.INIT_DIR    ) return ( ( Direction ) EnemyInitDir ).ToString();
                 if ( index == ( int ) EditorEnemyParamTag.SKILL_1  ) return ( ( ActiveSkillID ) EnemySkill1 ).ToString();
                 if ( index == ( int ) EditorEnemyParamTag.SKILL_2  ) return ( ( ActiveSkillID ) EnemySkill2 ).ToString();
                 if ( index == ( int ) EditorEnemyParamTag.SKILL_3  ) return ( ( ActiveSkillID ) EnemySkill3 ).ToString();
                 if ( index == ( int ) EditorEnemyParamTag.SKILL_4  ) return ( ( ActiveSkillID ) EnemySkill4 ).ToString();
+                if ( index == ( int ) EditorEnemyParamTag.PASSIVE_1 ) return ( ( PassiveSkillID ) EnemyPassive1 ).ToString();
+                if ( index == ( int ) EditorEnemyParamTag.PASSIVE_2 ) return ( ( PassiveSkillID ) EnemyPassive2 ).ToString();
                 return GetEnemyParamValue( index ).ToString();
+            }
+
+            /// <summary>
+            /// 指定のパラメータを、編集中の陣営で扱うか(一覧に表示するか)を返します。
+            /// 思考タイプ・迎撃の設定は敵の AI のための項目のため、味方では扱いません
+            /// </summary>
+            public bool IsEnemyParamShown( int index )
+            {
+                if ( EditingCharacterTag == CHARACTER_TAG.ENEMY ) return true;
+
+                return index != ( int ) EditorEnemyParamTag.THINK_TYPE
+                    && index != ( int ) EditorEnemyParamTag.INTERCEPT_TYPE
+                    && index != ( int ) EditorEnemyParamTag.INTERCEPT_GROUP_ID;
             }
 
             /// <summary>
@@ -250,6 +346,8 @@ namespace Frontier.DebugTools.StageEditor
             /// </summary>
             public bool IsEnemyParamEnabled( int index )
             {
+                if ( !IsEnemyParamShown( index ) ) return false;
+
                 bool isIntercept = ( EnemyThinkType == ( int ) ThinkingType.INTERCEPT );
 
                 if ( index == ( int ) EditorEnemyParamTag.INTERCEPT_TYPE )     return isIntercept;
@@ -300,7 +398,6 @@ namespace Frontier.DebugTools.StageEditor
         [Inject] private InputFacade _inputFcd                  = null;
         [Inject] private HierarchyBuilderBase _hierarchyBld     = null;
         [Inject] private PrefabRegistry _prefabReg              = null;
-        [Inject] private CharacterFactory _characterFactory     = null;
 
         private BattleCameraController _btlCamCtrl          = null;
         private StageEditorHandler _stageEditorHandler      = null;
@@ -314,15 +411,11 @@ namespace Frontier.DebugTools.StageEditor
         private StageBackgroundGradientController _bgGradientCtrl = null;
         private StageEditMode _editMode                     = StageEditMode.EDIT_TILE;
 
-        // 登録済み敵ステータスデータ一覧
-        private List<Frontier.Loaders.BattleFileLoader.CharacterDeployData> _enemyStatusList
-            = new List<Frontier.Loaders.BattleFileLoader.CharacterDeployData>();
-
-        // ロード時に生成した敵ビジュアル一覧（エディター終了・再ロード時に破棄）
-        private List<Character> _loadedEnemyVisuals = new List<Character>();
-
         // 地形・StageProp・背景色の編集処理(戦闘デバッグのステージ編集と共有)
         private StageEditOperations _editOps = null;
+
+        // 敵の配置・編集・削除の処理(戦闘デバッグの味方編集・敵編集と共有)
+        private StageEditCharacterOperations _charOps = null;
 
         public Holder<string> EditFileName => _editFileName;
 
@@ -343,6 +436,7 @@ namespace Frontier.DebugTools.StageEditor
 
             LazyInject.GetOrCreate( ref _inputGuideView, () => _hierarchyBld.InstantiateWithDiContainer<InputGuidePresenter>( false ) );
             LazyInject.GetOrCreate( ref _editOps, () => _hierarchyBld.InstantiateWithDiContainer<StageEditOperations>( false ) );
+            LazyInject.GetOrCreate( ref _charOps, () => _hierarchyBld.InstantiateWithDiContainer<StageEditCharacterOperations>( false ) );
 
             _btlCamCtrl.Setup( false );
             _bgGradientCtrl.Setup();
@@ -352,6 +446,9 @@ namespace Frontier.DebugTools.StageEditor
             TileMaterialLibrary.Init(); // タイルマテリアルの初期化
 
             _editOps.Setup( tilePrefabs, _refParams, _gridCursorCtrl, _sizeAdjuster, _bgGradientCtrl );
+            _charOps.Setup( _refParams, _sizeAdjuster );
+            // StageProp の上には敵を置けないようにする(StageProp 側もキャラクターの上には置けない)
+            _refParams.IsGridIndexBlocked = _sizeAdjuster.IsStagePropOccupied;
 
             _stageDataProvider.CurrentData = CreateDefaultStage();         // プロバイダーに登録
             _refParams.AdaptStageData( _stageDataProvider.CurrentData );    // 作成したステージデータの内容を参照パラメータに適応
@@ -362,13 +459,18 @@ namespace Frontier.DebugTools.StageEditor
             _stageEditorView.Init( EditFileName );
             _stageFileLoader.Init( tilePrefabs );
 
-            _refParams.TryLoadEnemyAtGridIndex        = TryLoadEnemyAtGridIndex;
-
             var editCallbacks               = _editOps.CreateCallbacks();
             editCallbacks.ToggleDeployable  = ToggleDeployable;
-            editCallbacks.PlaceEnemy        = PlaceEnemy;
-            editCallbacks.EditEnemy         = EditEnemy;
-            editCallbacks.DeleteEnemy       = DeleteEnemy;
+            _charOps.FillCallbacks( editCallbacks );
+
+            // 列数・行数を変えた際は、敵も同じ位置へ置き直す
+            var resizeTileGrid              = editCallbacks.ResizeTileGrid;
+            editCallbacks.ResizeTileGrid    = context =>
+            {
+                int oldCol = _stageDataProvider.CurrentData.TileColNum;
+                resizeTileGrid( context );
+                _charOps.RemapToResizedGrid( oldCol, _stageDataProvider.CurrentData.TileColNum, _stageDataProvider.CurrentData.TileRowNum );
+            };
             _stageEditorHandler.Init( _stageEditorView, editCallbacks, _editMode, OnEditModeChanged, SaveStage, LoadStage );
             _stageEditorHandler.Enter();
 
@@ -407,162 +509,6 @@ namespace Frontier.DebugTools.StageEditor
 
             data.GetTile( context.X, context.Y ).StaticData().IsDeployable = !data.GetTile( context.X, context.Y ).StaticData().IsDeployable;
             data.GetTile( context.X, context.Y ).ApplyDeployableColor();
-        }
-
-        /// <summary>
-        /// 敵ステータスデータをテンプレートから生成してリストに登録します
-        /// </summary>
-        private void PlaceEnemy( EditActionContext context )
-        {
-            var status = new Frontier.Entities.Status();
-            status.Setup();
-            status.characterTag        = Frontier.Entities.CHARACTER_TAG.ENEMY;
-            status.characterIndex      = _enemyStatusList.Count;
-            status.Level                = _refParams.EnemyLevel;
-            status.CurHP                = status.MaxHP = _refParams.EnemyMaxHP;
-            status.Atk                  = _refParams.EnemyAtk;
-            status.Def                  = _refParams.EnemyDef;
-            status.moveRange            = _refParams.EnemyMoveRange;
-            status.jumpForce            = _refParams.EnemyJumpForce;
-            status.attackRange          = _refParams.EnemyAtkRange;
-            status.CurSkillGauge       = status.maxSkillGauge = Math.Min( _refParams.EnemySkillGaugeMax, Constants.SKILL_GAUGE_MAX );
-            status.recoverySkillGauge  = _refParams.EnemySkillGaugeRecovery;
-            status.PrefabIndex          = _refParams.EnemyPrefab;
-            status.EquipSkills          = new ActiveSkillID[] { ( ActiveSkillID ) _refParams.EnemySkill1, ( ActiveSkillID ) _refParams.EnemySkill2, ( ActiveSkillID ) _refParams.EnemySkill3, ( ActiveSkillID ) _refParams.EnemySkill4 };
-
-            var data = new Frontier.Loaders.BattleFileLoader.CharacterDeployData
-            {
-                status        = status,
-                ThinkType     = _refParams.EnemyThinkType,
-                InterceptType    = _refParams.EnemyInterceptType,
-                InterceptGroupId = _refParams.EnemyInterceptGroupId,
-                InitGridIndex = _refParams.EnemyInitGridIndex,
-                InitDir       = _refParams.EnemyInitDir,
-            };
-
-            _enemyStatusList.Add( data );
-            _refParams.GridIndexToEnemyListIndex[data.InitGridIndex] = data.status.characterIndex;
-            _sizeAdjuster.RegisterCharacterOccupied( data.InitGridIndex, Constants.GRID_SIZE_MIN );
-            Debug.Log( $"[StageEditor] 敵を登録しました (Index={data.status.characterIndex} Prefab={data.status.PrefabIndex} Level={data.status.Level})" );
-        }
-
-        /// <summary>
-        /// 配置済み敵のステータスデータを現在の _refParams 値で更新します。
-        /// context.ExtraIntValues[0] に対象敵のグリッドインデックスが格納されていることを前提とします。
-        /// </summary>
-        private void EditEnemy( EditActionContext context )
-        {
-            if ( context.ExtraIntValues.Count == 0 ) return;
-
-            int oldGridIndex = context.ExtraIntValues[0];
-            int newGridIndex = context.ExtraIntValues.Count >= 2 ? context.ExtraIntValues[1] : oldGridIndex;
-
-            if ( !_refParams.GridIndexToEnemyListIndex.TryGetValue( oldGridIndex, out int listIndex ) ) return;
-
-            _sizeAdjuster.UnregisterCharacterOccupied( oldGridIndex, Constants.GRID_SIZE_MIN );
-
-            // グリッドインデックスが変わった場合は辞書キーを更新
-            if ( newGridIndex != oldGridIndex )
-            {
-                _refParams.GridIndexToEnemyListIndex.Remove( oldGridIndex );
-                _refParams.GridIndexToEnemyListIndex[newGridIndex] = listIndex;
-            }
-
-            _sizeAdjuster.RegisterCharacterOccupied( newGridIndex, Constants.GRID_SIZE_MIN );
-
-            var data = _enemyStatusList[listIndex];
-            data.status.Level               = _refParams.EnemyLevel;
-            data.status.CurHP               = data.status.MaxHP = _refParams.EnemyMaxHP;
-            data.status.Atk                 = _refParams.EnemyAtk;
-            data.status.Def                 = _refParams.EnemyDef;
-            data.status.moveRange           = _refParams.EnemyMoveRange;
-            data.status.jumpForce           = _refParams.EnemyJumpForce;
-            data.status.attackRange         = _refParams.EnemyAtkRange;
-            data.status.CurSkillGauge      = data.status.maxSkillGauge = Math.Min( _refParams.EnemySkillGaugeMax, Constants.SKILL_GAUGE_MAX );
-            data.status.recoverySkillGauge = _refParams.EnemySkillGaugeRecovery;
-            data.status.PrefabIndex         = _refParams.EnemyPrefab;
-            data.ThinkType     = _refParams.EnemyThinkType;
-            data.InterceptType    = _refParams.EnemyInterceptType;
-            data.InterceptGroupId = _refParams.EnemyInterceptGroupId;
-            data.InitGridIndex = newGridIndex;
-            data.InitDir       = _refParams.EnemyInitDir;
-            data.status.EquipSkills = new ActiveSkillID[] { ( ActiveSkillID ) _refParams.EnemySkill1, ( ActiveSkillID ) _refParams.EnemySkill2, ( ActiveSkillID ) _refParams.EnemySkill3, ( ActiveSkillID ) _refParams.EnemySkill4 };
-            _enemyStatusList[listIndex] = data;
-
-            Debug.Log( $"[StageEditor] 敵を更新しました (ListIndex={listIndex} GridIndex={oldGridIndex}→{newGridIndex})" );
-        }
-
-        /// <summary>
-        /// 配置済みの敵を削除します。
-        /// context.ExtraIntValues[0] に対象敵のグリッドインデックスが格納されていることを前提とします。
-        /// リストを詰めたうえで、各マップと CharacterIndex を再構築します。
-        /// </summary>
-        private void DeleteEnemy( EditActionContext context )
-        {
-            if ( context.ExtraIntValues.Count == 0 ) return;
-
-            int gridIndex = context.ExtraIntValues[0];
-            if ( !_refParams.GridIndexToEnemyListIndex.TryGetValue( gridIndex, out int listIndex ) ) return;
-
-            // ビジュアル（キャラクターモデル）を破棄
-            if ( _refParams.GridIndexToCharacter.TryGetValue( gridIndex, out var chara ) )
-            {
-                if ( chara != null )
-                {
-                    _loadedEnemyVisuals.Remove( chara );
-                    GameObject.Destroy( chara.gameObject );
-                }
-                _refParams.GridIndexToCharacter.Remove( gridIndex );
-            }
-
-            // 占有タイル登録を解除
-            _sizeAdjuster.UnregisterCharacterOccupied( gridIndex, Constants.GRID_SIZE_MIN );
-
-            // データ本体をリストから削除（以降の要素が前へ詰まる）
-            _enemyStatusList.RemoveAt( listIndex );
-
-            // リストを詰めたことでインデックスがずれるため、マップと CharacterIndex を再構築する
-            _refParams.GridIndexToEnemyListIndex.Clear();
-            for ( int i = 0; i < _enemyStatusList.Count; ++i )
-            {
-                var d = _enemyStatusList[i];
-                d.status.characterIndex = i;        // CharacterDeployData は構造体のため書き戻す
-                _enemyStatusList[i] = d;
-                _refParams.GridIndexToEnemyListIndex[d.InitGridIndex] = i;
-            }
-
-            Debug.Log( $"[StageEditor] 敵を削除しました (GridIndex={gridIndex})" );
-        }
-
-        /// <summary>
-        /// 指定グリッドインデックスに配置されている敵データを _refParams に読み込みます。
-        /// </summary>
-        private bool TryLoadEnemyAtGridIndex( int gridIndex )
-        {
-            if ( !_refParams.GridIndexToEnemyListIndex.TryGetValue( gridIndex, out int listIndex ) ) return false;
-
-            var data = _enemyStatusList[listIndex];
-            _refParams.EnemyLevel         = data.status.Level;
-            _refParams.EnemyMaxHP         = data.status.MaxHP;
-            _refParams.EnemyAtk           = data.status.Atk;
-            _refParams.EnemyDef           = data.status.Def;
-            _refParams.EnemyMoveRange     = data.status.moveRange;
-            _refParams.EnemyJumpForce     = data.status.jumpForce;
-            _refParams.EnemyAtkRange      = data.status.attackRange;
-            _refParams.EnemySkillGaugeMax   = data.status.maxSkillGauge;
-            _refParams.EnemySkillGaugeRecovery   = data.status.recoverySkillGauge;
-            _refParams.EnemyPrefab        = data.status.PrefabIndex;
-            _refParams.EnemyThinkType     = data.ThinkType;
-            _refParams.EnemyInterceptType    = data.InterceptType;
-            _refParams.EnemyInterceptGroupId = data.InterceptGroupId;
-            _refParams.EnemyInitGridIndex = data.InitGridIndex;
-            _refParams.EnemyInitDir       = data.InitDir;
-            var skills = data.status.EquipSkills;
-            _refParams.EnemySkill1        = skills != null && skills.Length > 0 ? ( int ) skills[0] : ( int ) ActiveSkillID.NONE;
-            _refParams.EnemySkill2        = skills != null && skills.Length > 1 ? ( int ) skills[1] : ( int ) ActiveSkillID.NONE;
-            _refParams.EnemySkill3        = skills != null && skills.Length > 2 ? ( int ) skills[2] : ( int ) ActiveSkillID.NONE;
-            _refParams.EnemySkill4        = skills != null && skills.Length > 3 ? ( int ) skills[3] : ( int ) ActiveSkillID.NONE;
-            return true;
         }
 
         private void UpdateTileVisual(int x, int y)
@@ -611,7 +557,7 @@ namespace Frontier.DebugTools.StageEditor
             }
 
             // 敵キャラクターデータを保存
-            if( !EnemyDataSerializer.Save( _enemyStatusList, fileName ) )
+            if( !EnemyDataSerializer.Save( new List<Frontier.Loaders.BattleFileLoader.CharacterDeployData>( _charOps.Characters ), fileName ) )
             {
                 return false;
             }
@@ -646,19 +592,7 @@ namespace Frontier.DebugTools.StageEditor
             var loadedEnemies = EnemyDataSerializer.Load( fileName );
             if ( loadedEnemies != null )
             {
-                DestroyLoadedEnemyVisuals();
-                _enemyStatusList.Clear();
-                _refParams.GridIndexToEnemyListIndex.Clear();
-                _sizeAdjuster.ClearCharacterOccupied();
-
-                foreach ( var enemy in loadedEnemies )
-                {
-                    int listIndex = _enemyStatusList.Count;
-                    _enemyStatusList.Add( enemy );
-                    _refParams.GridIndexToEnemyListIndex[enemy.InitGridIndex] = listIndex;
-                }
-
-                SpawnLoadedEnemyVisuals();
+                _charOps.SetCharacters( loadedEnemies );
             }
 
             // StageProp データをロード
@@ -671,55 +605,6 @@ namespace Frontier.DebugTools.StageEditor
             }
 
             return true;
-        }
-
-        /// <summary>ロードした敵データに対応するモデルを生成してシーンに配置します。</summary>
-        private void SpawnLoadedEnemyVisuals()
-        {
-            if ( _characterFactory == null ) return;
-
-            foreach ( var data in _enemyStatusList )
-            {
-                var chara = _characterFactory.CreateCharacter( CHARACTER_TAG.ENEMY, data.status.PrefabIndex );
-                if ( chara == null ) continue;
-
-                chara.gameObject.name = $"[EnemyLoaded_{data.status.characterIndex}]";
-
-                var pos = _stageDataProvider.CurrentData.GetTileStaticData( data.InitGridIndex ).CharaStandPos;
-
-                chara.SetPosition( pos );
-                chara.SetRotation( ( Direction ) data.InitDir );
-
-                chara.RefreshOccupiedTileIndices( data.InitGridIndex, _stageDataProvider.CurrentData.TileColNum );
-
-                _loadedEnemyVisuals.Add( chara );
-                _refParams.GridIndexToCharacter[data.InitGridIndex] = chara;
-                _sizeAdjuster.RegisterCharacterOccupied( data.InitGridIndex, Constants.GRID_SIZE_MIN );
-            }
-        }
-
-        /// <summary>ロード時に生成した敵モデルをすべて破棄します。</summary>
-        private void DestroyLoadedEnemyVisuals()
-        {
-            foreach ( var c in _loadedEnemyVisuals )
-            {
-                if ( c != null ) GameObject.Destroy( c.gameObject );
-            }
-            _loadedEnemyVisuals.Clear();
-
-            // refParams マップからもロード分を除去（NewPlacement 分はそのまま）
-            foreach ( var kvp in new Dictionary<int, Character>( _refParams.GridIndexToCharacter ) )
-            {
-                if ( !_loadedEnemyVisuals.Contains( kvp.Value ) )
-                {
-                    // ロード済みモデルは既にリストが空になっているので、
-                    // 対応するキャラクターが Destroy されていれば除去する
-                    if ( kvp.Value == null )
-                    {
-                        _refParams.GridIndexToCharacter.Remove( kvp.Key );
-                    }
-                }
-            }
         }
     }
 } // namespace Frontier.DebugTools.StageEditor

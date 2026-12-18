@@ -23,6 +23,7 @@ namespace Frontier.DebugTools.StageEditor
 
         [Header( "敵パラメータ一覧ウィンドウ" )]
         [SerializeField] private GameObject _enemyParamListPanel;              // EnemyParamList ルート
+        [SerializeField] private TextMeshProUGUI _enemyParamHeaderText;        // 見出し(味方の編集中は ENEMY を ALLY に置き換えて表示する)
         [SerializeField] private TextMeshProUGUI[] _enemyParamNameTexts;       // 各行の名前テキスト (11要素)
         [SerializeField] private TextMeshProUGUI[] _enemyParamValueTexts;      // 各行の値テキスト  (11要素)
         [SerializeField] private GameObject[] _enemyParamIndicators;           // 各行の選択インジケーター (11要素)
@@ -40,6 +41,13 @@ namespace Frontier.DebugTools.StageEditor
         private static readonly Color ColorParamDisabled   = new Color( 0.3f, 0.3f, 0.3f, 1.0f );    // 無効：暗いグレー
 
         private Holder<string> _holdEditFileName;
+
+        // 敵パラメータ一覧の行の配置(表示する行だけを詰めて並べるため、prefab 上の配置から求める)
+        private bool  _enemyParamRowLayoutCached = false;
+        private float _enemyParamRowTop          = 0.0f;    // 先頭行の位置
+        private float _enemyParamRowStep         = 0.0f;    // 行の間隔
+        private float _enemyParamPanelMargin     = 0.0f;    // 行以外の部分(見出し・余白)の高さ
+        private string _enemyParamHeader         = null;    // 見出しの元の文字列
 
         public void Init( Holder<string> editFileName )
         {
@@ -173,7 +181,7 @@ namespace Frontier.DebugTools.StageEditor
                 refParams.GetBackgroundColorParamDisplayString( refParams.SelectedBackgroundColorParamIndex ), // 選択中チャンネル値
             };
 
-            _editModeTextMesh.text = mode.ToString().Replace( '_', ' ' );
+            _editModeTextMesh.text = GetEditModeTitle( mode, refParams );
 
             int modeIndex = ( int ) mode;
             if( _firstParamTextMesh != null && modeIndex < _firstParamTextMesh.Length && _firstParamTextMesh[modeIndex] != null && 0 < firstParamText[modeIndex].Length )
@@ -218,9 +226,22 @@ namespace Frontier.DebugTools.StageEditor
             if ( _enemyParamValueTexts == null || _enemyParamNameTexts == null ) return;
 
             int selected = refParams.SelectedEnemyParamIndex;
+            int shownRowCount = 0;
+
+            if ( _enemyParamHeaderText != null )
+            {
+                _enemyParamHeader ??= _enemyParamHeaderText.text;
+                _enemyParamHeaderText.text = refParams.EditingCharacterTag == Frontier.Entities.CHARACTER_TAG.PLAYER ? _enemyParamHeader.Replace( "ENEMY", "ALLY" ) : _enemyParamHeader;
+            }
 
             for ( int i = 0; i < StageEditRefParams.EnemyParamNames.Length; i++ )
             {
+                // 編集中の陣営で扱わない項目の行は隠し、残りの行を詰めて並べる
+                bool isShown = refParams.IsEnemyParamShown( i );
+                if ( !LayoutEnemyParamRow( i, isShown, shownRowCount ) ) continue;
+                if ( !isShown ) continue;
+                ++shownRowCount;
+
                 bool isSelected = ( i == selected );
                 bool isEnabled  = refParams.IsEnemyParamEnabled( i );   // 現在の設定では無効なパラメータは暗く表示する
 
@@ -243,6 +264,54 @@ namespace Frontier.DebugTools.StageEditor
                     _enemyParamIndicators[i].SetActive( isSelected );
                 }
             }
+        }
+
+        /// <summary>
+        /// 編集モードの見出しを返します。キャラクターの編集は、編集中の陣営に合わせた見出しにします
+        /// </summary>
+        private static string GetEditModeTitle( StageEditMode mode, StageEditRefParams refParams )
+        {
+            if ( mode == StageEditMode.EDIT_ENEMY && refParams.EditingCharacterTag == Frontier.Entities.CHARACTER_TAG.PLAYER ) return "EDIT ALLY";
+
+            return mode.ToString().Replace( '_', ' ' );
+        }
+
+        /// <summary>
+        /// 敵パラメータ一覧の行の表示と位置を設定し、一覧の高さを表示する行数に合わせます
+        /// </summary>
+        /// <param name="index">行(パラメータ)のインデックス</param>
+        /// <param name="isShown">行を表示するか</param>
+        /// <param name="shownRowIndex">表示する行の中での並び順</param>
+        /// <returns>行が存在するか</returns>
+        private bool LayoutEnemyParamRow( int index, bool isShown, int shownRowIndex )
+        {
+            if ( index >= _enemyParamNameTexts.Length || _enemyParamNameTexts[index] == null ) return false;
+
+            CacheEnemyParamRowLayout();
+
+            var row = ( RectTransform ) _enemyParamNameTexts[index].transform.parent;
+            row.gameObject.SetActive( isShown );
+            if ( !isShown ) return true;
+
+            row.anchoredPosition = new Vector2( row.anchoredPosition.x, _enemyParamRowTop - _enemyParamRowStep * shownRowIndex );
+
+            var panel = ( RectTransform ) _enemyParamListPanel.transform;
+            panel.sizeDelta = new Vector2( panel.sizeDelta.x, _enemyParamPanelMargin + _enemyParamRowStep * ( shownRowIndex + 1 ) );
+            return true;
+        }
+
+        private void CacheEnemyParamRowLayout()
+        {
+            if ( _enemyParamRowLayoutCached ) return;
+
+            var firstRow = ( RectTransform ) _enemyParamNameTexts[0].transform.parent;
+            var secondRow = ( RectTransform ) _enemyParamNameTexts[1].transform.parent;
+            var panel = ( RectTransform ) _enemyParamListPanel.transform;
+
+            _enemyParamRowTop       = firstRow.anchoredPosition.y;
+            _enemyParamRowStep      = firstRow.anchoredPosition.y - secondRow.anchoredPosition.y;
+            _enemyParamPanelMargin  = panel.sizeDelta.y - _enemyParamRowStep * _enemyParamNameTexts.Length;
+            _enemyParamRowLayoutCached = true;
         }
 
         /// <summary>

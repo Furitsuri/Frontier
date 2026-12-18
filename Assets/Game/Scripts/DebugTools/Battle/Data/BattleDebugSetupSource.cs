@@ -100,6 +100,46 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
+        /// 指定の陣営のキャラクターのリストを取得します
+        /// </summary>
+        private List<CharacterDeployData> GetCharacters( BattleDebugData data, CHARACTER_TAG tag )
+        {
+            return tag == CHARACTER_TAG.PLAYER ? data.Players : data.Enemies;
+        }
+
+        /// <summary>
+        /// 指定の陣営のキャラクターのデータの複製を取得します
+        /// </summary>
+        public List<CharacterDeployData> CloneCharacters( CHARACTER_TAG tag )
+        {
+            return GetCharacters( _data.Clone(), tag );
+        }
+
+        /// <summary>
+        /// 指定の陣営のキャラクターが配置されているグリッドインデックスを取得します
+        /// </summary>
+        public IEnumerable<int> GetCharacterGridIndices( CHARACTER_TAG tag )
+        {
+            return GetCharacters( _data, tag ).Select( deployData => deployData.InitGridIndex );
+        }
+
+        /// <summary>
+        /// 味方編集・敵編集の結果をデータへ反映します
+        /// </summary>
+        /// <param name="tag">編集した陣営</param>
+        /// <param name="characters">編集後のキャラクター</param>
+        public void ApplyCharacterEdit( CHARACTER_TAG tag, IEnumerable<CharacterDeployData> characters )
+        {
+            var list = GetCharacters( _data, tag );
+            list.Clear();
+            list.AddRange( characters );
+
+            // 編集側と装備スキルの配列を共有しないよう、シリアライズを経由して複製しておく
+            _data = _data.Clone();
+            MarkDirty();
+        }
+
+        /// <summary>
         /// ステージ編集の結果をデータへ反映します。
         /// 列数が変わった場合はキャラクターのグリッドインデックスを同じ位置へ置き直し、ステージに収まらなくなったキャラクターは取り除きます
         /// </summary>

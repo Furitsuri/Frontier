@@ -105,11 +105,16 @@ namespace Frontier.DebugTools.StageEditor
                     STAGE_EDITOR_VALUE_REPEAT_INTERVAL, hashCode, InputTriggerMode.DownRepeat)
                 : null;
 
+            // 切り替える先のモードが無い場合(モードが1つだけの場合)は、モードの切り替えを表示しない
+            InputCode modeChangeCode = 1 < _modes.Length
+                ? (InputCode)(new GuideIcon[] { GuideIcon.TOOL, GuideIcon.INFO }, "MODE\nCHANGE", new EnableCallback[] { CanGoToPreviousMode, CanGoToNextMode }, new IAcceptInputBase[] { new AcceptContextInput( AcceptPreviousMode ), new AcceptContextInput( AcceptNextMode ) }, 0.0f, hashCode)
+                : null;
+
             return new InputCode[]
             {
                 (GuideIcon.ALL_CURSOR, "SELECT",    CanAcceptInputAlways, new AcceptContextInput( AcceptDirection ), 0.1f, hashCode),
                 (GuideIcon.CONFIRM, "APPLY",        CanAcceptInputAlways, new AcceptContextInput( AcceptConfirm ), 0.0f, hashCode),
-                (new GuideIcon[] { GuideIcon.TOOL, GuideIcon.INFO }, "MODE\nCHANGE", new EnableCallback[] { CanGoToPreviousMode, CanGoToNextMode }, new IAcceptInputBase[] { new AcceptContextInput( AcceptPreviousMode ), new AcceptContextInput( AcceptNextMode ) }, 0.0f, hashCode),
+                modeChangeCode,
                 sub12Code,
                 sub34Code,
             };

@@ -43,7 +43,9 @@ namespace Frontier.DebugTools.Battle
             //   │    ├─ NoticeState            (結果等の通知)
             //   │    ├─ ConfirmState           (上書き・未保存の変更の破棄の確認)
             //   │    └─ FileNameState          (新規作成するファイル名の入力)
-            //   └─ StageEditState              (ステージ編集)
+            //   ├─ StageEditState              (ステージ編集)
+            //   ├─ PlayerEditState             (味方編集)
+            //   └─ EnemyEditState              (敵編集)
             RootNode = _hierarchyBld.InstantiateWithDiContainer<BattleDebugMenuRootState>( false );
             RootNode.AddChild( _hierarchyBld.InstantiateWithDiContainer<BattleDebugNoticeState>( false ) );
 
@@ -53,6 +55,8 @@ namespace Frontier.DebugTools.Battle
             fileList.AddChild( _hierarchyBld.InstantiateWithDiContainer<BattleDebugFileNameState>( false ) );
             RootNode.AddChild( fileList );
             RootNode.AddChild( _hierarchyBld.InstantiateWithDiContainer<BattleDebugStageEditState>( false ) );
+            RootNode.AddChild( _hierarchyBld.InstantiateWithDiContainer<BattleDebugPlayerEditState>( false ) );
+            RootNode.AddChild( _hierarchyBld.InstantiateWithDiContainer<BattleDebugEnemyEditState>( false ) );
 
             CurrentNode = RootNode;
         }

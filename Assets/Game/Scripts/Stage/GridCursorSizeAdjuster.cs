@@ -55,6 +55,11 @@ namespace Frontier.Stage
             _stagePropAnchorToSize.Clear();
         }
 
+        /// <summary>
+        /// 指定のタイルが StageProp に占有されているかを返します
+        /// </summary>
+        public bool IsStagePropOccupied( int tileIndex ) => _stagePropOccupiedTileToAnchor.ContainsKey( tileIndex );
+
         // ──── Character 登録 / 解除 ──────────────────────────────────────────
 
         public void RegisterCharacterOccupied( int anchor, int size )
