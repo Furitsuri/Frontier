@@ -196,7 +196,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6026f3eb667e85f478326cb5e493e3a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _stageName: test_stage
 --- !u!114 &1992926993
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -45,6 +45,18 @@ namespace Frontier.Stage
             var loadData = StageDataSerializer.Load( fileName );
             if( loadData == null ) { return false; }
 
+            Load( loadData, StagePropDataSerializer.Load( fileName ) );
+
+            return true;
+        }
+
+        /// <summary>
+        /// 読込済みのステージデータから、ステージ(タイル・StageProp・背景色)を構築します
+        /// </summary>
+        /// <param name="loadData">ステージデータ(保存用データを持つもの)</param>
+        /// <param name="stageProps">配置するStageProp。無い場合はnull</param>
+        public void Load( StageData loadData, List<StagePropDataSerializer.StagePropStatusData> stageProps )
+        {
             // 既存のステージデータが存在する場合は破棄
             if( null != _stageDataProvider.CurrentData )
             {
@@ -77,7 +89,7 @@ namespace Frontier.Stage
             _stageDataProvider.CurrentData.ApplyTileSideFaceMasks();
 
             // StageProp を配置し、占有タイルを移動不可にする
-            _lastLoadedStagePropData = StagePropDataSerializer.Load( fileName );
+            _lastLoadedStagePropData = stageProps;
             if ( _lastLoadedStagePropData != null )
             {
                 foreach ( var prop in _lastLoadedStagePropData )
@@ -86,8 +98,6 @@ namespace Frontier.Stage
                     SpawnStageProp( prop );
                 }
             }
-
-            return true;
         }
 
         /// <summary>

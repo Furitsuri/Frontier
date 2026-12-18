@@ -87,15 +87,24 @@ namespace Frontier.Loaders
                 var dataContainer = JsonUtility.FromJson<CharacterStatusContainer>( json );
                 if( dataContainer == null ) { return; }
 
-                // デシリアライズされたデータを配列に格納
-                foreach( var deployData in dataContainer.CharacterStatuses )
-                {
-                    int prefabIndex = deployData.status.PrefabIndex;
-                    Character chara = _characterFactory.CreateCharacter( ( CHARACTER_TAG ) i, prefabIndex, deployData );
-                    if( null == chara ) { continue; }
+                PlaceCharacters( ( CHARACTER_TAG ) i, dataContainer.CharacterStatuses );
+            }
+        }
 
-                    _btlRtnCtrl.BtlCharaCdr.AddCharacterToList( chara, deployData.InitGridIndex, ( Direction ) deployData.InitDir );
-                }
+        /// <summary>
+        /// 配置データからキャラクターを生成し、戦闘に配置します
+        /// </summary>
+        /// <param name="tag">生成するキャラクターの陣営</param>
+        /// <param name="deployDatas">配置データ</param>
+        public void PlaceCharacters( CHARACTER_TAG tag, IEnumerable<CharacterDeployData> deployDatas )
+        {
+            foreach( var deployData in deployDatas )
+            {
+                int prefabIndex = deployData.status.PrefabIndex;
+                Character chara = _characterFactory.CreateCharacter( tag, prefabIndex, deployData );
+                if( null == chara ) { continue; }
+
+                _btlRtnCtrl.BtlCharaCdr.AddCharacterToList( chara, deployData.InitGridIndex, ( Direction ) deployData.InitDir );
             }
         }
 

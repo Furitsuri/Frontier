@@ -188,6 +188,8 @@ namespace Frontier.Stage
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         public TileSaveData GetSaveData( int x, int y ) => _tileSaveDatas[x + ( y * _tileColNum )];
+        // タイルの実体を生成せずに、保存用データを直接設定する(戦闘デバッグの既定データの作成等に使用)
+        public void SetSaveData( int x, int y, TileSaveData saveData ) => _tileSaveDatas[x + ( y * _tileColNum )] = saveData;
 #endif // DEVELOPMENT_BUILD || UNITY_EDITOR
     }
 }
