@@ -44,11 +44,11 @@ namespace Frontier.Stage
         /// 初期化を行います
         /// </summary>
         /// <param name="btlCameraCtrl">戦闘用のカメラ</param>
-        /// <param name="stageIndex">読み込むステージのインデックス(FilePathRegistry.StageNamesのインデックス。キャラクターの読み込みと同じものを指定すること)</param>
-        public void Init( BattleCameraController btlCameraCtrl, int stageIndex )
+        /// <param name="setupSource">戦闘の組み立て元(キャラクターの読み込みと同じものを指定すること)</param>
+        public void Init( BattleCameraController btlCameraCtrl, Frontier.Battle.IBattleSetupSource setupSource )
         {
             _stageFileLoader.Init( _prefabReg.TilePrefabs );
-            _stageFileLoader.Load( stageIndex );
+            setupSource.LoadStage( _stageFileLoader );
 
             // 背景色を適用。本項目に未対応の古いステージデータの場合は既定配色にフォールバックする
             var stageData = _stageDataProvider.CurrentData;

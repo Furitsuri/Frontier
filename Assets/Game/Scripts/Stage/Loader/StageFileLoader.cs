@@ -12,7 +12,6 @@ namespace Frontier.Stage
         [Inject] private IStageDataProvider _stageDataProvider  = null;
         [Inject] private HierarchyBuilderBase _hierarchyBld     = null;
         [Inject] private PrefabRegistry _prefabReg              = null;
-        [Inject] private FilePathRegistry _filePathReg          = null;
 
         private GameObject[] _tilePrefabs;
 
@@ -89,16 +88,6 @@ namespace Frontier.Stage
             }
 
             return true;
-        }
-
-        /// <summary>
-        /// ステージデータをファイル名配列にインデックスを指定する形で読込みます
-        /// </summary>
-        /// <param name="stageNameIdx">ステージ名配列へのインデックス値</param>
-        /// <returns>読込の成否</returns>
-        public bool Load( int stageNameIdx )
-        {
-            return Load( _filePathReg.StageNames[stageNameIdx] );
         }
 
         /// <summary>

@@ -64,14 +64,14 @@ namespace Frontier.Loaders
         /// <summary>
         /// 該当ステージの全キャラクター情報をロードし、バトルマネージャ上に設置します
         /// </summary>
-        /// <param name="stageIndex">ステージナンバー</param>
-        public void CharacterLoad( int stageIndex )
+        /// <param name="stageName">ステージ名(FilePathRegistry.StageNamesの要素)</param>
+        public void CharacterLoad( string stageName )
         {
             List<string>[] ParamFilePaths = new List<string>[]
             {
                 new List<string>(PlayerParamFilePath),
-                new List<string> { _filePathReg.GetEnemyParamFilePath( stageIndex ) },
-                new List<string> { _filePathReg.GetOtherParamFilePath( stageIndex ) },
+                new List<string> { _filePathReg.GetEnemyParamFilePath( stageName ) },
+                new List<string> { _filePathReg.GetOtherParamFilePath( stageName ) },
             };
 
             // プレイヤーは既に生成されているためスキップ

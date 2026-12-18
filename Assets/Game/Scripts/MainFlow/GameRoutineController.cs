@@ -18,16 +18,19 @@ namespace Frontier
 
         [Inject] private HierarchyBuilderBase _hierarchyBld         = null;
         [Inject] private Frontier.Registries.FilePathRegistry _filePathReg = null;
+        // 起動元のシーン(親のDIコンテナ)から戦闘の組み立て元が指定されている場合に、それを使用する。
+        // 戦闘デバッグ(BattleDebugScene)がBattleSceneを読み込む際に指定する。通常の起動では未指定(null)
+        [Inject( Optional = true )] private IBattleSetupSource _launcherSetupSource = null;
 
         private StartMode _startMode = StartMode.NEW_GAME;
         private SubRoutineController _current;
 
         private const string FieldSceneName = "FieldScene";
 
-        public void StartBattle( int stageIndex = 0 )
+        public void StartBattle( IBattleSetupSource setupSource )
         {
             var battle = _hierarchyBld.InstantiateWithDiContainer<BattleRoutineController>( true );
-            battle.SetStageIndex( stageIndex );
+            battle.SetSetupSource( setupSource );
             SwitchTo( battle );
         }
 
@@ -48,14 +51,27 @@ namespace Frontier
                 StartNewGame();
             }
 
-            if ( FieldTransitionContext.IsFromField )
+            if( _launcherSetupSource != null )
             {
-                StartBattle( FieldTransitionContext.StageIndex );
+                StartBattle( _launcherSetupSource );
+            }
+            else if ( FieldTransitionContext.IsFromField )
+            {
+                StartBattle( CreateStageFileSetupSource( FieldTransitionContext.StageIndex ) );
             }
             else
             {
-                StartBattle( ResolveDirectLaunchStageIndex() );
+                StartBattle( CreateStageFileSetupSource( ResolveDirectLaunchStageIndex() ) );
             }
+        }
+
+        /// <summary>
+        /// ステージのインデックスから、そのステージのデータファイルを組み立て元とする戦闘の組み立て元を作成します
+        /// </summary>
+        /// <param name="stageIndex">FilePathRegistry.StageNamesのインデックス</param>
+        private IBattleSetupSource CreateStageFileSetupSource( int stageIndex )
+        {
+            return new StageFileBattleSetupSource( _filePathReg.StageNames[stageIndex] );
         }
 
         /// <summary>

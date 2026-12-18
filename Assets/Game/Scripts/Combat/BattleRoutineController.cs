@@ -33,9 +33,10 @@ namespace Frontier.Battle
         // 現在のフェーズが終了し、次のフェーズへ切り替える前に、NPCの予約の判断を進めている途中であるか
         private bool _isPlanningTelegraphs              = false;
 
-        private int _currentStageIndex                  = 0;
+        // 戦闘の組み立て元(地形・キャラクターをどこから読み込むか)
+        private IBattleSetupSource _setupSource         = null;
 
-        public void SetStageIndex( int stageIndex ) { _currentStageIndex = stageIndex; }
+        public void SetSetupSource( IBattleSetupSource setupSource ) { _setupSource = setupSource; }
         private BattlePhaseType _currentPhase           = BattlePhaseType.Deployment;
         // 戦闘開始後に敵を倒して得たアニマの累計値。戦闘開始前から所持していたUserDomain.Animaとは別に、
         // 戦闘中のみ0からカウントする(戦闘開始時にInit()でリセットされる)。
@@ -127,7 +128,7 @@ namespace Frontier.Battle
             _presenter.Init();
             _btlCameraCtrl.Init();
             _btlCharaCdr.Init();
-            _stgCtrl.Init( _btlCameraCtrl, _currentStageIndex );    // キャラクター(CharacterLoad)と同じステージのマップを読み込む
+            _stgCtrl.Init( _btlCameraCtrl, _setupSource );          // キャラクターと同じ組み立て元からステージのマップを読み込む
 
             _battleAnima = 0;                           // 戦闘開始時に戦闘中アニマをリセット
             _presenter.SetBattleAnimaDisplay( _battleAnima );
@@ -142,7 +143,7 @@ namespace Frontier.Battle
             if( !Methods.IsDebugScene() )
 #endif
             {
-                _btlFileLoader.CharacterLoad( _currentStageIndex );
+                _setupSource.LoadCharacters( _btlFileLoader );
             }
 
             // 戦闘に登場する敵・第三勢力の顔アイコン用の画像(攻撃予告線の顔アイコン等に使用)を、戦闘の準備としてまとめて撮影しておく。
