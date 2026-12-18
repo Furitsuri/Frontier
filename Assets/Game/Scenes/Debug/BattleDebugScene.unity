@@ -196,6 +196,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6026f3eb667e85f478326cb5e493e3a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _launcher: {fileID: 1455557081}
+  _uiPrefab: {fileID: 8675335554668152395, guid: d34e71be40246c44b88232bc99bc7d8f, type: 3}
 --- !u!114 &1992926993
 MonoBehaviour:
   m_ObjectHideFlags: 0

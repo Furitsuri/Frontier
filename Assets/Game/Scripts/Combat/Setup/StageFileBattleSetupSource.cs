@@ -17,6 +17,9 @@ namespace Frontier.Battle
             _stageName = stageName;
         }
 
+        // プレイヤーは配置フェーズでユーザーが配置する
+        public bool PlacesPlayers => false;
+
         public bool LoadStage( StageFileLoader stageFileLoader )
         {
             return stageFileLoader.Load( _stageName );

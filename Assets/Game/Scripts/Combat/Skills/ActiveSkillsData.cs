@@ -212,10 +212,13 @@ namespace Frontier.Combat
             return LocKey.None;
         }
 
+        /// <summary>
+        /// スキルの通知処理のファクトリを構築します。
+        /// ファクトリは生成に使うHierarchyBuilderを保持するため、戦闘シーンを読み込み直した場合(フィールドから2回目以降の戦闘、戦闘デバッグの再読込等)に
+        /// 破棄済みのシーンのものを使い続けないよう、戦闘の準備のたびにその戦闘シーンのもので構築し直します
+        /// </summary>
         static public void BuildSkillNotifierFactory( HierarchyBuilderBase hierarchyBld )
         {
-            if( ReactiveSkillNotifierFactory != null ) { return; }
-
             ReactiveSkillNotifierFactory = new Dictionary<ActiveSkillID, Func<SkillNotifierBase>>
             {
                 { ActiveSkillID.PARRY, () => hierarchyBld.InstantiateWithDiContainer<ParrySkillNotifier>(false) },

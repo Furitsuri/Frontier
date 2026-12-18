@@ -18,9 +18,9 @@ namespace Frontier
 
         [Inject] private HierarchyBuilderBase _hierarchyBld         = null;
         [Inject] private Frontier.Registries.FilePathRegistry _filePathReg = null;
-        // 起動元のシーン(親のDIコンテナ)から戦闘の組み立て元が指定されている場合に、それを使用する。
+        // 起動元のシーン(親のDIコンテナ)から実行するルーチンが指定されている場合に、通常の戦闘の代わりにそれを実行する。
         // 戦闘デバッグ(BattleDebugScene)がBattleSceneを読み込む際に指定する。通常の起動では未指定(null)
-        [Inject( Optional = true )] private IBattleSetupSource _launcherSetupSource = null;
+        [Inject( Optional = true )] private ILaunchRoutineFactory _launchRoutineFactory = null;
 
         private StartMode _startMode = StartMode.NEW_GAME;
         private SubRoutineController _current;
@@ -51,9 +51,9 @@ namespace Frontier
                 StartNewGame();
             }
 
-            if( _launcherSetupSource != null )
+            if( _launchRoutineFactory != null )
             {
-                StartBattle( _launcherSetupSource );
+                SwitchTo( _launchRoutineFactory.Create( _hierarchyBld ) );
             }
             else if ( FieldTransitionContext.IsFromField )
             {

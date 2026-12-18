@@ -22,6 +22,19 @@ namespace Frontier.DebugTools.Battle
         public string FileName { get; private set; } = string.Empty;
 
         /// <summary>
+        /// 現在のデータに配置されている味方の数
+        /// </summary>
+        public int PlayerCount => _data.Players.Count;
+
+        /// <summary>
+        /// 現在のデータに配置されている敵の数
+        /// </summary>
+        public int EnemyCount => _data.Enemies.Count;
+
+        // 味方の配置もデータで決めているため、配置フェーズは行わない
+        public bool PlacesPlayers => true;
+
+        /// <summary>
         /// 戦闘の組み立てに使うデータを設定します
         /// </summary>
         public void SetData( BattleDebugData data, string fileName )
@@ -42,7 +55,8 @@ namespace Frontier.DebugTools.Battle
         public void LoadCharacters( BattleFileLoader btlFileLoader )
         {
             var data = _data.Clone();
-            btlFileLoader.PlaceCharacters( CHARACTER_TAG.ENEMY, AssignCharacterIndices( data.Enemies, CHARACTER_TAG.ENEMY ) );
+            btlFileLoader.PlaceCharacters( CHARACTER_TAG.PLAYER, AssignCharacterIndices( data.Players, CHARACTER_TAG.PLAYER ) );
+            btlFileLoader.PlaceCharacters( CHARACTER_TAG.ENEMY,  AssignCharacterIndices( data.Enemies, CHARACTER_TAG.ENEMY ) );
         }
 
         /// <summary>

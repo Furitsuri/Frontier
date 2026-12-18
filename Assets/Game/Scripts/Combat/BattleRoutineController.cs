@@ -60,6 +60,7 @@ namespace Frontier.Battle
 
         public BattleCharacterCoordinator BtlCharaCdr => _btlCharaCdr;
         public BattleCameraController GetBtlCameraCtrl => _btlCameraCtrl;
+        public StageController StageCtrl => _stgCtrl;
         public BattleFileLoader GetBtlFileLoader => _btlFileLoader;
         public BattleRoutinePresenter BtlPresenter => _presenter;
         public int BattleAnima => _battleAnima;
@@ -100,14 +101,11 @@ namespace Frontier.Battle
             _debugLabelPrsnt.Init();
 #endif // UNITY_EDITOR
 
-            if( ActiveSkillsData.ReactiveSkillNotifierFactory == null )
-            {
-                ActiveSkillsData.BuildSkillNotifierFactory( _hierarchyBld );
-            }
+            ActiveSkillsData.BuildSkillNotifierFactory( _hierarchyBld );
 
             _phaseHandlers = new Dictionary<BattlePhaseType, PhaseHandlerBase>
             {
-                { BattlePhaseType.Deployment,   _hierarchyBld.InstantiateWithDiContainer<DeploymentPhaseHandler>(false) },
+                { BattlePhaseType.Deployment,   CreateDeploymentPhaseHandler() },
                 { BattlePhaseType.Player,       _hierarchyBld.InstantiateWithDiContainer<PlayerPhaseHandler>(false) },
                 { BattlePhaseType.Enemy,        _hierarchyBld.InstantiateWithDiContainer<EnemyPhaseHandler>(false) },
                 { BattlePhaseType.Other,        _hierarchyBld.InstantiateWithDiContainer<OtherPhaseHandler>(false) }
@@ -311,7 +309,16 @@ namespace Frontier.Battle
         public override void Run()
         {
             Init();
+            StartPhases();
+        }
 
+        /// <summary>
+        /// 最初のフェーズを開始します。
+        /// 通常はRun()から初期化に続けて呼ばれます。戦闘デバッグのように、初期化(ステージ・キャラクターの配置)を済ませた状態で
+        /// 開始を待つ場合は、Init()の後、開始するタイミングで呼び出してください
+        /// </summary>
+        public void StartPhases()
+        {
             _phaseHandlers[_currentPhase].Enter();
         }
 
@@ -349,6 +356,21 @@ namespace Frontier.Battle
         }
 
         #endregion // SubRoutineController Implementation
+
+        /// <summary>
+        /// 配置フェーズのハンドラを作成します。
+        /// 組み立て元のデータがプレイヤーの配置まで決めている場合は、ユーザーによる配置を行わず、すぐに終わる配置フェーズにします
+        /// (配置フェーズの終了に伴う処理(戦闘用UIの表示、敵の予兆を伴うスキルの予約等)は、通常の配置フェーズと同様に行われる)
+        /// </summary>
+        private PhaseHandlerBase CreateDeploymentPhaseHandler()
+        {
+            if( _setupSource.PlacesPlayers )
+            {
+                return _hierarchyBld.InstantiateWithDiContainer<PresetDeploymentPhaseHandler>( false );
+            }
+
+            return _hierarchyBld.InstantiateWithDiContainer<DeploymentPhaseHandler>( false );
+        }
 
         /// <summary>
         /// 指定のフェーズの終了時に、敵の予兆を伴うスキルの予約を行うかを取得します。

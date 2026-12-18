@@ -60,47 +60,29 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// キャラクターをリストとハッシュに登録します
+        /// キャラクターを初期位置に配置し、リストとハッシュに登録します。
+        /// 通常の戦闘では、プレイヤーは配置フェーズでユーザーが配置するためAddPlayerToListを使用し、ここではプレイヤー以外を登録します。
+        /// 戦闘デバッグのように、プレイヤーの配置まで決まったデータから組み立てる場合は、プレイヤーもここで登録します
         /// </summary>
         /// <status name="chara">登録対象のキャラクター</status>
         public void AddCharacterToList( Character chara, int initGridIndex, Direction initDir )
         {
-            Action<Character>[] addActionsByType = new Action<Character>[]
-            {
-                // PLAYER
-                c =>
-                {
-                    // プレイヤーに関しては、配置設定をユーザーが行う都合上、AddPlayerToListを使用するためここでは何もしない
-                },
-                // ENEMY
-                c =>
-                {
-                    var status = chara.GetStatusRef;
-                    CharacterKey charaKey = new CharacterKey( status.characterTag, status.characterIndex );
-                    _characterDict.Add( in charaKey, chara );
-                },
-                // OTHER
-                c =>
-                {
-                    var status = chara.GetStatusRef;
-                    CharacterKey charaKey = new CharacterKey( status.characterTag, status.characterIndex );
-                    _characterDict.Add( in charaKey, chara );
-                }
-            };
-
-            Debug.Assert( addActionsByType.Length == ( int ) CHARACTER_TAG.NUM, "配列数とキャラクターのタグ数が合致していません。" );
-
             chara.OnBattleEnter( _btlRtnCtrl.GetBtlCameraCtrl );
             PlaceCharacterAtStartPosition( chara, initGridIndex, initDir );
-            addActionsByType[( int ) chara.GetStatusRef.characterTag]( chara );
+            RegisterCharacter( chara );
         }
 
         public void AddPlayerToList( Character pl )
         {
             pl.OnBattleEnter( _btlRtnCtrl.GetBtlCameraCtrl );
-            var status = pl.GetStatusRef;
+            RegisterCharacter( pl );
+        }
+
+        private void RegisterCharacter( Character chara )
+        {
+            var status = chara.GetStatusRef;
             CharacterKey charaKey = new CharacterKey( status.characterTag, status.characterIndex );
-            _characterDict.Add( in charaKey, pl );
+            _characterDict.Add( in charaKey, chara );
         }
 
         /// <summary>
