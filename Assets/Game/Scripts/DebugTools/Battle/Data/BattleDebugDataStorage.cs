@@ -47,6 +47,14 @@ namespace Frontier.DebugTools.Battle
                 .ToList();
         }
 
+        /// <summary>
+        /// ファイル名として使える文字列か(空でない、ファイル名に使えない文字を含まない)を判定します
+        /// </summary>
+        public static bool IsValidFileName( string fileName )
+        {
+            return !string.IsNullOrWhiteSpace( fileName ) && fileName.IndexOfAny( Path.GetInvalidFileNameChars() ) < 0;
+        }
+
         public static bool Exists( string fileName )
         {
             return File.Exists( GetFilePath( fileName ) );

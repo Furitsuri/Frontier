@@ -1,6 +1,4 @@
-﻿using Frontier.StateMachine;
-
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 
 namespace Frontier.DebugTools.Battle
 {
@@ -18,18 +16,10 @@ namespace Frontier.DebugTools.Battle
     }
 
     /// <summary>
-    /// 注意書きのダイアログを表示するステートです。CONFIRM・CANCELのいずれかで閉じ、メニューへ戻ります
+    /// 注意書きのダイアログを表示するステートです。CONFIRM・CANCELのいずれかで閉じ、遷移元へ戻ります
     /// </summary>
-    public class BattleDebugNoticeState : PhaseStateBase
+    public class BattleDebugNoticeState : BattleDebugMenuStateBase
     {
-        private BattleDebugMenuPresenter _presenter = null;
-
-        public override void AssignPresenter( PhasePresenterBase presenter )
-        {
-            _presenter = presenter as BattleDebugMenuPresenter;
-            NullCheck.AssertNotNull( _presenter, nameof( _presenter ) );
-        }
-
         public override void Init( object context )
         {
             base.Init( context );
@@ -43,7 +33,7 @@ namespace Frontier.DebugTools.Battle
 
         public override object ExitState()
         {
-            _presenter.HideNotice();
+            _presenter.HideDialog();
 
             return base.ExitState();
         }

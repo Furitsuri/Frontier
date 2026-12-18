@@ -1,6 +1,4 @@
-﻿using Frontier.StateMachine;
-using System.Collections.Generic;
-using Zenject;
+﻿using Zenject;
 using static Constants;
 
 #if UNITY_EDITOR
@@ -10,47 +8,40 @@ namespace Frontier.DebugTools.Battle
     /// <summary>
     /// 戦闘デバッグの最初のメニューで、項目の選択を受け付けるステートです
     /// </summary>
-    public class BattleDebugMenuRootState : PhaseStateBase
+    public class BattleDebugMenuRootState : BattleDebugMenuStateBase
     {
         private enum TransitTag
         {
             NOTICE = 0,
+            FILE_LIST,
         }
 
         [Inject] private BattleDebugSetupSource _setupSource = null;
 
-        private BattleDebugMenuPresenter _presenter = null;
         private BattleDebugMenuItem _selectedItem   = BattleDebugMenuItem.START_BATTLE;
         private readonly bool[] _disabledItems      = new bool[( int ) BattleDebugMenuItem.NUM];
 
         private const string CannotStartBattleMessage = "At least one ally and one enemy\nare required to start the battle.";
         private const string NotImplementedMessage    = "This item is not implemented yet.";
 
-        public override void AssignPresenter( PhasePresenterBase presenter )
-        {
-            _presenter = presenter as BattleDebugMenuPresenter;
-            NullCheck.AssertNotNull( _presenter, nameof( _presenter ) );
-        }
-
         public override void Init( object context )
         {
             base.Init( context );
 
-            _presenter.SetFileName( _setupSource.FileName );
-            _presenter.SetActiveMenu( true );
-            RefreshItems();
+            ShowMenu();
         }
 
         public override void RestartState()
         {
             base.RestartState();
 
-            RefreshItems();
+            // ファイルの一覧から戻った場合は、一覧の表示をメニューに戻す(読み込んでいるファイル名・未保存の印も更新する)
+            ShowMenu();
         }
 
         public override object ExitState()
         {
-            _presenter.SetActiveMenu( false );
+            _presenter.HideMenu();
 
             return base.ExitState();
         }
@@ -81,7 +72,7 @@ namespace Frontier.DebugTools.Battle
                     return false;
             }
 
-            RefreshItems();
+            ShowMenu();
 
             return true;
         }
@@ -99,13 +90,19 @@ namespace Frontier.DebugTools.Battle
                         break;
                     }
 
-                    // メニューを終え、戦闘を開始する(ハンドラがフェーズの終了として扱う)
-                    _isEndedPhase = true;
-                    Back();
+                    FinishMenu( BattleDebugMenuResult.START_BATTLE );
+                    break;
+
+                case BattleDebugMenuItem.LOAD_FILE:
+                    OpenFileList( BattleDebugFileListContext.Mode.LOAD );
+                    break;
+
+                case BattleDebugMenuItem.SAVE_FILE:
+                    OpenFileList( BattleDebugFileListContext.Mode.SAVE );
                     break;
 
                 default:
-                    // 味方編集・敵編集・ステージ編集・ファイル読込・ファイル保存は後の段階で実装する
+                    // 味方編集・敵編集・ステージ編集は後の段階で実装する
                     OpenNotice( NotImplementedMessage );
                     break;
             }
@@ -127,11 +124,17 @@ namespace Frontier.DebugTools.Battle
             TransitState( ( int ) TransitTag.NOTICE );
         }
 
-        private void RefreshItems()
+        private void OpenFileList( BattleDebugFileListContext.Mode mode )
+        {
+            SetSendTransitionContext( new BattleDebugFileListContext( mode ) );
+            TransitState( ( int ) TransitTag.FILE_LIST );
+        }
+
+        private void ShowMenu()
         {
             _disabledItems[( int ) BattleDebugMenuItem.START_BATTLE] = !CanStartBattle();
 
-            _presenter.RefreshItems( _selectedItem, _disabledItems );
+            _presenter.ShowCommandMenu( _setupSource.FileName, _setupSource.HasUnsavedChanges, _selectedItem, _disabledItems );
         }
     }
 }

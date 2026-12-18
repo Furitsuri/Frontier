@@ -22,6 +22,11 @@ namespace Frontier.DebugTools.Battle
         public string FileName { get; private set; } = string.Empty;
 
         /// <summary>
+        /// 読込・保存の後にデータが変更されているか(未保存の変更があるか)
+        /// </summary>
+        public bool HasUnsavedChanges { get; private set; } = false;
+
+        /// <summary>
         /// 現在のデータに配置されている味方の数
         /// </summary>
         public int PlayerCount => _data.Players.Count;
@@ -39,8 +44,43 @@ namespace Frontier.DebugTools.Battle
         /// </summary>
         public void SetData( BattleDebugData data, string fileName )
         {
-            _data    = data;
-            FileName = fileName;
+            _data               = data;
+            FileName            = fileName;
+            HasUnsavedChanges   = false;
+        }
+
+        /// <summary>
+        /// データを変更したことを記録します(ステージ・味方・敵の編集で呼び出します)
+        /// </summary>
+        public void MarkDirty()
+        {
+            HasUnsavedChanges = true;
+        }
+
+        /// <summary>
+        /// 指定のファイルを読み込み、戦闘の組み立てに使うデータとします
+        /// </summary>
+        /// <returns>読込の成否。失敗した場合は現在のデータのまま</returns>
+        public bool LoadFrom( string fileName )
+        {
+            var data = BattleDebugDataStorage.Load( fileName );
+            if( data == null ) { return false; }
+
+            SetData( data, fileName );
+            return true;
+        }
+
+        /// <summary>
+        /// 現在のデータを指定のファイル名で保存し、以降はそのファイルを読み込んでいるものとして扱います
+        /// </summary>
+        /// <returns>保存の成否</returns>
+        public bool SaveAs( string fileName )
+        {
+            if( !BattleDebugDataStorage.Save( _data, fileName ) ) { return false; }
+
+            FileName            = fileName;
+            HasUnsavedChanges   = false;
+            return true;
         }
 
         public bool LoadStage( StageFileLoader stageFileLoader )

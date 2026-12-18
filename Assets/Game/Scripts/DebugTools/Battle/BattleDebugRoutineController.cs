@@ -12,7 +12,7 @@ namespace Frontier.DebugTools.Battle
     /// 
     /// ・メニューの間は、デバッグ用のデータから組み立てたステージとキャラクターを表示したまま、フェーズを開始せずに待ちます
     /// ・「戦闘開始」でフェーズを開始し、以降は通常の戦闘と同じです
-    /// ・戦闘が終わったら(勝利・敗北の演出の後)、BattleSceneを読み込み直して最初のメニューへ戻ります
+    /// ・戦闘が終わったら(勝利・敗北の演出の後)、またはファイルを読み込んだら、BattleSceneを読み込み直して最初のメニューへ戻ります
     ///   (読み込み直すことで、戦闘で変わった状態(倒れたキャラクター、布石・予兆等)を残さず、デバッグ用のデータの状態から始め直す)
     /// </summary>
     public class BattleDebugRoutineController : SubRoutineController
@@ -89,16 +89,14 @@ namespace Frontier.DebugTools.Battle
             switch( _mode )
             {
                 case Mode.MENU:
-                    if( _menuHandler.LateUpdate() ) { StartBattle(); }
+                    if( _menuHandler.LateUpdate() ) { OnMenuFinished(); }
                     break;
 
                 case Mode.BATTLE:
                     if( _battle.LateUpdate() )
                     {
                         // 勝利・敗北の演出を終えたら、BattleSceneを読み込み直して最初のメニューへ戻る
-                        _mode = Mode.RELOADING;
-                        ReleaseSceneInput();
-                        _launcher.ReloadBattleScene();
+                        ReloadBattleScene();
                     }
                     break;
             }
@@ -154,6 +152,34 @@ namespace Frontier.DebugTools.Battle
             _battle.GetBtlCameraCtrl.SetLookAtBasedOnSelectCursor( stgCtrl.GetCentralPos() );
 
             _menuHandler.Enter();
+        }
+
+        /// <summary>
+        /// メニューを終えた理由に応じて、戦闘を開始する、または戦闘を組み立て直します
+        /// </summary>
+        private void OnMenuFinished()
+        {
+            switch( _menuHandler.Result )
+            {
+                case BattleDebugMenuResult.START_BATTLE:
+                    StartBattle();
+                    break;
+
+                case BattleDebugMenuResult.REBUILD:
+                    // 読み込んだデータ(親のシーンが保持する)から組み立て直すため、BattleSceneを読み込み直す
+                    ReloadBattleScene();
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// BattleSceneを読み込み直し、最初のメニューから始め直します
+        /// </summary>
+        private void ReloadBattleScene()
+        {
+            _mode = Mode.RELOADING;
+            ReleaseSceneInput();
+            _launcher.ReloadBattleScene();
         }
 
         /// <summary>
