@@ -226,6 +226,7 @@ namespace Frontier.Sequences
             CombatSequenceCleanup.ResetParticipants( _participants );
 
             _btlRtnCtrl.GetBtlCameraCtrl.EndCooperativeCamera();
+            _btlRtnCtrl.GetBtlCameraCtrl.EndCooperativeFocusTint();    // CooperativeVortexIntroSequenceで開始した、当事者以外を染める表示を戻す
             _btlRtnCtrl.BtlPresenter.SetActiveParameterWindows( true );
         }
 
@@ -235,12 +236,7 @@ namespace Frontier.Sequences
         /// </summary>
         private void CollectParticipants()
         {
-            _participants.Clear();
-            foreach( var entry in _entries )
-            {
-                CombatSequenceCleanup.CollectParticipants( entry.Attacker, entry.AttackTargetCharaKeys, _btlRtnCtrl.BtlCharaCdr, _participants );
-                CombatSequenceCleanup.AddUnique( _participants, entry.Target );
-            }
+            CooperativeSkillEntry.CollectParticipants( _entries, _btlRtnCtrl.BtlCharaCdr, _participants );
         }
 
         /// <summary>

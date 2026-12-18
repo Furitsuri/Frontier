@@ -6563,6 +6563,7 @@ GameObject:
   - component: {fileID: 753196277}
   - component: {fileID: 753196275}
   - component: {fileID: 753196276}
+  - component: {fileID: 753196278}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -6743,6 +6744,21 @@ MonoBehaviour:
   _UICameraObject: {fileID: 6651904351024763421}
   _managerProvider: {fileID: 8922468461745508450, guid: 815abdb4467fd75488976f0b0199271e, type: 3}
   stageStartDelay: 2
+--- !u!114 &753196278
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 753196269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed7a797a46c39c845b783571eda71ea2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _tintMaterial: {fileID: 2100000, guid: 0fbd1e39f92febe438baeabbf6d80f52, type: 2}
+  _maskShader: {fileID: 4800000, guid: 4c9620187ac65f049ad618c7660869aa, type: 3}
+  _fadeDuration: 0.25
 --- !u!1 &759076294
 GameObject:
   m_ObjectHideFlags: 0

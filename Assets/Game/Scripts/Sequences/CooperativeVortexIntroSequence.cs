@@ -1,6 +1,7 @@
 ﻿using Frontier.Battle;
 using Frontier.Entities;
 using Frontier.Registries;
+using Frontier.Sound;
 using Frontier.UI;
 using System.Collections.Generic;
 using UnityEngine;
@@ -13,6 +14,8 @@ namespace Frontier.Sequences
     /// 連携攻撃の発動前に、参加キャラクターに対して順番に渦巻きエフェクトを表示する演出シーケンスです。
     /// 各キャラクターの表示時間が COOPERATIVE_VORTEX_NEXT_START_RATE(90%)まで経過すると、
     /// 続けて次のキャラクターの表示を開始します。最後のキャラクターの表示が完了すると終了します。
+    /// 渦巻きエフェクトの表示ごとに効果音を鳴らし、連携の人数が増えるごとに末尾の収束音を高くします。
+    /// また、開始時から連携攻撃の終了(CooperativeSkillSequence.End)まで、当事者(使用者・攻撃対象)以外の画面を連携のテーマカラーに染めます。
     /// </summary>
     public class CooperativeVortexIntroSequence : ISequence
     {
@@ -38,6 +41,11 @@ namespace Frontier.Sequences
             _elapsedSinceCurrentStart = 0f;
 
             ClearMoveAssistDisplays();
+
+            // 当事者以外を染める表示も、続くCooperativeSkillSequenceの終了まで続ける
+            var participants = new List<Character>();
+            CooperativeSkillEntry.CollectParticipants( _entries, _btlRtnCtrl.BtlCharaCdr, participants );
+            _btlRtnCtrl.GetBtlCameraCtrl.BeginCooperativeFocusTint( participants );
 
             // 続くCooperativeSkillSequenceの終了まで同じカメラで制御し続ける。各キャラクターへ順に向けない設定の場合は、この時点で攻撃対象や移動先まで含めて収める
             _btlRtnCtrl.GetBtlCameraCtrl.StartCooperativeCamera(
@@ -83,10 +91,21 @@ namespace Frontier.Sequences
             float initialScale = COOPERATIVE_VORTEX_BASE_SCALE + _nextStartIndex * COOPERATIVE_VORTEX_SCALE_STEP;
             var chara = _participants[_nextStartIndex];
             _btlRtnCtrl.BtlPresenter.ShowCooperativeVortex( chara, COOPERATIVE_VORTEX_DURATION, initialScale );
+            PlayVortexSe( _nextStartIndex );
             PlayConvergingLines( chara );
             _btlRtnCtrl.GetBtlCameraCtrl.FocusCharacterForCooperativeVortex( chara );
             ++_nextStartIndex;
             _elapsedSinceCurrentStart = 0f;
+        }
+
+        /// <summary>
+        /// 渦巻きエフェクトの表示開始の効果音を鳴らします。
+        /// 連携の何人目かに応じて、末尾の収束音だけを段々高くした音を鳴らします(PrefabRegistry.GetCooperativeVortexSe)
+        /// </summary>
+        /// <param name="index">何人目か(0始まり)</param>
+        private void PlayVortexSe( int index )
+        {
+            SoundEffectPlayer.Instance.Play( _prefabReg.GetCooperativeVortexSe( index ) );
         }
 
         /// <summary>

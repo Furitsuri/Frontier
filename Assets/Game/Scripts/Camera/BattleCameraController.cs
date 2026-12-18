@@ -41,6 +41,8 @@ namespace Frontier
         [Tooltip( "プレイヤー以外(敵・第三勢力)のスキル用のカメラが、寄り切るまでにかける秒数(寄る距離は攻撃対象選択中と同じ)" )]
         [SerializeField] private float _npcSkillCameraDuration = 0.5f;
 
+        private CooperativeFocusTintEffect _cooperativeFocusTint;  // 連携演出中、当事者以外の画面を連携のテーマカラーに染めるエフェクト(メインカメラに付けたもの)
+
         [Inject] private InputFacade _inputFcd  = null;
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
 
@@ -90,6 +92,8 @@ namespace Frontier
                 MainCamera = Camera.main,
                 Presenter  = presenter,
             };
+
+            _cooperativeFocusTint = _sharedState.MainCamera.GetComponent<CooperativeFocusTintEffect>();
 
             if( createMosaicEff )
             {
@@ -234,6 +238,22 @@ namespace Frontier
         }
 
         private bool IsCooperativeCameraActive => _coopSeqHandler != null && _activeSequence == _coopSeqHandler;
+
+        /// <summary>連携演出中、指定のキャラクター(連携の当事者)以外の画面を、連携のテーマカラーに染め始めます(CooperativeFocusTintEffect参照)</summary>
+        public void BeginCooperativeFocusTint( IEnumerable<Character> participants )
+        {
+            if( null == _cooperativeFocusTint ) { return; }
+
+            _cooperativeFocusTint.Begin( participants );
+        }
+
+        /// <summary>BeginCooperativeFocusTintで染めた画面を、元の色へ戻し始めます</summary>
+        public void EndCooperativeFocusTint()
+        {
+            if( null == _cooperativeFocusTint ) { return; }
+
+            _cooperativeFocusTint.End();
+        }
 
         // -----------------------------------------------------------------------
         // スキル用カメラ処理 API（SkillActionBase から呼ばれる）
