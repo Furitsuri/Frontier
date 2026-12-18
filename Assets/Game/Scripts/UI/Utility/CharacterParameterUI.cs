@@ -35,6 +35,9 @@ namespace Frontier.UI
         [SerializeField] public SkillBoxUI[] SkillBoxes;
 
         [Header( "攻撃力・防御力の文字色(通常/パッシブスキルによる補正がかかっている場合)" )]
+        [Tooltip( "予測ダメージで倒される場合に、ウィンドウ全体を覆って色味を変える表示(ウィンドウの最前面に置く子オブジェクト)。" +
+                  "色・不透明度はオブジェクト側で設定します。未設定のウィンドウでは何も表示しません" )]
+        [SerializeField] public GameObject DefeatPreviewOverlay;
         [SerializeField] public Color NormalValueColor          = Color.white;
         [SerializeField] public Color PassiveBuffedValueColor   = Color.yellow;
 
@@ -58,6 +61,16 @@ namespace Frontier.UI
         {
             text.text  = $"{value}";
             text.color = isPassiveBuffed ? PassiveBuffedValueColor : NormalValueColor;
+        }
+
+        /// <summary>
+        /// 予測ダメージで倒される場合の、ウィンドウ全体の色味の表示・非表示を切り替えます
+        /// </summary>
+        public void SetDefeatPreviewActive( bool isActive )
+        {
+            if( null == DefeatPreviewOverlay || DefeatPreviewOverlay.activeSelf == isActive ) { return; }
+
+            DefeatPreviewOverlay.SetActive( isActive );
         }
 
         /// <summary>

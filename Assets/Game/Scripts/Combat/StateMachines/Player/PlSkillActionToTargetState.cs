@@ -201,11 +201,14 @@ namespace Frontier.Battle
                 _isWaitingForOptionResult = false;
                 var optionState = GetChildren<PlSkillUseOptionState>( ( int ) TransitTag.USE_SKILL_OPTION );
 
-                // 連携攻撃が選ばれなかった場合は、パラメータの表示を合計ダメージから自身の攻撃のみのものへ戻す
-                if( USE_SKILL_OPTION_TAG.COOPERATIVE != optionState?.SelectedOption ) { RevertCooperativeTotalDamagePreview(); }
-                // 連携の上乗せ分が掛からない選択(単独実行・キャンセル)の場合は、上乗せ分のゲージの表示も止める
-                // (連携・連携予約の場合は、確認ダイアログを挟む間も表示を残し、実際の消費・予約の時点で止める)
-                if( !IsCooperativeSurchargeOption( optionState?.SelectedOption ?? USE_SKILL_OPTION_TAG.NONE ) ) { _presenter.SetCooperativeSurchargePreview( null ); }
+                // 連携系の選択肢(連携・連携予約)が選ばれなかった場合(単独実行・キャンセル)は、
+                // 合計ダメージの表示を自身の攻撃のみのものへ戻し、上乗せ分のゲージの表示も止める
+                // (連携系の場合は、確認ダイアログを挟む間も表示を残し、実際の実行・予約の時点で戻す)
+                if( !IsCooperativeOption( optionState?.SelectedOption ?? USE_SKILL_OPTION_TAG.NONE ) )
+                {
+                    RevertCooperativeTotalDamagePreview();
+                    _presenter.SetCooperativeSurchargePreview( null );
+                }
 
                 switch( optionState?.SelectedOption )
                 {
@@ -492,6 +495,7 @@ namespace Frontier.Battle
                 case SkillUseAction.QUEUE:
                     _isSkillQueued = true;
                     EnqueueSkillAction();
+                    RevertCooperativeTotalDamagePreview();  // 予約した時点で、連携の合計ダメージの表示を戻す(予約データは表示値でなく都度算出した値を保持する)
                     CleanupEnqueuedAction();
                     Back();
                     break;
@@ -613,28 +617,31 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 使用方法の選択肢が、連携としての上乗せ分(CooperativeSkillRules.GetSurcharge)の掛かるものかを返します
+        /// 使用方法の選択肢が、連携系(連携・連携予約)のものかを返します。
+        /// 連携系の選択肢には、連携としての上乗せ分(CooperativeSkillRules.GetSurcharge)が掛かり、
+        /// 既に予約されている敵に対しては、その予約と合わせた合計ダメージで攻撃することになります
+        /// (連携予約も、ターン終了時の一括実行で攻撃対象の重なる予約同士が連携として実行されるため)。
         /// </summary>
-        private static bool IsCooperativeSurchargeOption( USE_SKILL_OPTION_TAG option )
+        private static bool IsCooperativeOption( USE_SKILL_OPTION_TAG option )
         {
             return USE_SKILL_OPTION_TAG.COOPERATIVE == option || USE_SKILL_OPTION_TAG.QUEUE == option;
         }
 
         /// <summary>
         /// 使用方法の選択(PlSkillUseOptionState)のカーソルが指す選択肢が変わった際に呼ばれます(選択の開始時も含む)。
-        /// 連携・連携予約を指している間は上乗せ分のゲージを別の色で点滅させ、連携を指している間のみ連携の合計ダメージを表示します。
+        /// 連携・連携予約を指している間は、上乗せ分のゲージを別の色で点滅させ、既に予約している味方と合わせた合計ダメージを表示します。
         /// </summary>
         private void OnUseSkillOptionCursorChanged( USE_SKILL_OPTION_TAG option )
         {
-            _presenter.SetCooperativeSurchargePreview( IsCooperativeSurchargeOption( option ) ? _plOwner : null );
+            _presenter.SetCooperativeSurchargePreview( IsCooperativeOption( option ) ? _plOwner : null );
 
-            if( USE_SKILL_OPTION_TAG.COOPERATIVE == option ) { ApplyCooperativeTotalDamagePreview(); }
+            if( IsCooperativeOption( option ) ) { ApplyCooperativeTotalDamagePreview(); }
             else { RevertCooperativeTotalDamagePreview(); }
         }
 
         /// <summary>
         /// 連携攻撃確定前に、参加する全攻撃(自分自身の現在の攻撃 + 各連携攻撃者の予約)を
-        /// 対象キャラクターごとに合算し、確認画面でのパラメータ表示(TotalExpectedHpChange)に反映します。
+        /// 対象キャラクターごとに合算し、確認画面でのパラメータ表示(TotalExpectedHpChange)と、頭上のHPゲージの予測ダメージ表示に反映します。
         /// 予約データが対象キャラクターごとの予測値を保持しているため、フォーカス対象以外への予測値も正しく集計されます。
         /// </summary>
         private void ApplyCooperativeTotalDamagePreview()
@@ -668,6 +675,7 @@ namespace Frontier.Battle
 
                 int single = target.BattleParams.TmpParam.ExpectedHpChange;
                 target.BattleParams.TmpParam.SetExpectedHpChange( single, pair.Value );
+                _presenter.SetPredictedDamageOnCharacter( target, -pair.Value );
             }
         }
 
@@ -685,6 +693,7 @@ namespace Frontier.Battle
             }
 
             _btlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( _plOwner, _targetSelector.TargetCharacter );
+            TargetingPreviewHelper.RefreshPredictedDamageGauges( BuildTargetingContext(), _targetSelector.AttackTargetCharaKeys );
         }
 
         private void ExecuteCooperativeSkill()

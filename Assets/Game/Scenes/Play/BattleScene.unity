@@ -10287,6 +10287,81 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_ShowMaskGraphic: 0
+--- !u!1 &1414343907
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1414343908}
+  - component: {fileID: 1414343910}
+  - component: {fileID: 1414343909}
+  m_Layer: 5
+  m_Name: DefeatPreviewOverlay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &1414343908
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1414343907}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1455612716}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1414343909
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1414343907}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.3, g: 0.3, b: 0.3, a: 0.6}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1414343910
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1414343907}
+  m_CullTransparentMesh: 1
 --- !u!1 &1419653043
 GameObject:
   m_ObjectHideFlags: 0
@@ -12767,6 +12842,7 @@ MonoBehaviour:
   - {fileID: 1469689520}
   - {fileID: 221620398}
   - {fileID: 1143651239}
+  DefeatPreviewOverlay: {fileID: 0}
   NormalValueColor: {r: 1, g: 1, b: 1, a: 1}
   PassiveBuffedValueColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!114 &1675013590
@@ -16819,6 +16895,81 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2111957569}
   m_CullTransparentMesh: 1
+--- !u!1 &2114284160
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2114284161}
+  - component: {fileID: 2114284163}
+  - component: {fileID: 2114284162}
+  m_Layer: 5
+  m_Name: DefeatPreviewOverlay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &2114284161
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2114284160}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 668080075}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2114284162
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2114284160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.3, g: 0.3, b: 0.3, a: 0.6}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &2114284163
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2114284160}
+  m_CullTransparentMesh: 1
 --- !u!1 &2140133192
 GameObject:
   m_ObjectHideFlags: 0
@@ -17070,6 +17221,10 @@ PrefabInstance:
       propertyPath: _cameraLayeredName
       value: ParamRenderEnemy
       objectReference: {fileID: 0}
+    - target: {fileID: 5626079772233172074, guid: 7cb3d5227d3e2984c9591af805d255a6, type: 3}
+      propertyPath: DefeatPreviewOverlay
+      value: 
+      objectReference: {fileID: 2114284160}
     - target: {fileID: 6160927520923106837, guid: 7cb3d5227d3e2984c9591af805d255a6, type: 3}
       propertyPath: m_Color.a
       value: 1
@@ -17116,7 +17271,10 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 3be42e4fc7c696b45b02cf85a54bd0f3, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 1738185314728413754, guid: 7cb3d5227d3e2984c9591af805d255a6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2114284161}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7cb3d5227d3e2984c9591af805d255a6, type: 3}
 --- !u!114 &43482678154270472
@@ -35592,6 +35750,7 @@ MonoBehaviour:
   - {fileID: 1543654762818592236}
   - {fileID: 3554077870551373066}
   - {fileID: 6751064800024125734}
+  DefeatPreviewOverlay: {fileID: 0}
   NormalValueColor: {r: 1, g: 1, b: 1, a: 1}
   PassiveBuffedValueColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!1 &5660575680143404606
@@ -36009,6 +36168,10 @@ PrefabInstance:
       propertyPath: _cameraLayeredName
       value: ParamRenderPlayer
       objectReference: {fileID: 0}
+    - target: {fileID: 5626079772233172074, guid: 7cb3d5227d3e2984c9591af805d255a6, type: 3}
+      propertyPath: DefeatPreviewOverlay
+      value: 
+      objectReference: {fileID: 1414343907}
     - target: {fileID: 6160927520923106837, guid: 7cb3d5227d3e2984c9591af805d255a6, type: 3}
       propertyPath: m_Color.a
       value: 1
@@ -36064,6 +36227,9 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 1738185314728413754, guid: 7cb3d5227d3e2984c9591af805d255a6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1414343908}
     - targetCorrespondingSourceObject: {fileID: 1032278550703934978, guid: 7cb3d5227d3e2984c9591af805d255a6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 43973250}

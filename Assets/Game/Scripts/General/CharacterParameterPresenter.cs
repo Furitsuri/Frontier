@@ -331,6 +331,35 @@ public class CharacterParameterPresenter : PhasePresenterBase
         }
     }
 
+    /// <summary>
+    /// 行動による予測のHP変動量を表示します。
+    /// 予測の変動量でHPが0以下になる(倒される)場合は、敵味方に依らずウィンドウ全体を撃破予告の色味にします
+    /// </summary>
+    private void RenderExpectedHpChange( Character selectCharacter, in Status status )
+    {
+        selectCharacter.BattleParams.TmpParam.AssignExpectedHpChange( out _, out int totalHpChange );
+
+        totalHpChange = Mathf.Clamp( totalHpChange, -status.CurHP, status.MaxHP - status.CurHP );
+        if( 0 < totalHpChange )
+        {
+            _parameterUI.TMPDiffHPValue.text = $"+{totalHpChange}";
+        }
+        else if( totalHpChange < 0 )
+        {
+            _parameterUI.TMPDiffHPValue.text = $"{totalHpChange}";
+        }
+        else
+        {
+            // ダメージが0の場合は表示しない
+            _parameterUI.TMPDiffHPValue.text = "";
+        }
+
+        // テキストの色を反映
+        _parameterUI.ApplyTextColor( totalHpChange );
+
+        _parameterUI.SetDefeatPreviewActive( totalHpChange < 0 && status.CurHP + totalHpChange <= 0 );
+    }
+
     public void RefreshParamRender( Character selectCharacter, in Status status, in ModifiedParameter modifiedParam )
     {
         var skillUsePlan = GetSkillUsePlan( selectCharacter );
@@ -362,26 +391,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
 
         _parameterUI.TMPSkillGaugeRecoveryValue.text   = $"+ {status.recoverySkillGauge}";
 
-        int hpChange, totalHpChange;
-        selectCharacter.BattleParams.TmpParam.AssignExpectedHpChange( out hpChange, out totalHpChange );
-
-        totalHpChange = Mathf.Clamp( totalHpChange, -status.CurHP, status.MaxHP - status.CurHP );
-        if( 0 < totalHpChange )
-        {
-            _parameterUI.TMPDiffHPValue.text = $"+{totalHpChange}";
-        }
-        else if( totalHpChange < 0 )
-        {
-            _parameterUI.TMPDiffHPValue.text = $"{totalHpChange}";
-        }
-        else
-        {
-            // ダメージが0の場合は表示しない
-            _parameterUI.TMPDiffHPValue.text = "";
-        }
-
-        // テキストの色を反映
-        _parameterUI.ApplyTextColor( totalHpChange );
+        RenderExpectedHpChange( selectCharacter, status );
 
         // スキルゲージの表示
         for( int i = 0; i < Constants.SKILL_GAUGE_MAX; ++i )
@@ -431,23 +441,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
         _parameterUI.TMPMovValue.text   = $"{status.moveRange}";
         _parameterUI.TMPJmpValue.text   = $"{status.jumpForce}";
 
-        int hpChange, totalHpChange;
-        selectCharacter.BattleParams.TmpParam.AssignExpectedHpChange( out hpChange, out totalHpChange );
-
-        totalHpChange = Mathf.Clamp( totalHpChange, -status.CurHP, status.MaxHP - status.CurHP );
-        if( 0 < totalHpChange )
-        {
-            _parameterUI.TMPDiffHPValue.text = $"+{totalHpChange}";
-        }
-        else if( totalHpChange < 0 )
-        {
-            _parameterUI.TMPDiffHPValue.text = $"{totalHpChange}";
-        }
-        else
-        {
-            // ダメージが0の場合は表示しない
-            _parameterUI.TMPDiffHPValue.text = "";
-        }
+        RenderExpectedHpChange( selectCharacter, status );
 
         // スキルゲージの点滅の経過時間は、点滅しているゲージの数によらず1フレームにつき1回だけ進める
         // (ゲージ1つごとに進めると、点滅するゲージが多いほど(連携の上乗せ分を含む場合等)点滅が速くなり、ゲージ間で明るさもずれるため)
