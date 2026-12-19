@@ -1,5 +1,4 @@
-﻿using Frontier.Stage;
-using System;
+﻿using System;
 using System.Linq;
 using Zenject;
 using static Constants;
@@ -18,7 +17,6 @@ namespace Frontier.DebugTools.StageEditor
     public class StageEditModeController
     {
         [Inject] private HierarchyBuilderBase _hierarchyBld     = null;
-        [Inject] private GridCursorController _gridCursorCtrl   = null;
         [Inject] private StageEditRefParams _refParams          = null;
 
         private StageEditMode[] _modes                          = null;
@@ -112,7 +110,7 @@ namespace Frontier.DebugTools.StageEditor
 
             return new InputCode[]
             {
-                (GuideIcon.ALL_CURSOR, "SELECT",    CanAcceptInputAlways, new AcceptContextInput( AcceptDirection ), 0.1f, hashCode),
+                (_currentEdit.DirectionGuideIcon, "SELECT",    CanAcceptInputAlways, new AcceptContextInput( AcceptDirection ), 0.1f, hashCode),
                 (GuideIcon.CONFIRM, "APPLY",        CanAcceptInputAlways, new AcceptContextInput( AcceptConfirm ), 0.0f, hashCode),
                 modeChangeCode,
                 sub12Code,
@@ -215,11 +213,7 @@ namespace Frontier.DebugTools.StageEditor
             }
         }
 
-        private bool AcceptDirection( InputContext context )
-        {
-            return _gridCursorCtrl.OperateGridCursor( context.Cursor );
-        }
-
+        private bool AcceptDirection( InputContext context ) { return _currentEdit.AcceptDirection( context ); }
         private bool AcceptConfirm( InputContext context ) { return _currentEdit.AcceptConfirm( context ); }
         private bool AcceptSub1( InputContext context ) { return _currentEdit.AcceptSub1( context ); }
         private bool AcceptSub2( InputContext context ) { return _currentEdit.AcceptSub2( context ); }

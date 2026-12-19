@@ -42,8 +42,17 @@ namespace Frontier.DebugTools.StageEditor
             /// <summary>EDIT_ENEMY モードで編集する陣営(ステージエディタでは常に ENEMY)</summary>
             public CHARACTER_TAG EditingCharacterTag = CHARACTER_TAG.ENEMY;
 
-            /// <summary>新規配置で陣営を選べるか(ステージエディタは敵のみを配置するため false)</summary>
-            public bool CanSelectCharacterTag = false;
+            /// <summary>新規配置の前に選ぶ陣営の選択肢(ステージエディタは敵のみを配置するため空のままとし、選択を挟まない)</summary>
+            public CHARACTER_TAG[] SelectableCharacterTags = Array.Empty<CHARACTER_TAG>();
+
+            /// <summary>SelectableCharacterTags のうち、選択中(前回選んだ)の陣営の番号</summary>
+            public int SelectedCharacterTagIndex = 0;
+
+            /// <summary>新規配置する陣営を選択中か</summary>
+            public bool IsSelectingCharacterTag = false;
+
+            /// <summary>新規配置で陣営を選べるか</summary>
+            public bool CanSelectCharacterTag => 0 < SelectableCharacterTags.Length;
 
             public int EnemyLevel         = 1;
             public int EnemyMaxHP         = 100;
@@ -226,31 +235,6 @@ namespace Frontier.DebugTools.StageEditor
             }
 
             /// <summary>
-            /// 新規配置の項目を作成します。
-            /// 陣営を選べる場合は、Prefab の項目を味方・敵の順に続けて選べるようにし、選んだプレハブに応じて編集中の陣営も切り替えます
-            /// </summary>
-            public List<CharacterParamDescriptor> CreateNewCharacterParamDescriptors( PrefabRegistry prefabReg )
-            {
-                var descriptors = CreateCharacterParamDescriptors( prefabReg );
-                if( !CanSelectCharacterTag || prefabReg == null ) { return descriptors; }
-
-                int playerNum   = prefabReg.PlayerPrefabs.Length;
-                int prefabIndex = ( int ) EditorEnemyParamTag.PREFAB;
-
-                descriptors[prefabIndex] = new CharacterParamDescriptor(
-                    EnemyParamNames[prefabIndex], 0, playerNum + prefabReg.EnemyPrefabs.Length - 1,
-                    () => EditingCharacterTag == CHARACTER_TAG.PLAYER ? EnemyPrefab : playerNum + EnemyPrefab,
-                    v =>
-                    {
-                        bool isPlayer       = v < playerNum;
-                        EditingCharacterTag = isPlayer ? CHARACTER_TAG.PLAYER : CHARACTER_TAG.ENEMY;
-                        EnemyPrefab         = isPlayer ? v : v - playerNum;
-                    } );
-
-                return descriptors;
-            }
-
-            /// <summary>
             /// 指定のグリッドインデックスへキャラクターを置けるかを返します
             /// </summary>
             /// <param name="gridIndex">置く位置</param>
@@ -342,7 +326,7 @@ namespace Frontier.DebugTools.StageEditor
             {
                 if ( !IsEnemyParamEnabled( index ) ) return "-";
                 if ( index == ( int ) EditorEnemyParamTag.INTERCEPT_TYPE ) return ( ( InterceptType ) EnemyInterceptType ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.ENEMY ? ( ( ENEMIES ) EnemyPrefab ).ToString() : $"ALLY_{EnemyPrefab}";
+                if ( index == ( int ) EditorEnemyParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.ENEMY ? ( ( ENEMIES ) EnemyPrefab ).ToString() : $"{EditingCharacterTag}_{EnemyPrefab}";
                 if ( index == ( int ) EditorEnemyParamTag.THINK_TYPE  ) return ( ( ThinkingType ) EnemyThinkType ).ToString();
                 if ( index == ( int ) EditorEnemyParamTag.INIT_DIR    ) return ( ( Direction ) EnemyInitDir ).ToString();
                 if ( index == ( int ) EditorEnemyParamTag.SKILL_1  ) return ( ( ActiveSkillID ) EnemySkill1 ).ToString();

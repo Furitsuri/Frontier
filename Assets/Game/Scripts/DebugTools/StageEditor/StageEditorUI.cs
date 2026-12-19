@@ -23,7 +23,7 @@ namespace Frontier.DebugTools.StageEditor
 
         [Header( "敵パラメータ一覧ウィンドウ" )]
         [SerializeField] private GameObject _enemyParamListPanel;              // EnemyParamList ルート
-        [SerializeField] private TextMeshProUGUI _enemyParamHeaderText;        // 見出し(味方の編集中は ENEMY を ALLY に置き換えて表示する)
+        [SerializeField] private TextMeshProUGUI _enemyParamHeaderText;        // 見出し(ENEMY の部分は編集中の陣営に置き換えて表示する)
         [SerializeField] private TextMeshProUGUI[] _enemyParamNameTexts;       // 各行の名前テキスト (11要素)
         [SerializeField] private TextMeshProUGUI[] _enemyParamValueTexts;      // 各行の値テキスト  (11要素)
         [SerializeField] private GameObject[] _enemyParamIndicators;           // 各行の選択インジケーター (11要素)
@@ -197,7 +197,8 @@ namespace Frontier.DebugTools.StageEditor
             if ( mode == StageEditMode.EDIT_ENEMY )
             {
                 bool showEditParam = refParams.EnemySubModeActive;
-                bool showParamList = refParams.EnemySubModeActive || refParams.EnemyAtCursor;
+                // 新規配置する陣営の選択中は、その一覧と重ならないよう隠す
+                bool showParamList = !refParams.IsSelectingCharacterTag && ( refParams.EnemySubModeActive || refParams.EnemyAtCursor );
 
                 _editParamImage.SetActive( showEditParam );
                 if ( _enemyParamListPanel != null ) _enemyParamListPanel.SetActive( showParamList );
@@ -231,7 +232,7 @@ namespace Frontier.DebugTools.StageEditor
             if ( _enemyParamHeaderText != null )
             {
                 _enemyParamHeader ??= _enemyParamHeaderText.text;
-                _enemyParamHeaderText.text = refParams.EditingCharacterTag == Frontier.Entities.CHARACTER_TAG.PLAYER ? _enemyParamHeader.Replace( "ENEMY", "ALLY" ) : _enemyParamHeader;
+                _enemyParamHeaderText.text = _enemyParamHeader.Replace( "ENEMY", refParams.EditingCharacterTag.ToString() );
             }
 
             for ( int i = 0; i < StageEditRefParams.EnemyParamNames.Length; i++ )

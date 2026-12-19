@@ -8,8 +8,8 @@ using UnityEngine;
 namespace Frontier.DebugTools.Battle
 {
     /// <summary>
-    /// 戦闘デバッグの最初のメニュー、ファイルの一覧、注意書き・確認のダイアログ、ファイル名の入力の表示を担います。
-    /// メニューとファイルの一覧は同じ表示(画面左上の一覧)を切り替えて使います。
+    /// 戦闘デバッグの最初のメニュー、一覧(ファイル・新規配置する陣営)、注意書き・確認のダイアログ、ファイル名の入力の表示を担います。
+    /// メニューと一覧は同じ表示(画面左上の一覧)を切り替えて使います。
     /// 表示物(BattleDebugUI)は戦闘デバッグの開始時にBattleScene側へ生成されるため、Init()で受け取ります
     /// </summary>
     public class BattleDebugMenuPresenter : PhasePresenterBase
@@ -34,7 +34,7 @@ namespace Frontier.DebugTools.Battle
         /// </summary>
         public BattleDebugStageEditPresenter StageEdit { get; } = new BattleDebugStageEditPresenter();
 
-        private int _listTopIndex               = 0;    // ファイルの一覧で、表示している範囲の先頭の行
+        private int _listTopIndex               = 0;    // 一覧で、表示している範囲の先頭の行
         private readonly List<string> _visibleRows = new List<string>( MaxVisibleRows );
 
         public void Init( BattleDebugUI view )
@@ -67,12 +67,12 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
-        /// ファイルの一覧を表示します。行数が多い場合は、選択中の行を含む範囲のみ表示します
+        /// 一覧を表示します。行数が多い場合は、選択中の行を含む範囲のみ表示します
         /// </summary>
         /// <param name="title">見出し</param>
         /// <param name="rows">各行の文字列</param>
         /// <param name="selectedIndex">選択中の行</param>
-        public void ShowFileList( string title, IReadOnlyList<string> rows, int selectedIndex )
+        public void ShowList( string title, IReadOnlyList<string> rows, int selectedIndex )
         {
             // 選択中の行が表示する範囲に収まるよう、範囲の先頭をずらす
             if( selectedIndex < _listTopIndex )                     { _listTopIndex = selectedIndex; }
@@ -95,9 +95,9 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
-        /// ファイルの一覧の表示する範囲を、先頭に戻します(一覧を開き直す際に呼び出します)
+        /// 一覧の表示する範囲を、先頭に戻します(一覧を開き直す際に呼び出します)
         /// </summary>
-        public void ResetFileListScroll()
+        public void ResetListScroll()
         {
             _listTopIndex = 0;
         }

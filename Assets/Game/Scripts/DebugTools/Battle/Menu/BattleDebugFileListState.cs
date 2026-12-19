@@ -65,7 +65,7 @@ namespace Frontier.DebugTools.Battle
             _mode       = listContext.ListMode;
             _onRestart  = null;
 
-            _presenter.ResetFileListScroll();
+            _presenter.ResetListScroll();
             RefreshRows();
 
             // 読込は読み込んでいるファイル、保存は「新規作成」を選択した状態で開く
@@ -254,7 +254,7 @@ namespace Frontier.DebugTools.Battle
         {
             string title = ( _mode == BattleDebugFileListContext.Mode.LOAD ) ? "LOAD FILE" : "SAVE FILE";
 
-            _presenter.ShowFileList( title, _rows, _selectedIndex );
+            _presenter.ShowList( title, _rows, _selectedIndex );
         }
     }
 }

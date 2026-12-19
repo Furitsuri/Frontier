@@ -38,6 +38,12 @@ namespace Frontier.DebugTools.StageEditor
 
         }
 
+        /// <summary>方向入力のガイドアイコン</summary>
+        virtual public GuideIcon DirectionGuideIcon => GuideIcon.ALL_CURSOR;
+
+        /// <summary>方向入力を受け取った際の処理。既定ではグリッドカーソルを動かす。</summary>
+        virtual public bool AcceptDirection( InputContext context ) { return _gridCursorCtrl.OperateGridCursor( context.Cursor ); }
+
         virtual public bool CanAcceptConfirm() { return false; }
         virtual public bool CanAcceptCancel() { return false; }
         virtual public bool CanAcceptSub1() { return false; }

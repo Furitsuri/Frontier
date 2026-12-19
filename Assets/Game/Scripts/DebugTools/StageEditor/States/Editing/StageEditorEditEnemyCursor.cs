@@ -8,13 +8,13 @@ namespace Frontier.DebugTools.StageEditor
 {
     /// <summary>
     /// 敵編集モードのデフォルトクラス。カーソル移動のみを行います。
-    /// Sub1 で新規敵配置サブモードへ遷移します。
+    /// Sub1 で新規敵配置サブモードへ遷移します。陣営を選べる場合(StageEditRefParams.CanSelectCharacterTag)は、その前に陣営の選択を挟みます。
     /// カーソル下に配置済み敵がいる場合、Sub2 でその敵のパラメータ編集サブモードへ遷移します。
-    /// Cancel でサブモードからカーソルモードへ戻ります。
+    /// Cancel で一つ前のサブモード、またはカーソルモードへ戻ります。
     /// </summary>
     public class StageEditorEditEnemyCursor : StageEditorEditBase
     {
-        private enum SubMode { Cursor, NewPlacement, EditExisting }
+        private enum SubMode { Cursor, SelectTag, NewPlacement, EditExisting }
 
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
 
@@ -107,11 +107,14 @@ namespace Frontier.DebugTools.StageEditor
             };
         }
 
+        public override GuideIcon DirectionGuideIcon => _subMode == SubMode.SelectTag ? GuideIcon.VERTICAL_CURSOR : base.DirectionGuideIcon;
+
         // ──── 入力受付判定 ────────────────────────────────────────────────
 
         public override bool CanAcceptConfirm()
         {
             if ( _subMode == SubMode.Cursor )            return IsEnemyAtCursor();
+            if ( _subMode == SubMode.SelectTag )         return true;
             if ( _subMode == SubMode.NewPlacement )      return _newEdit?.CanAcceptConfirm() ?? false;
             if ( _subMode == SubMode.EditExisting )      return _existingEdit?.CanAcceptConfirm() ?? false;
             return false;
@@ -154,6 +157,19 @@ namespace Frontier.DebugTools.StageEditor
 
         // ──── 入力処理 ────────────────────────────────────────────────────
 
+        /// <summary>陣営の選択中: 選択肢を上下に移動。その他: グリッドカーソルを移動。</summary>
+        public override bool AcceptDirection( InputContext context )
+        {
+            if ( _subMode != SubMode.SelectTag ) return base.AcceptDirection( context );
+
+            int add = context.Cursor == Direction.FORWARD ? -1 : context.Cursor == Direction.BACK ? 1 : 0;
+            if ( add == 0 ) return false;
+
+            int count = _refParams.SelectableCharacterTags.Length;
+            _refParams.SelectedCharacterTagIndex = ( _refParams.SelectedCharacterTagIndex + add + count ) % count;
+            return true;
+        }
+
         public override bool AcceptConfirm( InputContext context )
         {
             if ( _subMode == SubMode.Cursor )
@@ -161,6 +177,13 @@ namespace Frontier.DebugTools.StageEditor
                 if ( !context.GetButton( GameButton.Confirm ) ) return false;
                 if ( !IsEnemyAtCursor() )                        return false;
                 EnterEditExisting();
+                return true;
+            }
+            if ( _subMode == SubMode.SelectTag )
+            {
+                if ( !context.GetButton( GameButton.Confirm ) ) return false;
+                ApplySelectedTag();
+                EnterNewPlacement();
                 return true;
             }
             if ( _subMode == SubMode.NewPlacement )      return _newEdit?.AcceptConfirm( context ) ?? false;
@@ -171,7 +194,11 @@ namespace Frontier.DebugTools.StageEditor
         public override bool AcceptCancel( InputContext context )
         {
             if ( !context.GetButton( GameButton.Cancel ) ) return false;
+
+            // 新規配置からは、別の陣営を続けて配置できるよう陣営の選択へ戻る
+            bool returnsToSelectTag = _subMode == SubMode.NewPlacement && _refParams.CanSelectCharacterTag;
             ReturnToCursor();
+            if ( returnsToSelectTag ) EnterSelectTag();
             return true;
         }
 
@@ -181,7 +208,8 @@ namespace Frontier.DebugTools.StageEditor
             if ( _subMode == SubMode.Cursor )
             {
                 if ( !context.GetButton( GameButton.Sub1 ) ) return false;
-                EnterNewPlacement();
+                if ( _refParams.CanSelectCharacterTag ) EnterSelectTag();
+                else                                    EnterNewPlacement();
                 return true;
             }
             if ( _subMode == SubMode.NewPlacement )      return _newEdit?.AcceptSub1( context ) ?? false;
@@ -234,6 +262,25 @@ namespace Frontier.DebugTools.StageEditor
         }
 
         // ──── サブモード切り替え ──────────────────────────────────────────
+
+        /// <summary>新規配置する陣営の選択に入ります。</summary>
+        private void EnterSelectTag()
+        {
+            _subMode = SubMode.SelectTag;
+            SyncRefParamsFlags();
+            RefreshInputCodes?.Invoke();
+        }
+
+        /// <summary>選択した陣営を、新規配置する陣営に設定します。</summary>
+        private void ApplySelectedTag()
+        {
+            var tag = _refParams.SelectableCharacterTags[_refParams.SelectedCharacterTagIndex];
+            if ( tag == _refParams.EditingCharacterTag ) return;
+
+            // プレハブの番号は陣営ごとに別の一覧を指すため、陣営が変わる場合は先頭から選び直す
+            _refParams.EditingCharacterTag = tag;
+            _refParams.EnemyPrefab         = 0;
+        }
 
         private void EnterNewPlacement()
         {
@@ -298,7 +345,8 @@ namespace Frontier.DebugTools.StageEditor
         private void SyncRefParamsFlags()
         {
             if ( _refParams == null ) return;
-            _refParams.EnemySubModeActive = _subMode != SubMode.Cursor;
+            _refParams.EnemySubModeActive      = _subMode == SubMode.NewPlacement || _subMode == SubMode.EditExisting;
+            _refParams.IsSelectingCharacterTag = _subMode == SubMode.SelectTag;
         }
 
         // ──── ユーティリティ ──────────────────────────────────────────────
