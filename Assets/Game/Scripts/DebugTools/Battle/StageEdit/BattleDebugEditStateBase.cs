@@ -1,5 +1,4 @@
 ﻿using Frontier.DebugTools.StageEditor;
-using Frontier.Stage;
 using Zenject;
 using static Frontier.DebugTools.StageEditor.StageEditorController;
 
@@ -10,18 +9,13 @@ namespace Frontier.DebugTools.Battle
     /// <summary>
     /// 戦闘デバッグの編集(ステージ編集・キャラクター編集)の基底クラスです。
     /// ステージエディタと同じ編集クラスを StageEditModeController 経由で使い、表示も同じ StageEditorUI を使います。
-    /// 編集を終えると、変更があればデバッグデータへ反映したうえで、BattleSceneを読み込み直してメニューへ戻ります
-    /// (編集用のカーソル等をメニュー・戦闘の状態へ戻す代わりに、データから組み立て直します)
+    /// 編集用のカーソル・モデル・編集処理は BattleDebugEditSession が管理し、編集を終えると、編集した見た目のままメニューへ戻ります
     /// </summary>
     public abstract class BattleDebugEditStateBase : BattleDebugMenuStateBase
     {
         [Inject] protected BattleDebugSetupSource _setupSource      = null;
-        [Inject] protected IStageDataProvider _stageDataProvider    = null;
-        [Inject] private DiContainer _container                     = null;
+        [Inject] protected BattleDebugEditSession _session          = null;
 
-        protected StageEditRefParams _refParams                     = null;
-        protected GridCursorController _gridCursorCtrl              = null;
-        protected GridCursorSizeAdjuster _sizeAdjuster              = null;
         private StageEditModeController _modeCtrl                   = null;
 
         /// <summary>
@@ -29,32 +23,29 @@ namespace Frontier.DebugTools.Battle
         /// </summary>
         protected abstract StageEditMode[] EditModes { get; }
 
+        /// <summary>
+        /// カーソルの大きさを、その位置の StageProp 等に合わせて変えるか
+        /// </summary>
+        protected abstract bool AdjustsCursorSize { get; }
+
         public override void Init( object context )
         {
             base.Init( context );
 
-            // 編集クラスは編集用のパラメータとカーソルを注入で参照するため、バインドして作成する。
-            // 編集を終えるとBattleSceneごと作り直すため、戦闘のカーソル(StageController)とは別に用意して構わない。
-            // バインドは各編集で共有する(同じ型を重ねてバインドしない)
-            LazyInject.GetOrCreate( ref _refParams,       () => _container.TryResolve<StageEditRefParams>() ?? _hierarchyBld.InstantiateWithDiContainer<StageEditRefParams>( true ) );
-            LazyInject.GetOrCreate( ref _gridCursorCtrl,  () => _container.TryResolve<GridCursorController>() ?? _hierarchyBld.InstantiateWithDiContainer<GridCursorController>( true ) );
-            LazyInject.GetOrCreate( ref _sizeAdjuster,    () => _hierarchyBld.InstantiateWithDiContainer<GridCursorSizeAdjuster>( false ) );
-            LazyInject.GetOrCreate( ref _modeCtrl,        () => _hierarchyBld.InstantiateWithDiContainer<StageEditModeController>( false ) );
+            // 編集クラス(StageEditModeController等)は、ここで用意する編集用のパラメータとカーソルを注入で参照する
+            _session.Begin( GetInitialCursorIndex(), AdjustsCursorSize );
 
-            _refParams.AdaptStageData( _stageDataProvider.CurrentData );
-            _gridCursorCtrl.Init( GetInitialCursorIndex() );
-
-            var callbacks = SetupEdit();
+            LazyInject.GetOrCreate( ref _modeCtrl, () => _hierarchyBld.InstantiateWithDiContainer<StageEditModeController>( false ) );
 
             _presenter.HideMenu();
             _presenter.StageEdit.Show();
-            _modeCtrl.Init( EditModes, EditModes[0], callbacks, _presenter.StageEdit.SwitchMode, RefreshInputCodes );
+            _modeCtrl.Init( EditModes, EditModes[0], _session.CreateCallbacks(), _presenter.StageEdit.SwitchMode, RefreshInputCodes );
         }
 
         public override bool Update()
         {
             _modeCtrl.Update();
-            _presenter.StageEdit.UpdateParams( _modeCtrl.CurrentMode, _refParams );
+            _presenter.StageEdit.UpdateParams( _modeCtrl.CurrentMode, _session.RefParams );
 
             return base.Update();
         }
@@ -98,24 +89,14 @@ namespace Frontier.DebugTools.Battle
         protected virtual int GetInitialCursorIndex() => 0;
 
         /// <summary>
-        /// 編集の準備をし、各モードの編集クラスが確定時に呼び出す編集処理を返します
-        /// </summary>
-        protected abstract StageEditCallbacks SetupEdit();
-
-        /// <summary>
-        /// 編集の結果に変更があれば、デバッグデータへ反映します
-        /// </summary>
-        protected abstract void ApplyEdit();
-
-        /// <summary>
-        /// 編集を終えます。変更があればデバッグデータへ反映し、BattleSceneを読み込み直してメニューへ戻ります
+        /// 編集を終え、メニューへ戻ります(変更があればデバッグデータへ反映する)
         /// </summary>
         private void FinishEdit()
         {
             _modeCtrl.Exit();
-            ApplyEdit();
+            _session.Finish();
 
-            FinishMenu( BattleDebugMenuResult.REBUILD );
+            Back();
         }
 
         /// <summary>

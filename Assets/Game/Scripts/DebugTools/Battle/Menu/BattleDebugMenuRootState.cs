@@ -1,4 +1,7 @@
-﻿using Zenject;
+﻿using Frontier.Battle;
+using Frontier.Stage;
+using UnityEngine;
+using Zenject;
 using static Constants;
 
 #if UNITY_EDITOR
@@ -19,7 +22,9 @@ namespace Frontier.DebugTools.Battle
         }
 
         [Inject] private BattleDebugSetupSource _setupSource = null;
+        [Inject] private BattleRoutineController _battle     = null;
 
+        private Vector3 _lookAtPos                  = Vector3.zero;     // メニューの間にカメラで注視する位置
         private BattleDebugMenuItem _selectedItem   = BattleDebugMenuItem.START_BATTLE;
         private readonly bool[] _disabledItems      = new bool[( int ) BattleDebugMenuItem.NUM];
 
@@ -29,14 +34,27 @@ namespace Frontier.DebugTools.Battle
         {
             base.Init( context );
 
+            _lookAtPos = GetStageCenterPos( _battle.StageCtrl );
             ShowMenu();
+        }
+
+        public override bool Update()
+        {
+            // 編集等から戻った直後はカメラの左右回転中で注視点の変更を受け付けないことがあるため、向くまで指定し続ける
+            var btlCameraCtrl = _battle.GetBtlCameraCtrl;
+            if( btlCameraCtrl.LookAtPosition != _lookAtPos ) { btlCameraCtrl.SetLookAtBasedOnSelectCursor( _lookAtPos ); }
+
+            return base.Update();
         }
 
         public override void RestartState()
         {
             base.RestartState();
 
-            // ファイルの一覧から戻った場合は、一覧の表示をメニューに戻す(読み込んでいるファイル名・未保存の印も更新する)
+            // ステージの編集で大きさ・高さが変わっている場合があるため、注視する位置も求め直す
+            _lookAtPos = GetStageCenterPos( _battle.StageCtrl );
+
+            // 編集やファイルの一覧から戻った場合は、メニューの表示に戻す(読み込んでいるファイル名・未保存の印も更新する)
             ShowMenu();
         }
 
@@ -120,6 +138,28 @@ namespace Frontier.DebugTools.Battle
         private bool CanStartBattle()
         {
             return 0 < _setupSource.PlayerCount && 0 < _setupSource.EnemyCount;
+        }
+
+        /// <summary>
+        /// メニューの間にカメラで注視する、ステージ中央のタイル上面の位置を取得します。
+        /// GetCentralPos()の高さは0でタイルに埋まるため、そのまま注視すると、
+        /// 手前のタイルが注視点を遮っていると判定されて透けてしまう(TileOcclusionFader)
+        /// </summary>
+        private Vector3 GetStageCenterPos( StageController stgCtrl )
+        {
+            Vector3 pos             = stgCtrl.GetCentralPos();
+            var ( rowNum, colNum )  = stgCtrl.GetGridNumsXZ();
+
+            // 行数・列数が偶数の場合、中央は複数のタイルの境目になるため、接するタイルのうち最も高い上面に合わせる
+            for( int y = ( rowNum - 1 ) / 2; y <= rowNum / 2; ++y )
+            {
+                for( int x = ( colNum - 1 ) / 2; x <= colNum / 2; ++x )
+                {
+                    pos.y = Mathf.Max( pos.y, stgCtrl.GetTileStaticData( x + y * colNum ).Height );
+                }
+            }
+
+            return pos;
         }
 
         private void OpenNotice( string message )

@@ -41,12 +41,12 @@ namespace Frontier.Stage
         #region PUBLIC_METHOD
 
         /// <summary>
-        /// 読込時に生成した StageProp のモデルをすべて破棄します。
-        /// デバッグのステージ編集等、編集側が独自に管理するモデルへ置き換える場合に呼び出してください
+        /// 読込時に生成した StageProp のモデルの表示を切り替えます。
+        /// デバッグのステージ編集等、編集側が独自に管理するモデルへ一時的に置き換える場合に呼び出してください
         /// </summary>
-        public void DestroySpawnedStagePropVisuals()
+        public void SetActiveSpawnedStagePropVisuals( bool isActive )
         {
-            _stageFileLoader.DestroySpawnedStagePropVisuals();
+            _stageFileLoader.SetActiveSpawnedStagePropVisuals( isActive );
         }
 
         /// <summary>

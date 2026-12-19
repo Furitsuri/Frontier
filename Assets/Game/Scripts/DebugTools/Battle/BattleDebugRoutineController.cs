@@ -1,5 +1,4 @@
 ﻿using Frontier.Battle;
-using Frontier.Stage;
 using UnityEngine;
 using Zenject;
 
@@ -13,6 +12,7 @@ namespace Frontier.DebugTools.Battle
     /// 
     /// ・メニューの間は、デバッグ用のデータから組み立てたステージとキャラクターを表示したまま、フェーズを開始せずに待ちます
     /// ・「戦闘開始」でフェーズを開始し、以降は通常の戦闘と同じです
+    ///   (編集で変更を加えていた場合は、データから組み立て直すため、BattleSceneを読み込み直してから開始します)
     /// ・戦闘が終わったら(勝利・敗北の演出の後)、またはファイルを読み込んだら、BattleSceneを読み込み直して最初のメニューへ戻ります
     ///   (読み込み直すことで、戦闘で変わった状態(倒れたキャラクター、布石・予兆等)を残さず、デバッグ用のデータの状態から始め直す)
     /// </summary>
@@ -34,6 +34,7 @@ namespace Frontier.DebugTools.Battle
         private BattleRoutineController _battle         = null;
         private BattleDebugMenuHandler _menuHandler     = null;
         private BattleDebugMenuPresenter _menuPresenter = null;
+        private BattleDebugEditSession _editSession     = null;
         private Mode _mode                              = Mode.MENU;
 
         /// <summary>
@@ -55,6 +56,9 @@ namespace Frontier.DebugTools.Battle
             _menuPresenter = _hierarchyBld.InstantiateWithDiContainer<BattleDebugMenuPresenter>( false );
             _menuPresenter.Init( ui );
 
+            // メニューの各編集のステートが注入で参照するため、バインドする
+            _editSession = _hierarchyBld.InstantiateWithDiContainer<BattleDebugEditSession>( true );
+
             _menuHandler = _hierarchyBld.InstantiateWithDiContainer<BattleDebugMenuHandler>( false );
             _menuHandler.AssignPresenter( _menuPresenter );
         }
@@ -68,7 +72,10 @@ namespace Frontier.DebugTools.Battle
         public override void Run()
         {
             Init();
-            EnterMenu();
+
+            // 編集した内容を反映するために読み込み直した場合は、メニューを挟まずに戦闘を開始する
+            if( _launcher.StartsBattleOnLoaded )    { StartBattle(); }
+            else                                    { EnterMenu(); }
         }
 
         public override void Update()
@@ -140,41 +147,15 @@ namespace Frontier.DebugTools.Battle
 
         /// <summary>
         /// 最初のメニューを開きます。
-        /// メニューの間はグリッドカーソルを表示せず、ステージ全体が見えるようカメラをステージの中央へ向けます
+        /// メニューの間は戦闘のグリッドカーソルを無効にし、カーソルへのカメラの追従も止めます
         /// </summary>
         private void EnterMenu()
         {
             _mode = Mode.MENU;
 
-            // グリッドカーソルを無効にし、カーソルへのカメラの追従を止めてからステージの中央を注視させる
             // (StageControllerは戦闘本体のSetup()で生成・バインドされるため、注入ではなく戦闘本体から取得する)
-            var stgCtrl = _battle.StageCtrl;
-            stgCtrl.SetActiveGridCursor( false );
-            _battle.GetBtlCameraCtrl.SetLookAtBasedOnSelectCursor( GetMenuLookAtPos( stgCtrl ) );
-
+            _battle.StageCtrl.SetActiveGridCursor( false );
             _menuHandler.Enter();
-        }
-
-        /// <summary>
-        /// メニューの間にカメラで注視する、ステージ中央のタイル上面の位置を取得します。
-        /// GetCentralPos()の高さは0でタイルに埋まるため、そのまま注視すると、
-        /// 手前のタイルが注視点を遮っていると判定されて透けてしまう(TileOcclusionFader)
-        /// </summary>
-        private Vector3 GetMenuLookAtPos( StageController stgCtrl )
-        {
-            Vector3 pos             = stgCtrl.GetCentralPos();
-            var ( rowNum, colNum )  = stgCtrl.GetGridNumsXZ();
-
-            // 行数・列数が偶数の場合、中央は複数のタイルの境目になるため、接するタイルのうち最も高い上面に合わせる
-            for( int y = ( rowNum - 1 ) / 2; y <= rowNum / 2; ++y )
-            {
-                for( int x = ( colNum - 1 ) / 2; x <= colNum / 2; ++x )
-                {
-                    pos.y = Mathf.Max( pos.y, stgCtrl.GetTileStaticData( x + y * colNum ).Height );
-                }
-            }
-
-            return pos;
         }
 
         /// <summary>
@@ -185,7 +166,9 @@ namespace Frontier.DebugTools.Battle
             switch( _menuHandler.Result )
             {
                 case BattleDebugMenuResult.START_BATTLE:
-                    StartBattle();
+                    // 編集した内容は戦闘側には反映されていないため、読み込み直してから開始する
+                    if( _editSession.HasChanges )   { ReloadBattleScene( startsBattle: true ); }
+                    else                            { StartBattle(); }
                     break;
 
                 case BattleDebugMenuResult.REBUILD:
@@ -196,13 +179,14 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
-        /// BattleSceneを読み込み直し、最初のメニューから始め直します
+        /// BattleSceneを読み込み直します
         /// </summary>
-        private void ReloadBattleScene()
+        /// <param name="startsBattle">読み込み直した後、最初のメニューを挟まずに戦闘を開始するか</param>
+        private void ReloadBattleScene( bool startsBattle = false )
         {
             _mode = Mode.RELOADING;
             ReleaseSceneInput();
-            _launcher.ReloadBattleScene();
+            _launcher.ReloadBattleScene( startsBattle );
         }
 
         /// <summary>

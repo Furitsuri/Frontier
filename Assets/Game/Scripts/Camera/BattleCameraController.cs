@@ -114,6 +114,9 @@ namespace Frontier
             RegisterInputCodes();
         }
 
+        /// <summary>現在の注視対象のワールド座標</summary>
+        public Vector3 LookAtPosition => _sharedState.LookAtPosition;
+
         /// <summary>選択カーソルに従うカメラ情報を設定します。</summary>
         public void SetLookAtBasedOnSelectCursor( in Vector3 pos )
         {

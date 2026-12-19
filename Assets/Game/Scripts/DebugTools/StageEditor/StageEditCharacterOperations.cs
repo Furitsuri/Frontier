@@ -61,6 +61,20 @@ namespace Frontier.DebugTools.StageEditor
         }
 
         /// <summary>
+        /// 列数・行数の変更後に、キャラクターも同じ位置へ置き直すよう、変更の処理に続けて行う処理を追加します
+        /// </summary>
+        public void FollowTileGridResize( StageEditCallbacks callbacks )
+        {
+            var resizeTileGrid          = callbacks.ResizeTileGrid;
+            callbacks.ResizeTileGrid    = context =>
+            {
+                int oldCol = _stageDataProvider.CurrentData.TileColNum;
+                resizeTileGrid( context );
+                RemapToResizedGrid( oldCol, _stageDataProvider.CurrentData.TileColNum, _stageDataProvider.CurrentData.TileRowNum );
+            };
+        }
+
+        /// <summary>
         /// 配置するキャラクターを置き換え、そのモデルを生成します(配置済みのモデルは破棄します)
         /// </summary>
         public void SetCharacters( IEnumerable<CharacterDeployData> deployDatas )
@@ -86,7 +100,7 @@ namespace Frontier.DebugTools.StageEditor
         /// <summary>
         /// 列数・行数の変更に合わせて、キャラクターを同じ位置へ置き直します。ステージに収まらなくなったキャラクターは取り除きます
         /// </summary>
-        public void RemapToResizedGrid( int oldCol, int newCol, int newRow )
+        private void RemapToResizedGrid( int oldCol, int newCol, int newRow )
         {
             if( oldCol == newCol && _characters.TrueForAll( data => data.InitGridIndex < newCol * newRow ) ) { return; }
 

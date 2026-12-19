@@ -10,7 +10,8 @@ namespace Frontier.DebugTools.Battle
     /// BattleDebugSceneの起点です。
     /// 戦闘本体はBattleSceneをそのまま使うため、BattleSceneを加算ロードし、このシーンのDIコンテナを親として与えます。
     /// ロードしたBattleSceneはアクティブシーンにします(GetActiveScene()を参照する処理が、本番の起動と同じ結果になるようにするため)。
-    /// 戦闘を終えた際は、BattleSceneを読み込み直して最初のメニューへ戻します
+    /// 戦闘を終えた際等は、BattleSceneを読み込み直して最初のメニューへ戻します。
+    /// 読み込み直す間は、このシーンに置いた予備のカメラ(背景のみを描画する)が画面を映します
     /// </summary>
     public class BattleDebugSceneLauncher : MonoBehaviour
     {
@@ -18,7 +19,13 @@ namespace Frontier.DebugTools.Battle
 
         [Inject] private ZenjectSceneLoader _sceneLoader = null;
 
-        private bool _isReloading = false;
+        private bool _isReloading           = false;
+        private Material _reloadingSkybox   = null;     // 読み込み直す間に表示する背景
+
+        /// <summary>
+        /// 読み込んだBattleSceneで、最初のメニューを挟まずに戦闘を開始するか
+        /// </summary>
+        public bool StartsBattleOnLoaded { get; private set; } = false;
 
         void Start()
         {
@@ -28,14 +35,22 @@ namespace Frontier.DebugTools.Battle
         /// <summary>
         /// BattleSceneを破棄して読み込み直します
         /// </summary>
-        public void ReloadBattleScene()
+        /// <param name="startsBattle">読み込み直した後、最初のメニューを挟まずに戦闘を開始するか</param>
+        public void ReloadBattleScene( bool startsBattle )
         {
             if( _isReloading ) { return; }
 
-            _isReloading = true;
+            _isReloading            = true;
+            StartsBattleOnLoaded    = startsBattle;
+
+            // 背景のマテリアルはシーンごとの設定のため、破棄した後も同じ背景を映せるよう複製しておく
+            if( _reloadingSkybox != null ) { Destroy( _reloadingSkybox ); }
+            _reloadingSkybox = ( RenderSettings.skybox != null ) ? new Material( RenderSettings.skybox ) : null;
+
             SceneManager.UnloadSceneAsync( BattleSceneName ).completed += _ =>
             {
-                _isReloading = false;
+                _isReloading            = false;
+                RenderSettings.skybox   = _reloadingSkybox;     // この時点では、このシーンがアクティブになっている
                 LoadBattleScene();
             };
         }
@@ -51,6 +66,7 @@ namespace Frontier.DebugTools.Battle
         void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            if( _reloadingSkybox != null ) { Destroy( _reloadingSkybox ); }
         }
 
         private void OnSceneLoaded( Scene scene, LoadSceneMode mode )

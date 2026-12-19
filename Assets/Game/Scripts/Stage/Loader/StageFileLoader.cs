@@ -114,6 +114,17 @@ namespace Frontier.Stage
         }
 
         /// <summary>
+        /// ロード時に生成した StageProp モデルの表示を切り替えます
+        /// </summary>
+        public void SetActiveSpawnedStagePropVisuals( bool isActive )
+        {
+            foreach ( var prop in _spawnedStagePropVisuals )
+            {
+                if ( prop != null ) prop.gameObject.SetActive( isActive );
+            }
+        }
+
+        /// <summary>
         /// StageProp が占有する全タイル(TileIndex を左上とした Size×Size の範囲)を侵入不可にします。
         /// 基準タイルのみを侵入不可にすると、Size が2以上の StageProp(家など)の残りのタイルへ侵入出来てしまうため
         /// </summary>

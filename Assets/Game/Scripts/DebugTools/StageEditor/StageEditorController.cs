@@ -475,14 +475,7 @@ namespace Frontier.DebugTools.StageEditor
             editCallbacks.ToggleDeployable  = ToggleDeployable;
             _charOps.FillCallbacks( editCallbacks );
 
-            // 列数・行数を変えた際は、敵も同じ位置へ置き直す
-            var resizeTileGrid              = editCallbacks.ResizeTileGrid;
-            editCallbacks.ResizeTileGrid    = context =>
-            {
-                int oldCol = _stageDataProvider.CurrentData.TileColNum;
-                resizeTileGrid( context );
-                _charOps.RemapToResizedGrid( oldCol, _stageDataProvider.CurrentData.TileColNum, _stageDataProvider.CurrentData.TileRowNum );
-            };
+            _charOps.FollowTileGridResize( editCallbacks );     // 列数・行数を変えた際は、敵も同じ位置へ置き直す
             _stageEditorHandler.Init( _stageEditorView, editCallbacks, _editMode, OnEditModeChanged, SaveStage, LoadStage );
             _stageEditorHandler.Enter();
 
