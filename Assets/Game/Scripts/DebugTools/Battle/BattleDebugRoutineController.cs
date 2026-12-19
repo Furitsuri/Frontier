@@ -1,4 +1,5 @@
 ﻿using Frontier.Battle;
+using Frontier.Stage;
 using UnityEngine;
 using Zenject;
 
@@ -149,9 +150,31 @@ namespace Frontier.DebugTools.Battle
             // (StageControllerは戦闘本体のSetup()で生成・バインドされるため、注入ではなく戦闘本体から取得する)
             var stgCtrl = _battle.StageCtrl;
             stgCtrl.SetActiveGridCursor( false );
-            _battle.GetBtlCameraCtrl.SetLookAtBasedOnSelectCursor( stgCtrl.GetCentralPos() );
+            _battle.GetBtlCameraCtrl.SetLookAtBasedOnSelectCursor( GetMenuLookAtPos( stgCtrl ) );
 
             _menuHandler.Enter();
+        }
+
+        /// <summary>
+        /// メニューの間にカメラで注視する、ステージ中央のタイル上面の位置を取得します。
+        /// GetCentralPos()の高さは0でタイルに埋まるため、そのまま注視すると、
+        /// 手前のタイルが注視点を遮っていると判定されて透けてしまう(TileOcclusionFader)
+        /// </summary>
+        private Vector3 GetMenuLookAtPos( StageController stgCtrl )
+        {
+            Vector3 pos             = stgCtrl.GetCentralPos();
+            var ( rowNum, colNum )  = stgCtrl.GetGridNumsXZ();
+
+            // 行数・列数が偶数の場合、中央は複数のタイルの境目になるため、接するタイルのうち最も高い上面に合わせる
+            for( int y = ( rowNum - 1 ) / 2; y <= rowNum / 2; ++y )
+            {
+                for( int x = ( colNum - 1 ) / 2; x <= colNum / 2; ++x )
+                {
+                    pos.y = Mathf.Max( pos.y, stgCtrl.GetTileStaticData( x + y * colNum ).Height );
+                }
+            }
+
+            return pos;
         }
 
         /// <summary>
