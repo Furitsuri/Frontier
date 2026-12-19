@@ -26,6 +26,7 @@ namespace Frontier.DebugTools.StageEditor
         private List<CharacterParamDescriptor> _params  = new List<CharacterParamDescriptor>();
         private Character             _previewCharacter  = null;
         private int                   _shownPrefabIndex  = -1;
+        private CHARACTER_TAG         _shownTag          = CHARACTER_TAG.NONE;
 
         // Confirm で固定した配置済みキャラクター。Exit() で一括破棄。
         private List<Character>             _placedCharacters    = new List<Character>();
@@ -62,7 +63,7 @@ namespace Frontier.DebugTools.StageEditor
 
         private void BuildParamDescriptors()
         {
-            _params = _refParams.CreateCharacterParamDescriptors( _prefabReg );
+            _params = _refParams.CreateNewCharacterParamDescriptors( _prefabReg );
         }
 
         // ──── 毎フレーム更新 ──────────────────────────────────────────────
@@ -104,7 +105,7 @@ namespace Frontier.DebugTools.StageEditor
         {
             int prefabIdx = _refParams.EnemyPrefab;
 
-            if ( !force && prefabIdx == _shownPrefabIndex && _previewCharacter != null ) return;
+            if ( !force && prefabIdx == _shownPrefabIndex && _refParams.EditingCharacterTag == _shownTag && _previewCharacter != null ) return;
 
             HidePreview();
 
@@ -118,6 +119,7 @@ namespace Frontier.DebugTools.StageEditor
 
             _previewCharacter.gameObject.name = "[EnemyPreview]";
             _shownPrefabIndex = prefabIdx;
+            _shownTag         = _refParams.EditingCharacterTag;
 
             UpdatePreviewPosition();
         }

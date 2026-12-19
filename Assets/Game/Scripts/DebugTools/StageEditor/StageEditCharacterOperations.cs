@@ -3,6 +3,7 @@ using Frontier.Entities;
 using Frontier.Stage;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Zenject;
 using static Frontier.DebugTools.StageEditor.StageEditorController;
@@ -14,8 +15,8 @@ namespace Frontier.DebugTools.StageEditor
 {
     /// <summary>
     /// キャラクターの配置・編集・削除と、配置したキャラクターのモデルの管理を行います。
-    /// 編集する陣営は StageEditRefParams.EditingCharacterTag で決まります
-    /// (ステージエディタの敵配置と、戦闘デバッグの味方編集・敵編集で共有します)
+    /// 配置済みのキャラクターの陣営は各データの characterTag で、新規配置する陣営は StageEditRefParams.EditingCharacterTag で決まります
+    /// (ステージエディタの敵配置と、戦闘デバッグのキャラクター編集で共有します)
     /// </summary>
     public class StageEditCharacterOperations
     {
@@ -129,13 +130,13 @@ namespace Frontier.DebugTools.StageEditor
             var status = _refParams.EditingCharacterTag == CHARACTER_TAG.PLAYER ? DefaultCharacterStatus.CreatePlayerStatus() : new Status();
             if( _refParams.EditingCharacterTag != CHARACTER_TAG.PLAYER ) { status.Setup(); }
             status.characterTag     = _refParams.EditingCharacterTag;
-            status.characterIndex   = _characters.Count;
+            status.characterIndex   = _characters.Count( d => d.status.characterTag == status.characterTag );   // 番号は陣営ごとに振る
 
             var data = new CharacterDeployData { status = status };
             ApplyTemplate( ref data, _refParams.EnemyInitGridIndex );
 
+            _refParams.GridIndexToEnemyListIndex[data.InitGridIndex] = _characters.Count;
             _characters.Add( data );
-            _refParams.GridIndexToEnemyListIndex[data.InitGridIndex] = data.status.characterIndex;
             _sizeAdjuster.RegisterCharacterOccupied( data.InitGridIndex, Constants.GRID_SIZE_MIN );
             IsModified = true;
             Debug.Log( $"[StageEditor] キャラクターを登録しました (Tag={status.characterTag} Index={data.status.characterIndex} Prefab={data.status.PrefabIndex} Level={data.status.Level})" );
@@ -199,11 +200,15 @@ namespace Frontier.DebugTools.StageEditor
             _characters.RemoveAt( listIndex );
 
             // リストを詰めたことでインデックスがずれるため、マップと CharacterIndex を再構築する
+            // (CharacterIndex は陣営ごとの番号のため、陣営ごとに数えて振り直す)
+            var tagCounts = new Dictionary<CHARACTER_TAG, int>();
             _refParams.GridIndexToEnemyListIndex.Clear();
             for ( int i = 0; i < _characters.Count; ++i )
             {
                 var d = _characters[i];
-                d.status.characterIndex = i;        // CharacterDeployData は構造体のため書き戻す
+                tagCounts.TryGetValue( d.status.characterTag, out int tagCount );
+                tagCounts[d.status.characterTag] = tagCount + 1;
+                d.status.characterIndex = tagCount; // CharacterDeployData は構造体のため書き戻す
                 _characters[i] = d;
                 _refParams.GridIndexToEnemyListIndex[d.InitGridIndex] = i;
             }
@@ -213,13 +218,14 @@ namespace Frontier.DebugTools.StageEditor
         }
 
         /// <summary>
-        /// 指定グリッドインデックスに配置されているキャラクターのデータを _refParams に読み込みます。
+        /// 指定グリッドインデックスに配置されているキャラクターのデータを _refParams に読み込みます(編集中の陣営も、そのキャラクターに合わせます)。
         /// </summary>
         private bool TryLoadAtGridIndex( int gridIndex )
         {
             if ( !_refParams.GridIndexToEnemyListIndex.TryGetValue( gridIndex, out int listIndex ) ) return false;
 
             var data = _characters[listIndex];
+            _refParams.EditingCharacterTag      = data.status.characterTag;
             _refParams.EnemyLevel               = data.status.Level;
             _refParams.EnemyMaxHP               = data.status.MaxHP;
             _refParams.EnemyAtk                 = data.status.Atk;
@@ -264,7 +270,7 @@ namespace Frontier.DebugTools.StageEditor
             data.status.EnsureSkillSlots();     // 枠数を定数に揃える
 
             // 思考タイプ・迎撃の設定は敵の AI のための項目のため、味方では使わない
-            bool isEnemy                    = _refParams.EditingCharacterTag == CHARACTER_TAG.ENEMY;
+            bool isEnemy                    = data.status.characterTag == CHARACTER_TAG.ENEMY;
             data.ThinkType                  = isEnemy ? _refParams.EnemyThinkType : 0;
             data.InterceptType              = isEnemy ? _refParams.EnemyInterceptType : 0;
             data.InterceptGroupId           = isEnemy ? _refParams.EnemyInterceptGroupId : 0;
@@ -279,10 +285,10 @@ namespace Frontier.DebugTools.StageEditor
         {
             foreach ( var data in _characters )
             {
-                var chara = _characterFactory.CreateCharacter( _refParams.EditingCharacterTag, data.status.PrefabIndex );
+                var chara = _characterFactory.CreateCharacter( data.status.characterTag, data.status.PrefabIndex );
                 if ( chara == null ) continue;
 
-                chara.gameObject.name = $"[{_refParams.EditingCharacterTag}Loaded_{data.status.characterIndex}]";
+                chara.gameObject.name = $"[{data.status.characterTag}Loaded_{data.status.characterIndex}]";
 
                 var pos = _stageDataProvider.CurrentData.GetTileStaticData( data.InitGridIndex ).CharaStandPos;
 

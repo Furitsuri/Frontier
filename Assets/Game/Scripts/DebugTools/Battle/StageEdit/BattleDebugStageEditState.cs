@@ -13,7 +13,7 @@ namespace Frontier.DebugTools.Battle
     /// </summary>
     public class BattleDebugStageEditState : BattleDebugEditStateBase
     {
-        // 戦闘デバッグで編集するモード(配置可能タイルは配置フェーズを行わないため、敵は敵編集で扱うため除く)
+        // 戦闘デバッグで編集するモード(配置可能タイルは配置フェーズを行わないため、敵はキャラクター編集で扱うため除く)
         private static readonly StageEditMode[] StageEditModes =
         {
             StageEditMode.EDIT_TILE,

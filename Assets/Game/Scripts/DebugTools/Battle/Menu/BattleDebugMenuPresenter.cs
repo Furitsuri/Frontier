@@ -21,8 +21,7 @@ namespace Frontier.DebugTools.Battle
         private static readonly string[] ItemNames =
         {
             "START BATTLE",
-            "EDIT ALLIES",
-            "EDIT ENEMIES",
+            "EDIT CHARACTERS",
             "EDIT STAGE",
             "LOAD FILE",
             "SAVE FILE",

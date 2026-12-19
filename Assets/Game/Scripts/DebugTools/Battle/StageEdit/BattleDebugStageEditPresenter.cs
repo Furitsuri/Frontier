@@ -6,7 +6,7 @@ using static Frontier.DebugTools.StageEditor.StageEditorController;
 namespace Frontier.DebugTools.Battle
 {
     /// <summary>
-    /// 戦闘デバッグの編集(ステージ編集・味方編集・敵編集)で、編集モードとパラメータの表示を担います。
+    /// 戦闘デバッグの編集(ステージ編集・キャラクター編集)で、編集モードとパラメータの表示を担います。
     /// 表示はステージエディタと同じ StageEditorUI を使います(BattleDebugMenuPresenter が保持します)
     /// </summary>
     public class BattleDebugStageEditPresenter

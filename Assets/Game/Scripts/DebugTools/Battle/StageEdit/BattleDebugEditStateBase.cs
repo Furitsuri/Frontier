@@ -8,7 +8,7 @@ using static Frontier.DebugTools.StageEditor.StageEditorController;
 namespace Frontier.DebugTools.Battle
 {
     /// <summary>
-    /// 戦闘デバッグの編集(ステージ編集・味方編集・敵編集)の基底クラスです。
+    /// 戦闘デバッグの編集(ステージ編集・キャラクター編集)の基底クラスです。
     /// ステージエディタと同じ編集クラスを StageEditModeController 経由で使い、表示も同じ StageEditorUI を使います。
     /// 編集を終えると、変更があればデバッグデータへ反映したうえで、BattleSceneを読み込み直してメニューへ戻ります
     /// (編集用のカーソル等をメニュー・戦闘の状態へ戻す代わりに、データから組み立て直します)
@@ -42,7 +42,7 @@ namespace Frontier.DebugTools.Battle
             LazyInject.GetOrCreate( ref _modeCtrl,        () => _hierarchyBld.InstantiateWithDiContainer<StageEditModeController>( false ) );
 
             _refParams.AdaptStageData( _stageDataProvider.CurrentData );
-            _gridCursorCtrl.Init( 0 );
+            _gridCursorCtrl.Init( GetInitialCursorIndex() );
 
             var callbacks = SetupEdit();
 
@@ -91,6 +91,11 @@ namespace Frontier.DebugTools.Battle
             FinishEdit();
             return true;
         }
+
+        /// <summary>
+        /// 編集を始める際のカーソルの位置(グリッドインデックス)を取得します
+        /// </summary>
+        protected virtual int GetInitialCursorIndex() => 0;
 
         /// <summary>
         /// 編集の準備をし、各モードの編集クラスが確定時に呼び出す編集処理を返します

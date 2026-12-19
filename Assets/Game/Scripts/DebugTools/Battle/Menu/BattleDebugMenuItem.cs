@@ -8,8 +8,7 @@ namespace Frontier.DebugTools.Battle
     public enum BattleDebugMenuItem
     {
         START_BATTLE = 0,   // 戦闘開始
-        EDIT_PLAYERS,       // 味方編集
-        EDIT_ENEMIES,       // 敵編集
+        EDIT_CHARACTERS,    // キャラクター編集(味方・敵)
         EDIT_STAGE,         // ステージ編集
         LOAD_FILE,          // ファイル読込
         SAVE_FILE,          // ファイル保存

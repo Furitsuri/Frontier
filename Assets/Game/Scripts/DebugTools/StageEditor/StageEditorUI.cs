@@ -267,11 +267,11 @@ namespace Frontier.DebugTools.StageEditor
         }
 
         /// <summary>
-        /// 編集モードの見出しを返します。キャラクターの編集は、編集中の陣営に合わせた見出しにします
+        /// 編集モードの見出しを返します。味方・敵をまとめて編集する場合は、陣営を限定しない見出しにします
         /// </summary>
         private static string GetEditModeTitle( StageEditMode mode, StageEditRefParams refParams )
         {
-            if ( mode == StageEditMode.EDIT_ENEMY && refParams.EditingCharacterTag == Frontier.Entities.CHARACTER_TAG.PLAYER ) return "EDIT ALLY";
+            if ( mode == StageEditMode.EDIT_ENEMY && refParams.CanSelectCharacterTag ) return "EDIT CHARACTER";
 
             return mode.ToString().Replace( '_', ' ' );
         }

@@ -108,31 +108,27 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
-        /// 指定の陣営のキャラクターのデータの複製を取得します
+        /// 配置する全キャラクターのデータの複製を、味方・敵の順で取得します
         /// </summary>
-        public List<CharacterDeployData> CloneCharacters( CHARACTER_TAG tag )
+        public List<CharacterDeployData> CloneCharacters()
         {
-            return GetCharacters( _data.Clone(), tag );
+            var data = _data.Clone();
+
+            return data.Players.Concat( data.Enemies ).ToList();
         }
 
         /// <summary>
-        /// 指定の陣営のキャラクターが配置されているグリッドインデックスを取得します
+        /// キャラクター編集の結果をデータへ反映します
         /// </summary>
-        public IEnumerable<int> GetCharacterGridIndices( CHARACTER_TAG tag )
+        /// <param name="characters">編集後の全キャラクター(陣営は各データの characterTag で判別します)</param>
+        public void ApplyCharacterEdit( IEnumerable<CharacterDeployData> characters )
         {
-            return GetCharacters( _data, tag ).Select( deployData => deployData.InitGridIndex );
-        }
-
-        /// <summary>
-        /// 味方編集・敵編集の結果をデータへ反映します
-        /// </summary>
-        /// <param name="tag">編集した陣営</param>
-        /// <param name="characters">編集後のキャラクター</param>
-        public void ApplyCharacterEdit( CHARACTER_TAG tag, IEnumerable<CharacterDeployData> characters )
-        {
-            var list = GetCharacters( _data, tag );
-            list.Clear();
-            list.AddRange( characters );
+            _data.Players.Clear();
+            _data.Enemies.Clear();
+            foreach( var character in characters )
+            {
+                GetCharacters( _data, character.status.characterTag ).Add( character );
+            }
 
             // 編集側と装備スキルの配列を共有しないよう、シリアライズを経由して複製しておく
             _data = _data.Clone();

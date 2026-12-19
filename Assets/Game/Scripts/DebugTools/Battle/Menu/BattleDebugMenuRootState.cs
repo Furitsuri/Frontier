@@ -15,8 +15,7 @@ namespace Frontier.DebugTools.Battle
             NOTICE = 0,
             FILE_LIST,
             STAGE_EDIT,
-            PLAYER_EDIT,
-            ENEMY_EDIT,
+            CHARACTER_EDIT,
         }
 
         [Inject] private BattleDebugSetupSource _setupSource = null;
@@ -95,12 +94,8 @@ namespace Frontier.DebugTools.Battle
                     FinishMenu( BattleDebugMenuResult.START_BATTLE );
                     break;
 
-                case BattleDebugMenuItem.EDIT_PLAYERS:
-                    TransitState( ( int ) TransitTag.PLAYER_EDIT );
-                    break;
-
-                case BattleDebugMenuItem.EDIT_ENEMIES:
-                    TransitState( ( int ) TransitTag.ENEMY_EDIT );
+                case BattleDebugMenuItem.EDIT_CHARACTERS:
+                    TransitState( ( int ) TransitTag.CHARACTER_EDIT );
                     break;
 
                 case BattleDebugMenuItem.EDIT_STAGE:
