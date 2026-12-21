@@ -29,9 +29,7 @@ namespace Frontier.Battle
         private bool _isShowingAllDangerRange;  // 全危険範囲表示中かどうか
         private string[] _inputConfirmStrings;
         private string _inputConfirmCommandString;
-        private string[] _inputToolStrings;
         private InputCodeStringWrapper _inputConfirmStrWrapper;
-        private InputCodeStringWrapper _inputToolStrWrapper;
 
         /// <summary>
         /// 遷移先を示すタグ
@@ -47,20 +45,13 @@ namespace Frontier.Battle
             _inputConfirmStrings = new string[( int ) CHARACTER_TAG.NUM]
             {
                 "SELECT",           // PLAYER(移動の操作へ入る)
-                "TOGGLE RANGE",     // ENEMY
-                "TOGGLE RANGE",     // OTHER
+                "RANGE",            // ENEMY
+                "RANGE",            // OTHER
             };
             // 移動出来ない(移動が確定している)プレイヤーキャラクターの場合は、コマンド選択を直接開く
             _inputConfirmCommandString = "COMMAND";
-            // TOOLアイコンの文字列を設定
-            _inputToolStrings = new string[]
-            {
-                "SHOW\nDANGER RANGE", // 危険領域表示
-                "HIDE\nDANGER RANGE", // 危険領域非表示
-            };
 
             _inputConfirmStrWrapper = new InputCodeStringWrapper( _inputConfirmStrings[0] );
-            _inputToolStrWrapper    = new InputCodeStringWrapper( _inputToolStrings[0] );
 
             foreach( Player player in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER ) )
             {
@@ -105,9 +96,6 @@ namespace Frontier.Battle
                 }
             }
 
-            // TOOLアイコンの文字列を更新
-            _inputToolStrWrapper.Explanation = _isShowingAllDangerRange ? _inputToolStrings[1] : _inputToolStrings[0];
-
             // グループ移動登録者のうち、行動終了等で対象外になったキャラクターを除去する
             PruneIneligibleRegistrations();
 
@@ -130,7 +118,7 @@ namespace Frontier.Battle
                GridCursorInputCode.Create( "CURSOR", CanAcceptDefault, AcceptDirection, hashCode ),
                (GuideIcon.CONFIRM, _inputConfirmStrWrapper, CanAcceptConfirm, new AcceptContextInput( AcceptConfirm ), 0.0f, hashCode),
                (GuideIcon.CANCEL, "UNDO\nMOVE", CanAcceptUndoMove, new AcceptContextInput( AcceptUndoMove ), 0.0f, hashCode),
-               (GuideIcon.TOOL, _inputToolStrWrapper, CanAcceptDefault, new AcceptContextInput( AcceptTool ), 0.0f, hashCode),
+               (GuideIcon.TOOL, "DANGER\nZONE", CanAcceptDefault, new AcceptContextInput( AcceptTool ), 0.0f, hashCode),
                (GuideIcon.INFO, "STATUS", CanAcceptInfo, new AcceptContextInput( AcceptInfo ), 0.0f, hashCode),
                (GuideIcon.OPT1, "GROUP\nMOVE", CanAcceptOpt1, new AcceptContextInput( AcceptOpt1 ), 0.0f, hashCode),
                (GuideIcon.OPT2, "MENU", CanAcceptDefault, new AcceptContextInput( AcceptOpt2 ), 0.0f, hashCode),
