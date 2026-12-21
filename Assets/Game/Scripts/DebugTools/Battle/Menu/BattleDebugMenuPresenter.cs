@@ -52,6 +52,14 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
+        /// メニュー・一覧が操作対象でなくなった際に、選択中を示すマークを隠します(ShowCommandMenu・ShowListで再表示されます)
+        /// </summary>
+        public void HideMenuSelectMarker()
+        {
+            _view.MenuView.HideSelectMarker();
+        }
+
+        /// <summary>
         /// 最初のメニューを表示します
         /// </summary>
         /// <param name="fileName">読み込んでいるファイル名(見出しに表示する)</param>
@@ -63,7 +71,7 @@ namespace Frontier.DebugTools.Battle
             _view.MenuView.gameObject.SetActive( true );
             _view.MenuView.SetHeadline( $"BATTLE DEBUG : {fileName}{( hasUnsavedChanges ? " *" : string.Empty )}" );
             _view.MenuView.SetRows( ItemNames );
-            _view.MenuView.SetRowColors( ( int ) selectedItem, disabledItems );
+            _view.MenuView.SetSelectedRow( ( int ) selectedItem, disabledItems );
         }
 
         /// <summary>
@@ -91,7 +99,7 @@ namespace Frontier.DebugTools.Battle
             _view.MenuView.gameObject.SetActive( true );
             _view.MenuView.SetHeadline( title + position );
             _view.MenuView.SetRows( _visibleRows );
-            _view.MenuView.SetRowColors( selectedIndex - _listTopIndex, null );
+            _view.MenuView.SetSelectedRow( selectedIndex - _listTopIndex, null );
         }
 
         /// <summary>

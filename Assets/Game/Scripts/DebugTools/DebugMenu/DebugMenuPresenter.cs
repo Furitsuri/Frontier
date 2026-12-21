@@ -97,7 +97,7 @@ namespace Frontier.DebugTools.DebugMenu
         {
             _debugMenuUI.SetHeadline( headline );
             _debugMenuUI.SetRows( _rowTexts );
-            _debugMenuUI.SetRowColors( selectedIndex, dimmedRows );
+            _debugMenuUI.SetSelectedRow( selectedIndex, dimmedRows );
         }
 
         /// <summary>

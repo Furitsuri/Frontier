@@ -18,6 +18,16 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
+        /// ダイアログ等へ操作が移る間、背後に残るメニュー・一覧が操作対象に見えないよう、選択中を示すマークを隠します
+        /// </summary>
+        public override object PauseState()
+        {
+            _presenter.HideMenuSelectMarker();
+
+            return base.PauseState();
+        }
+
+        /// <summary>
         /// メニューを終えます(ハンドラがフェーズの終了として扱い、ルーチンが終えた理由に応じた処理を行う)
         /// </summary>
         protected void FinishMenu( BattleDebugMenuResult result )
