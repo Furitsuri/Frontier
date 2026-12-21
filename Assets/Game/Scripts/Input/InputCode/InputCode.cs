@@ -20,6 +20,13 @@ public class InputCode
     public bool IsSimultaneousInput;            // 同時入力か否か
     public InputTriggerMode TriggerMode;        // ボタン系入力の判定タイミング(Up/Down/DownRepeat)
     public bool IsGuideVisible = true;          // 入力ガイドとして画面に表示するか(falseの場合、入力受付は行うがガイド表示は行わない)
+    // 入力ガイドに表示するアイコン。nullの場合はIconsをそのまま表示する。
+    // 複数の入力コードを1つのガイドにまとめて表示する場合に、まとめる側でまとめられる側のアイコンも含めて指定する
+    // (まとめられる側はIsGuideVisibleをfalseにすること)
+    public GuideIcon[] GuideIcons = null;
+    // 入力ガイドの表示条件。nullの場合は、入力受付が有効である間は常に表示する。
+    // 入力受付は有効なまま、場面に応じてガイドの表示だけを省きたい場合に指定する
+    public EnableCallback GuideVisibleCb = null;
     // 他の入力コードと同じガイドアイコンでの登録を許容するか。
     // trueにする場合、同じアイコンを持つ他の入力コードと有効判定(EnableCbs)が同時にtrueにならないことを
     // 登録側が保証すること(入力ガイドは有効な入力コードのみを表示するため、場面に応じて片方だけが表示される)。
@@ -172,6 +179,8 @@ public class InputCode
         );
 
         clone.IsGuideVisible = this.IsGuideVisible;
+        clone.GuideIcons     = this.GuideIcons;
+        clone.GuideVisibleCb = this.GuideVisibleCb;
         clone._repeatDelayOverride = this._repeatDelayOverride;
         clone.RepeatDelayType      = this.RepeatDelayType;
 

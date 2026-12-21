@@ -161,7 +161,8 @@ namespace Frontier
         {
             int hashCode = Hash.GetStableHash( Constants.DEBUG_TRANSION_INPUT_HASH_STRING );
 
-            _inputFcd.RegisterInputCodes( (GuideIcon.DEBUG_MENU, "DEBUG", CanAcceptDebugTransition, new AcceptContextInput( AcceptDebugTransition ), 0.0f, hashCode) );
+            // 開発用の操作のため、入力ガイドには表示しない
+            _inputFcd.RegisterInputCodes( false, (GuideIcon.DEBUG_MENU, "DEBUG", CanAcceptDebugTransition, new AcceptContextInput( AcceptDebugTransition ), 0.0f, hashCode) );
         }
 
         /// <summary>

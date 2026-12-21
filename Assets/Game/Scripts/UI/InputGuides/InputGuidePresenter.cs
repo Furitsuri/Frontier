@@ -2,7 +2,6 @@
 using System.Collections.ObjectModel;
 using UnityEngine;
 using Zenject;
-using static InputCode;
 
 /// <summary>
 /// 入力ガイド関連の表示制御を行います
@@ -131,8 +130,8 @@ public sealed class InputGuidePresenter
             guideUi.SetSpriteSortingOrder( _inputGuideBar.SortingOrder );
             _guideUIDict.Add( code, guideUi );
             
-            _guideUIDict[code].Register( _sprites, new InputGuideUI.InputGuide( code.Icons, code.Explanation ) );
-            _guideUIDict[code].gameObject.SetActive( IsActiveGuideUi( code.EnableCbs ) );
+            _guideUIDict[code].Register( _sprites, new InputGuideUI.InputGuide( code.GuideIcons ?? code.Icons, code.Explanation ) );
+            _guideUIDict[code].gameObject.SetActive( IsActiveGuideUi( code ) );
         }
 
         TransitFadeMode();  // フェード状態の遷移
@@ -205,7 +204,7 @@ public sealed class InputGuidePresenter
 
         foreach( var guideUI in _guideUIDict )
         {
-            bool isActive = IsActiveGuideUi( guideUI.Key.EnableCbs );
+            bool isActive = IsActiveGuideUi( guideUI.Key );
             if( isToggled == false )
             {
                 isToggled = ( isActive != guideUI.Value.gameObject.activeSelf );
@@ -265,11 +264,13 @@ public sealed class InputGuidePresenter
     /// <summary>
     /// ガイドUIをアクティブにするか判定します
     /// </summary>
-    /// <param name="enableCbs"></param>
-    /// <returns></returns>
-    private bool IsActiveGuideUi( EnableCallback[] enableCbs )
+    /// <param name="code">ガイドに対応する入力コード</param>
+    /// <returns>アクティブにするか</returns>
+    private bool IsActiveGuideUi( InputCode code )
     {
-        return enableCbs != null && !Methods.AllMatch( enableCbs, arg => ( !arg() ) );
+        if( code.EnableCbs == null || Methods.AllMatch( code.EnableCbs, arg => ( !arg() ) ) ) { return false; }
+
+        return code.GuideVisibleCb == null || code.GuideVisibleCb();
     }
 
     /// <summary>

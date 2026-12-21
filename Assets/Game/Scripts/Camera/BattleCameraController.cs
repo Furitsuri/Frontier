@@ -323,11 +323,14 @@ namespace Frontier
         {
             int hashCode = Hash.GetStableHash( Constants.INPUT_CAMERA_STRING );
             // マウスドラッグによる連続操作(上下方向)のため、押しっぱなし継続時もRepeatDelayによる待ちを発生させず即座に反映させる
-            InputCode cameraCode = ( new GuideIcon[] { GuideIcon.POINTER_MOVE, GuideIcon.POINTER_RIGHT }, "CAMERA\nMOVE", CanAcceptCamera, new AcceptContextInput( _followingHandler.AcceptInput ), 0.0f, hashCode );
+            InputCode cameraCode = ( new GuideIcon[] { GuideIcon.POINTER_MOVE, GuideIcon.POINTER_RIGHT }, "CAMERA", CanAcceptCamera, new AcceptContextInput( _followingHandler.AcceptInput ), 0.0f, hashCode );
             cameraCode.RepeatDelay = 0f;
+            // 入力ガイドの項目数を抑えるため、移動とズームは1つのガイドにまとめて表示する
+            cameraCode.GuideIcons = new GuideIcon[] { GuideIcon.POINTER_MOVE, GuideIcon.POINTER_RIGHT, GuideIcon.SCROLL };
             // ホイールの連続回転・スティックの倒しっぱなしを、そのまま連続的なズームとして反映させるため、RepeatDelayによる待ちを発生させない
             InputCode zoomCode = ( GuideIcon.SCROLL, "CAMERA\nZOOM", CanAcceptCamera, new AcceptContextInput( _followingHandler.AcceptZoomInput ), 0.0f, hashCode );
             zoomCode.RepeatDelay = 0f;
+            zoomCode.IsGuideVisible = false;
             _inputFcd.RegisterInputCodes( cameraCode, zoomCode );
         }
 

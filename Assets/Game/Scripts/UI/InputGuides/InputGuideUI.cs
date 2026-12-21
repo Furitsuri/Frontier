@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 入力ガイド表示における各ガイド部分です。
@@ -51,6 +52,7 @@ public class InputGuideUI : UiMonoBehaviour
 
     public InputGuide InputGuideValue { get; private set; }     // 値保持
     private RectTransform _rectTransform;                       // 入力ガイドの枠UI
+    private HorizontalLayoutGroup _layoutGrp;                   // アイコンと説明文の位置調整に用いるレイアウトグループ
     private GameObject[] _childrenObjects;                      // 子のオブジェクト
 
     void Update()
@@ -156,6 +158,10 @@ public class InputGuideUI : UiMonoBehaviour
         _rectTransform = gameObject.GetComponent<RectTransform>();
 
         Debug.Assert( _rectTransform != null, "GetComponent of \"RectTransform\" failed." );
+
+        _layoutGrp = gameObject.GetComponent<HorizontalLayoutGroup>();
+
+        Debug.Assert( _layoutGrp != null, "GetComponent of \"HorizontalLayoutGroup\" failed." );
     }
 
     /// <summary>
@@ -184,7 +190,10 @@ public class InputGuideUI : UiMonoBehaviour
         textRectTransform.anchoredPosition = new Vector2( textPosX, 0 );
         textRectTransform.SetSizeWithCurrentAnchors( RectTransform.Axis.Horizontal, GuideExplanation.preferredWidth );
 
-        var guideWidth = textPosX + textRectTransform.sizeDelta.x;
+        // アイコンが複数ある場合、2つ目以降はレイアウトグループの間隔ずつ並んで説明文を右へ押し出すため、その分も幅に含める
+        var additionalIconsWidth = _layoutGrp.spacing * ( InputGuideValue._icons.Length - 1 );
+
+        var guideWidth = textPosX + additionalIconsWidth + textRectTransform.sizeDelta.x;
         _rectTransform.sizeDelta = new Vector2( guideWidth, _rectTransform.sizeDelta.y );
     }
 }

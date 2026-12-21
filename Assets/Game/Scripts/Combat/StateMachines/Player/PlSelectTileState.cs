@@ -137,6 +137,11 @@ namespace Frontier.Battle
         {
             int hashCode = GetInputCodeHash();
 
+            // 一括登録はカーソル上のキャラクターに依存しない操作のため、入力ガイドの項目が多くなる
+            // キャラクター選択中はガイドの表示のみを省く(入力自体は受け付ける)
+            InputCode registerAllCode = (GuideIcon.SUB3, "REGISTER\nALL", CanAcceptSub3, new AcceptContextInput( AcceptSub3 ), 0.0f, hashCode);
+            registerAllCode.GuideVisibleCb = () => null == _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
+
             _inputFcd.RegisterInputCodes(
                GridCursorInputCode.Create( "MOVE", CanAcceptDefault, AcceptDirection, hashCode ),
                (GuideIcon.CONFIRM, _inputConfirmStrWrapper, CanAcceptConfirm, new AcceptContextInput( AcceptConfirm ), 0.0f, hashCode),
@@ -145,7 +150,7 @@ namespace Frontier.Battle
                (GuideIcon.INFO, "STATUS", CanAcceptInfo, new AcceptContextInput( AcceptInfo ), 0.0f, hashCode),
                (GuideIcon.OPT1, _inputOpt1StrWrapper, CanAcceptOpt1, new AcceptContextInput( AcceptOpt1 ), 0.0f, hashCode),
                (GuideIcon.OPT2, "MENU", CanAcceptDefault, new AcceptContextInput( AcceptOpt2 ), 0.0f, hashCode),
-               (GuideIcon.SUB3, "REGISTER\nALL", CanAcceptSub3, new AcceptContextInput( AcceptSub3 ), 0.0f, hashCode)
+               registerAllCode
             );
         }
 
