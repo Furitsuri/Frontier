@@ -1,4 +1,6 @@
-﻿using UnityEditor;
+﻿#if UNITY_EDITOR
+
+using UnityEditor;
 using UnityEngine;
 using System.Reflection;
 
@@ -42,3 +44,5 @@ public class HideIfDrawer : PropertyDrawer
         return false;
     }
 }
+
+#endif // UNITY_EDITOR

@@ -1,4 +1,6 @@
-﻿using Frontier.DebugTools.StageEditor;
+﻿#if UNITY_EDITOR
+
+using Frontier.DebugTools.StageEditor;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -112,3 +114,5 @@ namespace Frontier.DebugTools
         }
     }
 }
+
+#endif // UNITY_EDITOR

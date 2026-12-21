@@ -1,4 +1,6 @@
-﻿using UnityEditor;
+﻿#if UNITY_EDITOR
+
+using UnityEditor;
 using UnityEngine;
 using System.Reflection;
 
@@ -50,3 +52,5 @@ public class ShowIfDrawer : PropertyDrawer
         return true;
     }
 }
+
+#endif // UNITY_EDITOR

@@ -1,4 +1,6 @@
-﻿using Frontier.Entities;
+﻿#if UNITY_EDITOR
+
+using Frontier.Entities;
 using Frontier.Registries;
 using Frontier.Stage;
 using System.Collections.Generic;
@@ -6,8 +8,6 @@ using UnityEngine;
 using Zenject;
 using static Frontier.DebugTools.StageEditor.StageEditorController;
 using static Frontier.DebugTools.StageEditor.StagePropDataSerializer;
-
-#if UNITY_EDITOR
 
 namespace Frontier.DebugTools.StageEditor
 {

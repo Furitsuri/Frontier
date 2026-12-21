@@ -1,8 +1,8 @@
-﻿using Frontier.DebugTools.StageEditor;
+﻿#if UNITY_EDITOR
+
+using Frontier.DebugTools.StageEditor;
 using Zenject;
 using static Frontier.DebugTools.StageEditor.StageEditorController;
-
-#if UNITY_EDITOR
 
 namespace Frontier.DebugTools.Battle
 {

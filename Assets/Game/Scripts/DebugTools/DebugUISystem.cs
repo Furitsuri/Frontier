@@ -1,9 +1,9 @@
-﻿using UnityEngine;
+﻿#if UNITY_EDITOR
+
+using UnityEngine;
 using Frontier.DebugTools.Battle;
 using Frontier.DebugTools.DebugMenu;
 using Frontier.DebugTools.StageEditor;
-
-#if UNITY_EDITOR
 
 public class DebugUISystem : MonoBehaviour
 {

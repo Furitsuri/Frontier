@@ -1,11 +1,11 @@
-﻿using System;
+﻿#if UNITY_EDITOR
+
+using System;
 using System.Linq;
 using Zenject;
 using static Constants;
 using static InputCode;
 using static Frontier.DebugTools.StageEditor.StageEditorController;
-
-#if UNITY_EDITOR
 
 namespace Frontier.DebugTools.StageEditor
 {

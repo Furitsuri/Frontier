@@ -1,4 +1,6 @@
-﻿using Frontier.Battle;
+﻿#if UNITY_EDITOR
+
+using Frontier.Battle;
 using Frontier.DebugTools.StageEditor;
 using Frontier.Entities;
 using Frontier.Registries;
@@ -10,8 +12,6 @@ using Zenject;
 using static Frontier.DebugTools.StageEditor.StageEditorController;
 using static Frontier.DebugTools.StageEditor.StagePropDataSerializer;
 using static Frontier.Loaders.BattleFileLoader;
-
-#if UNITY_EDITOR
 
 namespace Frontier.DebugTools.Battle
 {

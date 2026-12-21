@@ -14,9 +14,7 @@ namespace Frontier.Stage
         [SerializeField] private int _maxDeployableUnits;                   // ステージに出撃可能なユニット数
         [SerializeField] private int _tileRowNum;                           // タイルの行数
         [SerializeField] private int _tileColNum;                           // タイルの列数
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
-        [SerializeField] private TileSaveData[] _tileSaveDatas = null;      // タイル内データのうち保存する必要のあるデータ
-#endif // DEVELOPMENT_BUILD || UNITY_EDITOR
+        [SerializeField] private TileSaveData[] _tileSaveDatas = null;      // タイル内データのうち保存する必要のあるデータ(ステージの読込でも参照する)
 
         // 背景(Skybox)グラデーションの上段・中段・下段カラー。
         // 未設定(このステージデータが本項目に対応する前に保存された等)の場合は alpha=0 のままになるため、
@@ -53,9 +51,7 @@ namespace Frontier.Stage
             _tileColNum         = tileColumnNum;
             _tiles              = new Tile[_tileRowNum * _tileColNum];
 
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
             _tileSaveDatas = new TileSaveData[_tileRowNum * _tileColNum];
-#endif // DEVELOPMENT_BUILD || UNITY_EDITOR
         }
 
         public void CreateDefaultTiles( GameObject[] tilePrefabs )
@@ -81,7 +77,6 @@ namespace Frontier.Stage
 
                 _tiles = null;
             }
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
             if( _tileSaveDatas != null )
             {
                 foreach( var saveData in _tileSaveDatas )
@@ -91,7 +86,6 @@ namespace Frontier.Stage
 
                 _tileSaveDatas = null;
             }
-#endif // DEVELOPMENT_BUILD || UNITY_EDITOR
         }
 
         /// <summary>
@@ -186,10 +180,8 @@ namespace Frontier.Stage
         public void SetTile( int x, int y, Tile tile ) => _tiles[x + ( y * _tileColNum )] = tile;
         public void SetMaxDeployableUnits( int maxDeployableUnits ) => _maxDeployableUnits = maxDeployableUnits;
 
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
         public TileSaveData GetSaveData( int x, int y ) => _tileSaveDatas[x + ( y * _tileColNum )];
         // タイルの実体を生成せずに、保存用データを直接設定する(戦闘デバッグの既定データの作成等に使用)
         public void SetSaveData( int x, int y, TileSaveData saveData ) => _tileSaveDatas[x + ( y * _tileColNum )] = saveData;
-#endif // DEVELOPMENT_BUILD || UNITY_EDITOR
     }
 }

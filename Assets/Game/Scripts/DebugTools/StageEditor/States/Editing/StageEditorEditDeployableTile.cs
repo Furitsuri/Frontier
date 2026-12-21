@@ -1,4 +1,6 @@
-﻿using System;
+﻿#if UNITY_EDITOR
+
+using System;
 using static Constants;
 
 namespace Frontier.DebugTools.StageEditor
@@ -74,3 +76,5 @@ namespace Frontier.DebugTools.StageEditor
         }
     }
 }
+
+#endif // UNITY_EDITOR

@@ -1,11 +1,11 @@
-﻿using Frontier.Stage;
+﻿#if UNITY_EDITOR
+
+using Frontier.Stage;
 using System;
 using System.IO;
 using TMPro;
 using UnityEngine;
 using static Frontier.DebugTools.StageEditor.StageEditorController;
-
-#if UNITY_EDITOR
 
 namespace Frontier.DebugTools.StageEditor
 {

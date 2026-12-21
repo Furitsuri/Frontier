@@ -1,7 +1,7 @@
-﻿using Frontier.DebugTools.StageEditor;
-using static Frontier.DebugTools.StageEditor.StageEditorController;
+﻿#if UNITY_EDITOR
 
-#if UNITY_EDITOR
+using Frontier.DebugTools.StageEditor;
+using static Frontier.DebugTools.StageEditor.StageEditorController;
 
 namespace Frontier.DebugTools.Battle
 {

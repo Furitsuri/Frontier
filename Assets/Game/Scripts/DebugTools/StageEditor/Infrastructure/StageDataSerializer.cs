@@ -3,12 +3,10 @@ using System;
 using System.IO;
 using UnityEngine;
 
-#if UNITY_EDITOR
-
 namespace Frontier.DebugTools.StageEditor
 {
     /// <summary>
-    /// StageDataのシリアライズとデシリアライズを行うクラス
+    /// StageDataのシリアライズとデシリアライズを行うクラス(読込は通常の戦闘でも使用するため、エディタ専用なのは保存のみ)
     /// </summary>
     /// <remarks>
     /// StageDataはMonoBehaviourを継承しているため、JsonUtilityで直接シリアライズできない。
@@ -23,6 +21,7 @@ namespace Frontier.DebugTools.StageEditor
                 $"{fileName}.json" );
         }
 
+#if UNITY_EDITOR
         static public bool Save( StageData data, string fileName )
         {
             try
@@ -44,7 +43,7 @@ namespace Frontier.DebugTools.StageEditor
                 return false; // 失敗
             }
         }
-
+#endif // UNITY_EDITOR
 
         static public StageData Load( string fileName )
         {
@@ -55,5 +54,3 @@ namespace Frontier.DebugTools.StageEditor
         }
     }
 }
-
-#endif // UNITY_EDITOR

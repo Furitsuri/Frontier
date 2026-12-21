@@ -1,4 +1,6 @@
-﻿namespace Frontier.DebugTools.StageEditor
+﻿#if UNITY_EDITOR
+
+namespace Frontier.DebugTools.StageEditor
 {
     public class StageEditorLoadState : StageEditorSaveLoadState
     {
@@ -12,3 +14,5 @@
         }
     }
 }
+
+#endif // UNITY_EDITOR
