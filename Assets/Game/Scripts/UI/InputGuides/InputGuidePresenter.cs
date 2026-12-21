@@ -196,11 +196,12 @@ public sealed class InputGuidePresenter
     }
 
     /// <summary>
-    /// ガイドUIのアクティブ状態を更新します
+    /// ガイドUIのアクティブ状態と説明文を更新します
     /// </summary>
     private void UpdateActiveGuideUi()
     {
-        bool isToggled = false;
+        bool isToggled          = false;
+        bool isWidthChanged     = false;
 
         foreach( var guideUI in _guideUIDict )
         {
@@ -210,12 +211,19 @@ public sealed class InputGuidePresenter
                 isToggled = ( isActive != guideUI.Value.gameObject.activeSelf );
             }
             guideUI.Value.gameObject.SetActive( isActive );
+
+            // 非表示の間に変更された説明文は、表示する時点で反映する
+            if( isActive && guideUI.Value.RefreshExplanation() ) { isWidthChanged = true; }
         }
 
-        // アクティブ状態が切替られたガイド項目があるため、フェード処理を行う
-        if( isToggled )
+        // 表示するガイド項目、またはその幅が変わったため、フェード処理を行う
+        if( isToggled || isWidthChanged )
         {
             TransitFadeMode();
+        }
+
+        if( isToggled )
+        {
             // 有効なガイドが0件⇔1件以上に変わった場合に備え、ガイドバー全体の表示可否も反映し直す
             ApplyGuideBarVisibility();
         }

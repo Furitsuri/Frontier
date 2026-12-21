@@ -51,13 +51,22 @@ public class InputGuideUI : UiMonoBehaviour
     [SerializeField] private TextMeshProUGUI GuideExplanation;
 
     public InputGuide InputGuideValue { get; private set; }     // 値保持
+    private string _shownExplanation;                           // 現在表示している説明文
     private RectTransform _rectTransform;                       // 入力ガイドの枠UI
     private HorizontalLayoutGroup _layoutGrp;                   // アイコンと説明文の位置調整に用いるレイアウトグループ
     private GameObject[] _childrenObjects;                      // 子のオブジェクト
 
-    void Update()
+    /// <summary>
+    /// 説明文が登録元で変更されている場合に、表示とガイド幅へ反映します
+    /// </summary>
+    /// <returns>説明文が変更されたか</returns>
+    public bool RefreshExplanation()
     {
-        GuideExplanation.text = InputGuideValue._explWrapper.Explanation;   // 説明文を更新
+        if( _shownExplanation == InputGuideValue._explWrapper.Explanation ) { return false; }
+
+        ApplyExplanation();
+
+        return true;
     }
 
     /// <summary>
@@ -81,14 +90,13 @@ public class InputGuideUI : UiMonoBehaviour
             }
             GuideSpriteRenderers[i].sprite = sprites[( int ) InputGuideValue._icons[i]];
         }
-        GuideExplanation.text = InputGuideValue._explWrapper.Explanation;
 
         // Z軸の位置を0に設定, スケール値を1に設定
         transform.localPosition     = new Vector3( transform.localPosition.x, transform.localPosition.y, 0f );
         _rectTransform.localScale   = Vector3.one;
 
         InitTextMeshSetting();  // 説明文の文字の大きさなどの設定を初期化
-        AdjustWidth();          // ガイド幅を調整
+        ApplyExplanation();     // 説明文を表示し、ガイド幅を調整
     }
 
     public void Unregister()
@@ -174,6 +182,17 @@ public class InputGuideUI : UiMonoBehaviour
         GuideExplanation.fontSizeMax = Constants.GUIDE_TEXT_MAX_SIZE;
         GuideExplanation.enableWordWrapping = true;
         GuideExplanation.overflowMode = TextOverflowModes.Truncate;
+    }
+
+    /// <summary>
+    /// 登録元の説明文を表示し、その長さに合わせてガイド幅を調整します
+    /// </summary>
+    private void ApplyExplanation()
+    {
+        _shownExplanation       = InputGuideValue._explWrapper.Explanation;
+        GuideExplanation.text   = _shownExplanation;
+
+        AdjustWidth();
     }
 
     /// <summary>
