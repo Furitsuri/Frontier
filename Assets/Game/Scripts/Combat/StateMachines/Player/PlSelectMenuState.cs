@@ -11,6 +11,7 @@ namespace Frontier.Battle
     /// <summary>
     /// PlSelectTileStateのOPT2入力から遷移する、"Option"/"Turn End"の選択メニューです。
     /// "Option"を選んだ場合はOptionHandlerを起動し、"Turn End"を選んだ場合は全てのキャラクターを待機済みにしてフェーズを終了させます。
+    /// 戦闘デバッグ中は、戦闘を途中でやめて戦闘デバッグの最初のメニューへ戻る項目も末尾に加えます。
     /// </summary>
     public class PlSelectMenuState : PlPhaseStateBase, ICommandCursorProvider
     {
@@ -119,16 +120,29 @@ namespace Frontier.Battle
                     _btlRtnCtrl.BtlCharaCdr.ApplyAllArmyEndAction( CHARACTER_TAG.PLAYER );
                     _phase = Phase.END;
                     break;
+
+#if UNITY_EDITOR
+                case TILE_MENU_OPTION_TAG.QUIT_BATTLE_DEBUG:
+                    _btlRtnCtrl.RequestAbort();
+                    _phase = Phase.END;
+                    break;
+#endif // UNITY_EDITOR
             }
         }
 
         private List<TILE_MENU_OPTION_TAG> GetOptions()
         {
-            return new List<TILE_MENU_OPTION_TAG>
+            var options = new List<TILE_MENU_OPTION_TAG>
             {
                 TILE_MENU_OPTION_TAG.OPTION,
                 TILE_MENU_OPTION_TAG.TURN_END,
             };
+
+#if UNITY_EDITOR
+            if( _btlRtnCtrl.IsAbortable ) { options.Add( TILE_MENU_OPTION_TAG.QUIT_BATTLE_DEBUG ); }
+#endif // UNITY_EDITOR
+
+            return options;
         }
     }
 }

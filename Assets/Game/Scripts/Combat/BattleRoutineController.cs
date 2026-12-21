@@ -211,6 +211,11 @@ namespace Frontier.Battle
 
         public override bool LateUpdate()
         {
+#if UNITY_EDITOR
+            // 途中でやめる場合は、フェーズの切り替えや勝敗の判定を行わずに戦闘を終える
+            if( _isAbortRequested ) { return true; }
+#endif // UNITY_EDITOR
+
             // 死亡していたキャラクターの実体(GameObject)を破棄する。
             // 攻撃・スキルシーケンス実行中はSequenceHandlerにフォーカスが移りGameRoutineController自体が
             // Pauseされるため、このLateUpdate()はシーケンスが完全に終了した後でなければ呼ばれない。
@@ -417,5 +422,27 @@ namespace Frontier.Battle
                 };
             }
         }
+
+#if UNITY_EDITOR
+        private bool _isAbortRequested = false;     // 戦闘を途中でやめるよう要求されたか
+
+        /// <summary>
+        /// 戦闘を途中でやめられるか(戦闘デバッグ中のみtrue。戦闘中のメニューに、やめるための項目を表示する)
+        /// </summary>
+        public bool IsAbortable { get; private set; } = false;
+
+        /// <summary>
+        /// 戦闘を途中でやめられるようにします。やめた場合の遷移は、LateUpdate()がtrueを返した際に、このルーチンを実行する側で行ってください
+        /// </summary>
+        public void EnableAbort() { IsAbortable = true; }
+
+        /// <summary>
+        /// 戦闘を途中でやめるよう要求します。次のLateUpdate()で、リザルト等の演出を挟まずに戦闘を終えます
+        /// </summary>
+        public void RequestAbort()
+        {
+            if( IsAbortable ) { _isAbortRequested = true; }
+        }
+#endif // UNITY_EDITOR
     }
 }

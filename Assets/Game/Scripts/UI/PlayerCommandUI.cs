@@ -68,6 +68,9 @@ namespace Frontier
             {
                 LocKey.UI_CMD_OPTION,    // OPTION
                 LocKey.UI_CMD_TURN_END,  // TURN_END
+#if UNITY_EDITOR
+                LocKey.UI_CMD_QUIT_BATTLE_DEBUG,  // QUIT_BATTLE_DEBUG
+#endif // UNITY_EDITOR
             };
             Debug.Assert( _tileMenuOptionTextKeys.Length == ( int ) TILE_MENU_OPTION_TAG.NUM );
         }

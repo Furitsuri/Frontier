@@ -15,6 +15,7 @@
     "UI_CMD_RESERVED_ACTION_EXECUTE": "Execute",
     "UI_CMD_OPTION": "Option",
     "UI_CMD_TURN_END": "Turn End",
+    "UI_CMD_QUIT_BATTLE_DEBUG": "Quit Battle Debug",
     "UI_CMD_TROOPS": "Troops",
     "UI_CMD_LEVEL_UP": "Level Up",
     "UI_CMD_STATUS_UP": "Status Up",

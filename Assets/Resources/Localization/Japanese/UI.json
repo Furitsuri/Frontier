@@ -15,6 +15,7 @@
     "UI_CMD_RESERVED_ACTION_EXECUTE": "実行",
     "UI_CMD_OPTION": "オプション",
     "UI_CMD_TURN_END": "ターン終了",
+    "UI_CMD_QUIT_BATTLE_DEBUG": "戦闘デバッグをやめる",
     "UI_CMD_TROOPS": "ステータス",
     "UI_CMD_LEVEL_UP": "レベルアップ",
     "UI_CMD_STATUS_UP": "ステータス上昇",

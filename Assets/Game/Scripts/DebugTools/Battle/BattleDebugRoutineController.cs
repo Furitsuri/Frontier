@@ -13,7 +13,7 @@ namespace Frontier.DebugTools.Battle
     /// ・メニューの間は、デバッグ用のデータから組み立てたステージとキャラクターを表示したまま、フェーズを開始せずに待ちます
     /// ・「戦闘開始」でフェーズを開始し、以降は通常の戦闘と同じです
     ///   (編集で変更を加えていた場合は、データから組み立て直すため、BattleSceneを読み込み直してから開始します)
-    /// ・戦闘が終わったら(勝利・敗北の演出の後)、またはファイルを読み込んだら、BattleSceneを読み込み直して最初のメニューへ戻ります
+    /// ・戦闘が終わったら(勝利・敗北の演出の後、または戦闘中のメニューから途中でやめた場合)、またはファイルを読み込んだら、BattleSceneを読み込み直して最初のメニューへ戻ります
     ///   (読み込み直すことで、戦闘で変わった状態(倒れたキャラクター、布石・予兆等)を残さず、デバッグ用のデータの状態から始め直す)
     /// </summary>
     public class BattleDebugRoutineController : SubRoutineController
@@ -50,6 +50,7 @@ namespace Frontier.DebugTools.Battle
             // 戦闘本体。通常の戦闘と同様に、戦闘中の各処理が注入で参照できるようバインドする
             _battle = _hierarchyBld.InstantiateWithDiContainer<BattleRoutineController>( true );
             _battle.SetSetupSource( _setupSource );
+            _battle.EnableAbort();
             _battle.Setup();
 
             var ui = _hierarchyBld.InstantiateWithDiContainer( _uiPrefab, Vector3.zero, Quaternion.identity, false );
@@ -103,7 +104,7 @@ namespace Frontier.DebugTools.Battle
                 case Mode.BATTLE:
                     if( _battle.LateUpdate() )
                     {
-                        // 勝利・敗北の演出を終えたら、BattleSceneを読み込み直して最初のメニューへ戻る
+                        // 勝利・敗北の演出を終えたら、または戦闘中のメニューから途中でやめたら、BattleSceneを読み込み直して最初のメニューへ戻る
                         ReloadBattleScene();
                     }
                     break;
