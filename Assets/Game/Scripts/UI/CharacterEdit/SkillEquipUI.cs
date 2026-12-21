@@ -77,7 +77,6 @@ namespace Frontier.UI
         [SerializeField] private TextMeshProUGUI _explanationText;
 
         [SerializeField] private Color _normalColor       = Color.white;
-        [SerializeField] private Color _selectedColor     = Color.red;
         [SerializeField] private Color _unavailableColor  = Color.gray;
         [SerializeField] private Color _lockedColor       = Color.gray;
 
@@ -198,8 +197,8 @@ namespace Frontier.UI
                 _leftRowBoxes[i].SetUseableOrNot( _leftRowUseable[i] );
             }
 
-            _okLabelText.color = ( slotIndex == _leftRowBoxes.Length ) ? _selectedColor : _normalColor;
-            SelectMarker.PointTo( ( slotIndex == _leftRowBoxes.Length ) ? _okLabelText : null );
+            _okLabelText.color = _normalColor;
+            SelectMarker.PointTo( ( slotIndex == _leftRowBoxes.Length ) ? _okLabelText : null, MenuSelectBandRange.ITEM );
         }
 
         /// <summary>

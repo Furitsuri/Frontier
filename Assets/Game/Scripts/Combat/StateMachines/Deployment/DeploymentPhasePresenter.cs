@@ -65,7 +65,7 @@ public class DeploymentPhasePresenter : CharacterSelectionPresenter, IConfirmPre
 
     public void ApplyColor2Options( int selectIndex )
     {
-        _deployUiSystem.ConfirmCompletedUI.ApplyTextColor( selectIndex );
+        _deployUiSystem.ConfirmCompletedUI.SetSelectedIndex( selectIndex );
     }
 
     /// <summary>

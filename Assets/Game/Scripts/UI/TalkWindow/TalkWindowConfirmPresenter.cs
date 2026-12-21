@@ -64,7 +64,7 @@ namespace Frontier.UI
             }
         }
 
-        public void ApplyColor2Options( int selectIndex ) => View.ApplyOptionColor( selectIndex );
+        public void ApplyColor2Options( int selectIndex ) => View.SetSelectedOption( selectIndex );
 
         /// <summary>
         /// SetActiveConfirmUI(false, ...)で隠した会話ウィンドウを、直前にSetConfirmMessage()で

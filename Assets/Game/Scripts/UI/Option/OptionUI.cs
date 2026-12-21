@@ -29,7 +29,6 @@ namespace Frontier.UI
         /// </summary>
         public void SetCloseSelected( bool isSelected )
         {
-            _closeButtonText.color = isSelected ? Color.red : Color.white;
             SelectMarker.PointTo( isSelected ? _closeButtonText : null );
         }
     }

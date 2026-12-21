@@ -18,11 +18,11 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
-        /// ダイアログ等へ操作が移る間、背後に残るメニュー・一覧が操作対象に見えないよう、選択中を示すマークを隠します
+        /// ダイアログ等へ操作が移る間、背後に残るメニュー・一覧が操作対象に見えないよう、選択中の行の表示を控えめにします
         /// </summary>
         public override object PauseState()
         {
-            _presenter.HideMenuSelectMarker();
+            _presenter.DeactivateMenuSelectMarker();
 
             return base.PauseState();
         }

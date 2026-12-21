@@ -46,7 +46,7 @@ public class ConfirmStateBaseEditor : StackPhaseStateBase
             return true;
         }
 
-        _confirmUi.ApplyTextColor( _commandList.GetCurrentValue() );
+        _confirmUi.SetSelectedIndex( _commandList.GetCurrentValue() );
 
         return IsBack();
     }

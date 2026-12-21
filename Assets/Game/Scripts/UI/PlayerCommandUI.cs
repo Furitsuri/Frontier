@@ -14,9 +14,8 @@ namespace Frontier
     {
         [SerializeField] private GameObject _TMPCommandStringSample;
         [SerializeField] private CommandItem _commandItemSample;
-        [Header( "選択不可の項目(スキルゲージの不足・スキル未装備等)の文字色(通常/カーソルが合っている場合)" )]
-        [SerializeField] private Color _disabledColor           = new Color( 0.5f, 0.5f, 0.5f, 1.0f );
-        [SerializeField] private Color _disabledSelectedColor   = new Color( 0.55f, 0.3f, 0.3f, 1.0f );
+        [Header( "選択不可の項目(スキルゲージの不足・スキル未装備等)の文字色" )]
+        [SerializeField] private Color _disabledColor = new Color( 0.5f, 0.5f, 0.5f, 1.0f );
 
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
 
@@ -90,20 +89,16 @@ namespace Frontier
 
             int currentIndex = ( _activeCommandScript != null ) ? _activeCommandScript.GetCurrentIndex() : -1;
 
-            // 通常の項目は白色、選択項目は赤色とする。選択不可の項目はそれぞれグレー寄りの色とする
+            // 通常の項目は白色、選択不可の項目はグレーとする(選択中かどうかでは変えない)
             for( int i = 0; i < _commandItems.Count; ++i )
             {
-                bool isSelected = ( i == currentIndex );
-                bool isDisabled = _disabledItemIndices.Contains( i );
-
-                if( isDisabled )    { _commandItems[i].SetColor( isSelected ? _disabledSelectedColor : _disabledColor ); }
-                else                { _commandItems[i].SetColor( isSelected ? Color.red : Color.white ); }
+                _commandItems[i].SetColor( _disabledItemIndices.Contains( i ) ? _disabledColor : Color.white );
             }
 
-            // マークは、このメニューが操作対象である間のみ表示する(通知のダイアログ等の背後に残っている間は、文字色のみで選択中の項目を示す)
+            // マークは、このメニューが操作対象である間のみ表示する(通知のダイアログ等の背後に残っている間は、薄い帯のみで選択中の項目を示す)
             bool isOperable = ( _activeCommandScript != null ) && _activeCommandScript.IsAcceptingInput;
             bool isInRange  = ( 0 <= currentIndex && currentIndex < _commandItems.Count );
-            SelectMarker.PointTo( ( isOperable && isInRange ) ? _commandItems[currentIndex].Label : null );
+            SelectMarker.PointTo( isInRange ? _commandItems[currentIndex].Label : null, isOperable: isOperable );
         }
 
         /// <summary>

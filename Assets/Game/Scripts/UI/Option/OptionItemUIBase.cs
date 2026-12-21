@@ -27,7 +27,6 @@ namespace Frontier.UI
         /// </summary>
         public void SetSelected( bool isSelected )
         {
-            _label.color = isSelected ? Color.red : Color.white;
             SelectMarker.PointTo( isSelected ? _label : null );
         }
     }

@@ -87,11 +87,11 @@ namespace Frontier.FormTroop
         }
 
         /// <summary>
-        /// 終了確認等へ操作が移る間、背後に残るメニューが操作対象に見えないよう、選択中を示すマークを隠します
+        /// 終了確認等へ操作が移る間、背後に残るメニューが操作対象に見えないよう、選択中の項目の表示を控えめにします
         /// </summary>
         public override object PauseState()
         {
-            _presenter.HideTopMenuSelectMarker();
+            _presenter.DeactivateTopMenuSelectMarker();
 
             return base.PauseState();
         }

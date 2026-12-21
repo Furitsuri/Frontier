@@ -325,7 +325,7 @@ namespace Frontier.Battle
 
         public void ApplyColor2Options( int selectIndex )
         {
-            _uiSystem.BattleUi.ConfirmTurnEnd.ApplyTextColor( selectIndex );
+            _uiSystem.BattleUi.ConfirmTurnEnd.SetSelectedIndex( selectIndex );
         }
 
         /// <summary>

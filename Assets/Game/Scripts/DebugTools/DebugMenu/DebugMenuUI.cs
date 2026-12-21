@@ -16,9 +16,8 @@ namespace Frontier.DebugTools.DebugMenu
         [SerializeField] private GameObject DebugMenuElement;
         [SerializeField] private TextMeshProUGUI _headline;     // ページの見出し
 
-        private static readonly Color ColorSelected   = Color.yellow;
-        private static readonly Color ColorUnselected = Color.white;
-        private static readonly Color ColorDimmed     = new Color( 0.55f, 0.55f, 0.55f, 1f );  // 選択できない行
+        private static readonly Color ColorNormal = Color.white;
+        private static readonly Color ColorDimmed = new Color( 0.55f, 0.55f, 0.55f, 1f );  // 選択できない行
 
         private List<TextMeshProUGUI> _rowTexts = new List<TextMeshProUGUI>();
         private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の行を示すマーク
@@ -76,7 +75,7 @@ namespace Frontier.DebugTools.DebugMenu
         }
 
         /// <summary>
-        /// 指定の行を選択中として、文字色とマークで強調表示します。暗く表示するよう指定された行は暗く表示します
+        /// 指定の行を選択中として表示します。暗く表示するよう指定された行は、選択中かどうかによらず文字を暗くします
         /// </summary>
         /// <param name="selectedIndex">選択中の行。選択中の行が無い場合は負の値</param>
         /// <param name="dimmedRows">各行を暗く表示するか。nullの場合は全ての行を通常の色で表示します</param>
@@ -86,19 +85,17 @@ namespace Frontier.DebugTools.DebugMenu
             {
                 bool isDimmed = ( dimmedRows != null && i < dimmedRows.Count && dimmedRows[i] );
 
-                if( i == selectedIndex )    { _rowTexts[i].color = ColorSelected; }
-                else if( isDimmed )         { _rowTexts[i].color = ColorDimmed; }
-                else                        { _rowTexts[i].color = ColorUnselected; }
+                _rowTexts[i].color = isDimmed ? ColorDimmed : ColorNormal;
             }
 
             SelectMarker.PointTo( _rowTexts, selectedIndex );
         }
 
         /// <summary>
-        /// 選択中の行を示すマークのみ非表示にします(文字色は維持)。メニューを表示したまま、操作対象が他へ移る際に使用します。
-        /// SetSelectedRow()で再び表示されます
+        /// 選択中の行の表示を、操作対象でない状態にします。メニューを表示したまま、操作対象が他へ移る際に使用します。
+        /// SetSelectedRow()で元に戻ります
         /// </summary>
-        public void HideSelectMarker() => SelectMarker.Hide();
+        public void DeactivateSelectMarker() => SelectMarker.Deactivate();
     }
 }
 

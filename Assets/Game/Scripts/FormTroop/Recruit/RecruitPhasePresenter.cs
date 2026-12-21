@@ -54,11 +54,11 @@ namespace Frontier.FormTroop
         }
 
         /// <summary>
-        /// 雇用/解雇選択メニューが操作対象でなくなった際に、選択中を示すマークを隠します(SetTopMenuSelectedIndexで再表示されます)
+        /// 雇用/解雇選択メニューが操作対象でなくなった際に、選択中の項目の表示を控えめにします(SetTopMenuSelectedIndexで元に戻ります)
         /// </summary>
-        public void HideTopMenuSelectMarker()
+        public void DeactivateTopMenuSelectMarker()
         {
-            _topMenuUI.HideSelectMarker();
+            _topMenuUI.DeactivateSelectMarker();
         }
 
         public void SetActiveConfirmUI( bool isActive, Frontier.StateMachine.ConfirmUIType uiType )
@@ -77,7 +77,7 @@ namespace Frontier.FormTroop
 
         public void ApplyColor2Options( int selectIndex )
         {
-            _recruitmentUI.ConfirmEmploymentUI.ApplyTextColor( selectIndex );
+            _recruitmentUI.ConfirmEmploymentUI.SetSelectedIndex( selectIndex );
         }
     }
 }

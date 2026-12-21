@@ -41,7 +41,6 @@ namespace Frontier.UI
         [SerializeField] private SkillEquipUI _skillEquipView;
 
         [SerializeField] private Color _normalColor = Color.white;
-        [SerializeField] private Color _selectedColor = Color.red;
         [SerializeField] private Color _lockedColor = Color.gray;
 
         [Inject] private ILocalizationService _localization = null;
@@ -78,32 +77,32 @@ namespace Frontier.UI
         public void Hide() => gameObject.SetActive( false );
 
         /// <summary>
-        /// 選択中の項目インデックスを表示(色・マーク)に反映します(ISelectableMenuView実装)。
+        /// 選択中の項目インデックスを表示に反映します(ISelectableMenuView実装)。
         /// ロック状態(SetLockedIndex)の解除にも使用します。
         /// </summary>
         public void SetSelectedIndex( int index )
         {
             for ( int i = 0; i < _menuItemTexts.Length; ++i )
             {
-                _menuItemTexts[i].color = ( i == index ) ? _selectedColor : _normalColor;
+                _menuItemTexts[i].color = _normalColor;
             }
 
-            SelectMarker.PointTo( _menuItemTexts, index );
+            SelectMarker.PointTo( _menuItemTexts, index, MenuSelectBandRange.ITEM );
         }
 
         /// <summary>
         /// activeIndexの項目が確定されている間、他の項目をグレーアウトします(ISelectableMenuView実装)。
-        /// 操作の対象は右側のパネルへ移っているため、選択中の項目を示すマークは表示しません。
+        /// 操作の対象は右側のパネルへ移っているため、確定した項目は操作対象でない状態(帯のみ)で示します。
         /// 表現方法(現状は文字色)を変更したくなった場合は、この実装のみを差し替えれば良い。
         /// </summary>
         public void SetLockedIndex( int activeIndex )
         {
             for ( int i = 0; i < _menuItemTexts.Length; ++i )
             {
-                _menuItemTexts[i].color = ( i == activeIndex ) ? _selectedColor : _lockedColor;
+                _menuItemTexts[i].color = ( i == activeIndex ) ? _normalColor : _lockedColor;
             }
 
-            SelectMarker.Hide();
+            SelectMarker.PointTo( _menuItemTexts, activeIndex, MenuSelectBandRange.ITEM, isOperable: false );
         }
 
         /// <summary>

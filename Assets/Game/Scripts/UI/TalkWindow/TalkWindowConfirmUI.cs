@@ -78,16 +78,11 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// 選択中の項目(0:はい、1:いいえ)の文字色を強調してその左側にマークを表示し、他方は通常色に戻します。
+        /// 選択中の項目(0:はい、1:いいえ)を表示に反映します。
         /// </summary>
-        public void ApplyOptionColor( int selectedIndex )
+        public void SetSelectedOption( int selectedIndex )
         {
-            for ( int i = 0; i < _optionTexts.Length; ++i )
-            {
-                _optionTexts[i].color = ( i == selectedIndex ) ? Color.yellow : Color.gray;
-            }
-
-            SelectMarker.PointTo( _optionTexts, selectedIndex );
+            SelectMarker.PointTo( _optionTexts, selectedIndex, MenuSelectBandRange.ITEM );
         }
     }
 }

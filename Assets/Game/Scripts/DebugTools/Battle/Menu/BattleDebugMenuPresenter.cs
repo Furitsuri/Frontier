@@ -52,11 +52,11 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
-        /// メニュー・一覧が操作対象でなくなった際に、選択中を示すマークを隠します(ShowCommandMenu・ShowListで再表示されます)
+        /// メニュー・一覧が操作対象でなくなった際に、選択中の行の表示を控えめにします(ShowCommandMenu・ShowListで元に戻ります)
         /// </summary>
-        public void HideMenuSelectMarker()
+        public void DeactivateMenuSelectMarker()
         {
-            _view.MenuView.HideSelectMarker();
+            _view.MenuView.DeactivateSelectMarker();
         }
 
         /// <summary>
@@ -138,7 +138,7 @@ namespace Frontier.DebugTools.Battle
         /// <param name="selectIndex">0:YES 1:NO</param>
         public void SetConfirmSelection( int selectIndex )
         {
-            _view.NoticeView.ApplyTextColor( selectIndex );
+            _view.NoticeView.SetSelectedIndex( selectIndex );
         }
 
         /// <summary>

@@ -65,7 +65,6 @@ namespace Frontier.UI
         [SerializeField] private TextMeshProUGUI _okLabelText;
 
         [SerializeField] private Color _normalColor       = Color.white;
-        [SerializeField] private Color _selectedColor     = Color.red;
         [SerializeField] private Color _insufficientColor = Color.red;
 
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
@@ -117,7 +116,7 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// 選択中の行を表示(ラベルの色・マーク)に反映します
+        /// 選択中の行を表示に反映します
         /// (0:MaxHP, 1:Atk, 2:Def, 3:MoveRange, 4:JumpForce, 5:MaxSkillGauge, 6:RecoverySkillGauge, 7:OK)。
         /// </summary>
         public void SetSelectedRow( int rowIndex )
@@ -127,11 +126,6 @@ namespace Frontier.UI
                 _maxHpLabelText, _atkLabelText, _defLabelText, _moveRangeLabelText, _jumpForceLabelText,
                 _maxSkillGaugeLabelText, _recoverySkillGaugeLabelText, _okLabelText,
             };
-
-            for ( int i = 0; i < _rowLabelTexts.Length; ++i )
-            {
-                _rowLabelTexts[i].color = ( i == rowIndex ) ? _selectedColor : _normalColor;
-            }
 
             SelectMarker.PointTo( _rowLabelTexts, rowIndex );
         }

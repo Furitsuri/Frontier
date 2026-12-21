@@ -35,7 +35,6 @@ namespace Frontier.UI
         [SerializeField] private TextMeshProUGUI _okLabelText;
 
         [SerializeField] private Color _normalColor       = Color.white;
-        [SerializeField] private Color _selectedColor     = Color.red;
         [SerializeField] private Color _insufficientColor = Color.red;
 
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
@@ -75,13 +74,10 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// 選択中の行を表示(ラベルの色・マーク)に反映します(0:LEVEL, 1:OK)。
+        /// 選択中の行を表示に反映します(0:LEVEL, 1:OK)。
         /// </summary>
         public void SetSelectedRow( int rowIndex )
         {
-            _levelLabelText.color = ( rowIndex == 0 ) ? _selectedColor : _normalColor;
-            _okLabelText.color    = ( rowIndex == 1 ) ? _selectedColor : _normalColor;
-
             SelectMarker.PointTo( ( rowIndex == 0 ) ? _levelLabelText : ( rowIndex == 1 ) ? _okLabelText : null );
         }
     }

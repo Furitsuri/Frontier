@@ -290,7 +290,7 @@ namespace Frontier.UI
 
         public void ApplyTextColor2ConfirmTurnEndUI( int selectIndex )
         {
-            ConfirmTurnEnd.ApplyTextColor( selectIndex );
+            ConfirmTurnEnd.SetSelectedIndex( selectIndex );
         }
 
         public void ToggleStageClearUI( bool isActive )

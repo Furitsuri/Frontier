@@ -6,8 +6,9 @@ using Zenject;
 namespace Frontier.UI
 {
     /// <summary>
-    /// メニュー1つにつき1つ持つ、選択中の項目を示すマーク(MenuSelectMarker)の操作窓口です。
-    /// マークの生成と、どの項目を指すかの切り替えを各メニューのViewに代わって行います。
+    /// メニュー1つにつき1つ持つ、選択中の項目を示す表示(MenuSelectMarker。項目の背後の帯と左側のマーク)の操作窓口です。
+    /// 生成と、どの項目を指すかの切り替えを各メニューのViewに代わって行います。
+    /// 選択中であることはこの表示で示すため、各メニューは選択によって文字色を変えないでください(文字色は選択不可等の状態を示すために使う)。
     /// 生成はHierarchyBuilderBase.InstantiateWithDiContainer経由で行ってください。
     /// </summary>
     public class MenuSelectMarkerHandle
@@ -18,17 +19,19 @@ namespace Frontier.UI
         private MenuSelectMarker _marker = null;
 
         /// <summary>
-        /// itemsのうちindex番目の項目を指します。該当する項目が無い場合(-1等)は非表示にします
+        /// itemsのうちindex番目の項目を選択中として表示します。該当する項目が無い場合(-1等)は非表示にします
         /// </summary>
-        public void PointTo( IReadOnlyList<TextMeshProUGUI> items, int index )
+        public void PointTo( IReadOnlyList<TextMeshProUGUI> items, int index, MenuSelectBandRange bandRange = MenuSelectBandRange.ROW, bool isOperable = true )
         {
-            PointTo( ( 0 <= index && index < items.Count ) ? items[index] : null );
+            PointTo( ( 0 <= index && index < items.Count ) ? items[index] : null, bandRange, isOperable );
         }
 
         /// <summary>
-        /// 指定の項目を指します。nullの場合は非表示にします
+        /// 指定の項目を選択中として表示します。nullの場合は非表示にします
         /// </summary>
-        public void PointTo( TextMeshProUGUI item )
+        /// <param name="bandRange">帯を敷く範囲</param>
+        /// <param name="isOperable">メニューが操作対象であるか(falseの場合はマークを隠し、帯を薄くする)</param>
+        public void PointTo( TextMeshProUGUI item, MenuSelectBandRange bandRange = MenuSelectBandRange.ROW, bool isOperable = true )
         {
             if( item == null )
             {
@@ -36,13 +39,23 @@ namespace Frontier.UI
                 return;
             }
 
-            // マークは項目の子になるため、項目ごと破棄されている場合がある(コマンドメニューの項目の入れ替え等)。その際は作り直す
+            // マークは項目と同じ親に置くため、親ごと破棄されている場合がある。その際は作り直す
             if( _marker == null )
             {
-                _marker = _hierarchyBld.CreateComponentWithNestedParent<MenuSelectMarker>( _prefabReg.MenuSelectMarkerPrefab, item.gameObject, false );
+                _marker = _hierarchyBld.CreateComponentWithNestedParent<MenuSelectMarker>( _prefabReg.MenuSelectMarkerPrefab, item.transform.parent.gameObject, false );
             }
 
-            _marker.PointTo( item );
+            _marker.SetOperable( isOperable );
+            _marker.PointTo( item, bandRange );
+        }
+
+        /// <summary>
+        /// メニューを表示したまま、操作対象が他へ移る際に呼び出します。
+        /// マークを隠して帯を薄くし、どの項目を選んでいたかのみを示します。PointTo()で元に戻ります
+        /// </summary>
+        public void Deactivate()
+        {
+            if( _marker != null ) { _marker.SetOperable( false ); }
         }
 
         public void Hide()

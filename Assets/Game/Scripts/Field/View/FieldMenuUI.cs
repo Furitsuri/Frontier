@@ -27,8 +27,7 @@ namespace Frontier.Field
         private const float OptionFontSize    = 24f;
         private const string FontResourcePath = "Fonts & Materials/Electronic Highway Sign SDF";
 
-        [SerializeField] private Color _normalColor   = Color.white;
-        [SerializeField] private Color _selectedColor = Color.red;
+        [SerializeField] private Color _normalColor = Color.white;
 
         [Inject] private ILocalizationService _localization = null;
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
@@ -57,14 +56,9 @@ namespace Frontier.Field
 
         public void Hide() => _panel.SetActive( false );
 
-        /// <summary>選択中の項目インデックスを表示(色・マーク)に反映します。</summary>
+        /// <summary>選択中の項目インデックスを表示に反映します。</summary>
         public void SetSelectedIndex( int index )
         {
-            for ( int i = 0; i < _optionTexts.Count; ++i )
-            {
-                _optionTexts[i].color = ( i == index ) ? _selectedColor : _normalColor;
-            }
-
             SelectMarker.PointTo( _optionTexts, index );
         }
 

@@ -96,17 +96,12 @@ namespace Frontier
         }
 
         /// <summary>
-        /// 選択しているインデックスに該当する文字色を変更し、その左側に選択中を示すマークを表示します
+        /// 指定のインデックスの選択肢を、選択中として表示します
         /// </summary>
         /// <param name="selectIndex">選択中のインデックス値</param>
-        public void ApplyTextColor( int selectIndex )
+        public void SetSelectedIndex( int selectIndex )
         {
-            for( int i = 0; i < _confirmTMPTexts.Length; ++i )
-            {
-                _confirmTMPTexts[i].color = ( i == selectIndex ) ? Color.yellow : Color.gray;
-            }
-
-            SelectMarker.PointTo( _confirmTMPTexts, selectIndex );
+            SelectMarker.PointTo( _confirmTMPTexts, selectIndex, MenuSelectBandRange.ITEM );
         }
 
         /// <summary>
