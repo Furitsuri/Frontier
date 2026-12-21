@@ -1,5 +1,6 @@
 ﻿using Frontier.Combat;
 using Frontier.Battle;
+using Frontier.UI;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
@@ -18,6 +19,9 @@ namespace Frontier
         [SerializeField] private Color _disabledSelectedColor   = new Color( 0.55f, 0.3f, 0.3f, 1.0f );
 
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
         private List<CommandItem> _commandItems = new List<CommandItem>();
         private HashSet<int> _disabledItemIndices = new HashSet<int>();  // 選択不可として表示する項目(_commandItemsの添字)
@@ -92,11 +96,17 @@ namespace Frontier
                 if( isDisabled )    { _commandItems[i].SetColor( isSelected ? _disabledSelectedColor : _disabledColor ); }
                 else                { _commandItems[i].SetColor( isSelected ? Color.red : Color.white ); }
             }
+
+            // マークは、このメニューが操作対象である間のみ表示する(通知のダイアログ等の背後に残っている間は、文字色のみで選択中の項目を示す)
+            bool isOperable = ( _activeCommandScript != null ) && _activeCommandScript.IsAcceptingInput;
+            bool isInRange  = ( 0 <= currentIndex && currentIndex < _commandItems.Count );
+            SelectMarker.PointTo( ( isOperable && isInRange ) ? _commandItems[currentIndex].Label : null );
         }
 
         /// <summary>
         /// プレイヤーコマンドの選択UIの下地となるRectTransformの大きさを更新します。
         /// 幅は _commandItems の中で最も長い文字列に合わせて自動調整します(_defaultWidthを下限とする)。
+        /// 文字列は中央揃えのため、選択中の項目を示すマークの分の幅は左右両側に確保します。
         /// </summary>
         /// <param name="PLCommands">プレイヤーのコマンド構造体配列</param>
         void ResizeUIBaseRectTransform( float fontSize, int executableCmdNum )
@@ -110,7 +120,8 @@ namespace Frontier
             {
                 maxTextWidth = Mathf.Max( maxTextWidth, item.GetPreferredWidth() );
             }
-            float width = Mathf.Max( _defaultWidth, maxTextWidth + horizontalMarginSize );
+            float markerWidth = SelectMarker.GetRequiredWidth( fontSize ) * 2f;
+            float width = Mathf.Max( _defaultWidth, maxTextWidth + markerWidth + horizontalMarginSize );
 
             _commandUIBaseRectTransform.sizeDelta = new Vector2( width, marginSize + ( fontSize + intervalSize ) * executableCmdNum - intervalSize );
         }

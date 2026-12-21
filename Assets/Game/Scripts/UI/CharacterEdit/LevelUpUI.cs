@@ -1,5 +1,6 @@
 ﻿using TMPro;
 using UnityEngine;
+using Zenject;
 
 namespace Frontier.UI
 {
@@ -37,6 +38,11 @@ namespace Frontier.UI
         [SerializeField] private Color _selectedColor     = Color.red;
         [SerializeField] private Color _insufficientColor = Color.red;
 
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
+
         public void Show() => gameObject.SetActive( true );
 
         public void Hide() => gameObject.SetActive( false );
@@ -69,12 +75,14 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// 選択中の行を表示(ラベルの色)に反映します(0:LEVEL, 1:OK)。
+        /// 選択中の行を表示(ラベルの色・マーク)に反映します(0:LEVEL, 1:OK)。
         /// </summary>
         public void SetSelectedRow( int rowIndex )
         {
             _levelLabelText.color = ( rowIndex == 0 ) ? _selectedColor : _normalColor;
             _okLabelText.color    = ( rowIndex == 1 ) ? _selectedColor : _normalColor;
+
+            SelectMarker.PointTo( ( rowIndex == 0 ) ? _levelLabelText : ( rowIndex == 1 ) ? _okLabelText : null );
         }
     }
 }

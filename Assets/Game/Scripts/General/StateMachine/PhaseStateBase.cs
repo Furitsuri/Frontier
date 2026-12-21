@@ -19,6 +19,11 @@ namespace Frontier.StateMachine
         protected PhaseHandlerBase Handler { get; private set; }
         public bool IsEndedPhase { get { return _isEndedPhase; } }
 
+        /// <summary>
+        /// 現在このステートが操作対象であるか(実行中かつ、入力を受け付ける状態か)を取得します
+        /// </summary>
+        public bool IsAcceptingInput => IsActivated && CanAcceptDefault();
+
         public void AssignHandler( PhaseHandlerBase handler )
         {
             Handler = handler;

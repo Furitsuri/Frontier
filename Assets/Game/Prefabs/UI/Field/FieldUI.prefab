@@ -8517,6 +8517,7 @@ MonoBehaviour:
   - {fileID: 4114962391117298507}
   - {fileID: 1193508339457074037}
   - {fileID: 1546902211036654677}
+  DefeatPreviewOverlay: {fileID: 0}
   NormalValueColor: {r: 1, g: 1, b: 1, a: 1}
   PassiveBuffedValueColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!1 &2877465220645686044
@@ -10064,7 +10065,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 285, y: -295}
+  m_AnchoredPosition: {x: 297, y: -295}
   m_SizeDelta: {x: 80, y: 34}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &3900645126913591731

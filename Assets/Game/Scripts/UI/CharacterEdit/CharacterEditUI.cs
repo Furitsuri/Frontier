@@ -45,6 +45,10 @@ namespace Frontier.UI
         [SerializeField] private Color _lockedColor = Color.gray;
 
         [Inject] private ILocalizationService _localization = null;
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
         public CharacterParameterUI CharacterParamUI => _characterParamUI;
         public LevelUpUI LevelUpView => _levelUpView;
@@ -74,7 +78,7 @@ namespace Frontier.UI
         public void Hide() => gameObject.SetActive( false );
 
         /// <summary>
-        /// 選択中の項目インデックスを表示(色)に反映します(ISelectableMenuView実装)。
+        /// 選択中の項目インデックスを表示(色・マーク)に反映します(ISelectableMenuView実装)。
         /// ロック状態(SetLockedIndex)の解除にも使用します。
         /// </summary>
         public void SetSelectedIndex( int index )
@@ -83,10 +87,13 @@ namespace Frontier.UI
             {
                 _menuItemTexts[i].color = ( i == index ) ? _selectedColor : _normalColor;
             }
+
+            SelectMarker.PointTo( _menuItemTexts, index );
         }
 
         /// <summary>
         /// activeIndexの項目が確定されている間、他の項目をグレーアウトします(ISelectableMenuView実装)。
+        /// 操作の対象は右側のパネルへ移っているため、選択中の項目を示すマークは表示しません。
         /// 表現方法(現状は文字色)を変更したくなった場合は、この実装のみを差し替えれば良い。
         /// </summary>
         public void SetLockedIndex( int activeIndex )
@@ -95,6 +102,8 @@ namespace Frontier.UI
             {
                 _menuItemTexts[i].color = ( i == activeIndex ) ? _selectedColor : _lockedColor;
             }
+
+            SelectMarker.Hide();
         }
 
         /// <summary>

@@ -32,6 +32,11 @@ public abstract class StackStateBase
     public int TransitIndex => _transitIndex;
 
     /// <summary>
+    /// 現在実行中のステートかを取得します。子ステートへの遷移や、他のルーチンの割り込みで中断されている間はfalseになります
+    /// </summary>
+    public bool IsActivated { get; private set; } = false;
+
+    /// <summary>
     /// 子Stateを登録します。戻り先の管理には使われません(TransitState(index)での遷移先探索、
     /// 及び構造をコード上で見渡せるようにするための宣言的な登録に留まる)。そのため、同じ子を
     /// 複数の親から登録しても問題ありません。
@@ -108,6 +113,7 @@ public abstract class StackStateBase
     virtual public void OnEnter( object context )
     {
         Init( context );
+        IsActivated = true;
         OnActivated();
     }
 
@@ -117,18 +123,29 @@ public abstract class StackStateBase
     virtual public void RestartState()
     {
         _transitIndex = -1;
+        IsActivated   = true;
         OnActivated();
     }
 
     /// <summary>
     /// 現在のステートを中断します
     /// </summary>
-    virtual public object PauseState() { return _sendTransitionContext; }
+    virtual public object PauseState()
+    {
+        IsActivated = false;
+
+        return _sendTransitionContext;
+    }
 
     /// <summary>
     /// 現在のステートから退避します
     /// </summary>
-    virtual public object ExitState() { return _sendTransitionContext; }
+    virtual public object ExitState()
+    {
+        IsActivated = false;
+
+        return _sendTransitionContext;
+    }
 
     /// <summary>
     /// 以前のステートに戻るフラグを取得します

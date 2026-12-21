@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Frontier.UI;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,12 +24,17 @@ namespace Frontier.Field
             LocKey.UI_CMD_EXIT_GAME,  // EXIT_GAME
         };
 
+        private const float OptionFontSize    = 24f;
         private const string FontResourcePath = "Fonts & Materials/Electronic Highway Sign SDF";
 
         [SerializeField] private Color _normalColor   = Color.white;
         [SerializeField] private Color _selectedColor = Color.red;
 
         [Inject] private ILocalizationService _localization = null;
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
         private List<TextMeshProUGUI> _optionTexts = new List<TextMeshProUGUI>();
         private GameObject _panel;
@@ -51,13 +57,15 @@ namespace Frontier.Field
 
         public void Hide() => _panel.SetActive( false );
 
-        /// <summary>選択中の項目インデックスを表示(色)に反映します。</summary>
+        /// <summary>選択中の項目インデックスを表示(色・マーク)に反映します。</summary>
         public void SetSelectedIndex( int index )
         {
             for ( int i = 0; i < _optionTexts.Count; ++i )
             {
                 _optionTexts[i].color = ( i == index ) ? _selectedColor : _normalColor;
             }
+
+            SelectMarker.PointTo( _optionTexts, index );
         }
 
         /// <summary>
@@ -103,7 +111,7 @@ namespace Frontier.Field
             bgImage.color = new Color( 0f, 0f, 0f, 0.6f );
 
             var layout = _panel.AddComponent<VerticalLayoutGroup>();
-            layout.padding                = new RectOffset( 16, 16, 12, 12 );
+            layout.padding                = new RectOffset( Mathf.CeilToInt( SelectMarker.GetRequiredWidth( OptionFontSize ) ), 16, 12, 12 );  // 左側は選択中の項目を示すマークの表示領域とする
             layout.spacing                = 8f;
             layout.childAlignment         = TextAnchor.MiddleLeft;
             layout.childControlWidth      = true;
@@ -124,7 +132,7 @@ namespace Frontier.Field
 
                 var text = itemGO.AddComponent<TextMeshProUGUI>();
                 if ( font != null ) { text.font = font; }
-                text.fontSize  = 24;
+                text.fontSize  = OptionFontSize;
                 text.text      = _localization != null ? _localization.Get( OptionTextKeys[i] ) : OptionTextKeys[i].ToString();
                 text.color     = _normalColor;
                 text.alignment = TextAlignmentOptions.MidlineLeft;

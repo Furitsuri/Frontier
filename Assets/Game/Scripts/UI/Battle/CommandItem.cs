@@ -10,6 +10,9 @@ public class CommandItem : UIMonoBehaviourIncludingText
     /// </summary>
     void OnEnable() { }
 
+    /// <summary>コマンド名を表示しているテキスト</summary>
+    public TextMeshProUGUI Label => _commandName;
+
     public void SetTextKey( LocKey key )
     {
         _textKey = key;

@@ -54,7 +54,7 @@ namespace Frontier.CharacterEdit
         /// </summary>
         public void ShowPreview( Character character )
         {
-            _presenter.Show( new StatusUpContext( character ) );
+            _presenter.ShowPreview( new StatusUpContext( character ) );
         }
 
         /// <summary>

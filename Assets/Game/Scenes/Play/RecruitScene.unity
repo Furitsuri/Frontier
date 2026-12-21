@@ -1549,7 +1549,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 24, y: -40}
+  m_AnchoredPosition: {x: 60, y: -40}
   m_SizeDelta: {x: 252, y: 50}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!1 &996407271
@@ -2086,6 +2086,7 @@ MonoBehaviour:
   - {fileID: 996407273}
   - {fileID: 441627389}
   _horizontalPadding: 40
+  _verticalPadding: 40
   _minWidth: 200
 --- !u!114 &1423403140
 MonoBehaviour:
@@ -2239,7 +2240,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 300, y: 200}
+  m_SizeDelta: {x: 360, y: 200}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1528679541
 MonoBehaviour:
@@ -2365,7 +2366,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
   m_AnchoredPosition: {x: 40, y: 0}
-  m_SizeDelta: {x: 300, y: 180}
+  m_SizeDelta: {x: 336, y: 180}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!1 &1781175475
 GameObject:
@@ -2427,6 +2428,7 @@ MonoBehaviour:
   _firstParamTextMesh: []
   _secondParamTextMesh: []
   _enemyParamListPanel: {fileID: 0}
+  _enemyParamHeaderText: {fileID: 0}
   _enemyParamNameTexts: []
   _enemyParamValueTexts: []
   _enemyParamIndicators: []
@@ -2676,7 +2678,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 24, y: 40}
+  m_AnchoredPosition: {x: 60, y: 40}
   m_SizeDelta: {x: 252, y: 50}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &2009203152

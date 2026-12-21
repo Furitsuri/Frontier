@@ -86,6 +86,9 @@ namespace Frontier.Registries
         [SerializeField] private SoundEffectData _uiConfirmSe;          // 決定入力を受け付けた際の操作音
         [SerializeField] private SoundEffectData _uiCancelSe;           // キャンセル入力を受け付けた際の操作音
 
+        [Header( "メニュー関連" )]
+        [SerializeField] private GameObject _menuSelectMarkerObject;    // 選択中のメニュー項目の左側に表示するマークのプレハブ(MenuSelectMarker)
+
         [Header( "Option関連" )]
         [SerializeField] public GameObject SliderOptionItemPrefab;      // スライダー形式のオプション項目プレハブ
         [SerializeField] public GameObject ToggleOptionItemPrefab;      // トグル形式のオプション項目プレハブ
@@ -117,6 +120,7 @@ namespace Frontier.Registries
         public GameObject SkillReservationLinePrefab => _skillReservationLineObject;
         public GameObject AttackForecastIconPrefab => _attackForecastIconObject;
         public GameObject OperatingCharacterArrowPrefab => _operatingCharacterArrowObject;
+        public GameObject MenuSelectMarkerPrefab => _menuSelectMarkerObject;
         public Material StageBackgroundGradientMaterial => _stageBackgroundGradientMaterial;
         public Material AttackTelegraphRimMaterial => _attackTelegraphRimMaterial;
         public Material SkillReservationRimMaterial => _skillReservationRimMaterial;

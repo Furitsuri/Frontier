@@ -50,6 +50,18 @@ namespace Frontier.CharacterEdit
             _view.Show();
         }
 
+        /// <summary>
+        /// 入力受付を伴わないプレビュー表示です。まだ画面へ遷移していない状態のため、選択中の行は示しません。
+        /// </summary>
+        public void ShowPreview( LevelUpContext context )
+        {
+            _context = context;
+
+            _view.SetSelectedRow( -1 );
+            RefreshAll();
+            _view.Show();
+        }
+
         public void Hide() => _view.Hide();
 
         public bool MoveSelection( Direction dir )

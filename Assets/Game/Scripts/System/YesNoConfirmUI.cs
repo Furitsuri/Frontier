@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Frontier.UI;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,6 +27,10 @@ namespace Frontier
         [SerializeField] private Color _selectedColor = Color.red;
 
         [Inject] private ILocalizationService _localization = null;
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
         private LocKey _messageKey = LocKey.None;
         private TextMeshProUGUI _messageText = null;
@@ -60,13 +65,15 @@ namespace Frontier
             RefreshAllTexts();
         }
 
-        /// <summary>選択中の項目インデックス(0:YES, 1:NO)を表示(色)に反映します。</summary>
+        /// <summary>選択中の項目インデックス(0:YES, 1:NO)を表示(色・マーク)に反映します。</summary>
         public void SetSelectedIndex( int index )
         {
             for ( int i = 0; i < _optionTexts.Count; ++i )
             {
                 _optionTexts[i].color = ( i == index ) ? _selectedColor : _normalColor;
             }
+
+            SelectMarker.PointTo( _optionTexts, index );
         }
 
         /// <summary>

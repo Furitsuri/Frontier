@@ -53,6 +53,14 @@ namespace Frontier.FormTroop
             _topMenuUI.SetSelectedIndex( index );
         }
 
+        /// <summary>
+        /// 雇用/解雇選択メニューが操作対象でなくなった際に、選択中を示すマークを隠します(SetTopMenuSelectedIndexで再表示されます)
+        /// </summary>
+        public void HideTopMenuSelectMarker()
+        {
+            _topMenuUI.HideSelectMarker();
+        }
+
         public void SetActiveConfirmUI( bool isActive, Frontier.StateMachine.ConfirmUIType uiType )
         {
             _recruitmentUI.ConfirmEmploymentUI.gameObject.SetActive( isActive );

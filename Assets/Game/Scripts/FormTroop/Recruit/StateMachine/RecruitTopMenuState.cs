@@ -87,6 +87,16 @@ namespace Frontier.FormTroop
         }
 
         /// <summary>
+        /// 終了確認等へ操作が移る間、背後に残るメニューが操作対象に見えないよう、選択中を示すマークを隠します
+        /// </summary>
+        public override object PauseState()
+        {
+            _presenter.HideTopMenuSelectMarker();
+
+            return base.PauseState();
+        }
+
+        /// <summary>
         /// 雇用候補選択画面(RecruitEmployState)からキャンセルで戻ってきた際、メニュー表示を復帰します
         /// </summary>
         public override void RestartState()

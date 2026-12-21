@@ -1,5 +1,6 @@
 ﻿using TMPro;
 using UnityEngine;
+using Zenject;
 
 namespace Frontier.UI
 {
@@ -10,6 +11,11 @@ namespace Frontier.UI
     public abstract class OptionItemUIBase : UiMonoBehaviour
     {
         [SerializeField] protected TextMeshProUGUI _label;
+
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
         public void SetLabel( string text )
         {
@@ -22,6 +28,7 @@ namespace Frontier.UI
         public void SetSelected( bool isSelected )
         {
             _label.color = isSelected ? Color.red : Color.white;
+            SelectMarker.PointTo( isSelected ? _label : null );
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using TMPro;
 using UnityEngine;
+using Zenject;
 
 namespace Frontier.UI
 {
@@ -67,6 +68,12 @@ namespace Frontier.UI
         [SerializeField] private Color _selectedColor     = Color.red;
         [SerializeField] private Color _insufficientColor = Color.red;
 
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private TextMeshProUGUI[] _rowLabelTexts = null;        // 行番号順に並べた各行のラベル
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
+
         public void Show() => gameObject.SetActive( true );
 
         public void Hide() => gameObject.SetActive( false );
@@ -110,19 +117,23 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// 選択中の行を表示(ラベルの色)に反映します
+        /// 選択中の行を表示(ラベルの色・マーク)に反映します
         /// (0:MaxHP, 1:Atk, 2:Def, 3:MoveRange, 4:JumpForce, 5:MaxSkillGauge, 6:RecoverySkillGauge, 7:OK)。
         /// </summary>
         public void SetSelectedRow( int rowIndex )
         {
-            _maxHpLabelText.color               = ( rowIndex == 0 ) ? _selectedColor : _normalColor;
-            _atkLabelText.color                 = ( rowIndex == 1 ) ? _selectedColor : _normalColor;
-            _defLabelText.color                 = ( rowIndex == 2 ) ? _selectedColor : _normalColor;
-            _moveRangeLabelText.color           = ( rowIndex == 3 ) ? _selectedColor : _normalColor;
-            _jumpForceLabelText.color           = ( rowIndex == 4 ) ? _selectedColor : _normalColor;
-            _maxSkillGaugeLabelText.color      = ( rowIndex == 5 ) ? _selectedColor : _normalColor;
-            _recoverySkillGaugeLabelText.color = ( rowIndex == 6 ) ? _selectedColor : _normalColor;
-            _okLabelText.color                  = ( rowIndex == 7 ) ? _selectedColor : _normalColor;
+            _rowLabelTexts ??= new[]
+            {
+                _maxHpLabelText, _atkLabelText, _defLabelText, _moveRangeLabelText, _jumpForceLabelText,
+                _maxSkillGaugeLabelText, _recoverySkillGaugeLabelText, _okLabelText,
+            };
+
+            for ( int i = 0; i < _rowLabelTexts.Length; ++i )
+            {
+                _rowLabelTexts[i].color = ( i == rowIndex ) ? _selectedColor : _normalColor;
+            }
+
+            SelectMarker.PointTo( _rowLabelTexts, rowIndex );
         }
     }
 }

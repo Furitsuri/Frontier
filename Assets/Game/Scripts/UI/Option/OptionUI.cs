@@ -1,6 +1,7 @@
 ﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Zenject;
 
 namespace Frontier.UI
 {
@@ -15,6 +16,11 @@ namespace Frontier.UI
         [SerializeField] private Button _closeButton;
         [SerializeField] private TextMeshProUGUI _closeButtonText;
 
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
+
         public Transform ContentRoot => _contentRoot;
         public Button CloseButton => _closeButton;
 
@@ -24,6 +30,7 @@ namespace Frontier.UI
         public void SetCloseSelected( bool isSelected )
         {
             _closeButtonText.color = isSelected ? Color.red : Color.white;
+            SelectMarker.PointTo( isSelected ? _closeButtonText : null );
         }
     }
 }

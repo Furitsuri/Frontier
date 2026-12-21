@@ -1,5 +1,7 @@
-﻿using TMPro;
+﻿using Frontier.UI;
+using TMPro;
 using UnityEngine;
+using Zenject;
 
 namespace Frontier
 {
@@ -12,6 +14,11 @@ namespace Frontier
         [SerializeField] private float _horizontalPadding = 40f;
         [SerializeField] private float _verticalPadding   = 40f;
         [SerializeField] private float _minWidth          = 200f;
+
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
         private bool _isFitToMessage = false;   // 選択肢を表示せず、ウィンドウの高さをメッセージに合わせている状態か
 
@@ -89,7 +96,7 @@ namespace Frontier
         }
 
         /// <summary>
-        /// 選択しているインデックスに該当する文字色を変更します
+        /// 選択しているインデックスに該当する文字色を変更し、その左側に選択中を示すマークを表示します
         /// </summary>
         /// <param name="selectIndex">選択中のインデックス値</param>
         public void ApplyTextColor( int selectIndex )
@@ -98,11 +105,14 @@ namespace Frontier
             {
                 _confirmTMPTexts[i].color = ( i == selectIndex ) ? Color.yellow : Color.gray;
             }
+
+            SelectMarker.PointTo( _confirmTMPTexts, selectIndex );
         }
 
         /// <summary>
         /// メッセージテキストの最長行幅をもとにウィンドウ幅を調整します。
-        /// 選択肢を表示していない場合は、行数に応じて高さも調整します。
+        /// 選択肢を表示している場合は、選択中を示すマークを含めた選択肢も収まる幅にし、
+        /// 表示していない場合は、行数に応じて高さも調整します。
         /// _windowRect が未設定の場合は何もしません。
         /// </summary>
         private void AdjustWindowSize()
@@ -115,7 +125,25 @@ namespace Frontier
             var   sizeDelta  = windowRect.sizeDelta;
             sizeDelta.x      = Mathf.Max( textSize.x + _horizontalPadding, _minWidth );
             if( _isFitToMessage ) { sizeDelta.y = textSize.y + _verticalPadding; }
+            else                  { sizeDelta.x = Mathf.Max( sizeDelta.x, GetAlternativesWidth() + _horizontalPadding ); }
             windowRect.sizeDelta = sizeDelta;
+        }
+
+        /// <summary>
+        /// ウィンドウの中央を基準に左右へ並ぶ選択肢が、選択中を示すマークを含めて収まる幅を取得します
+        /// </summary>
+        private float GetAlternativesWidth()
+        {
+            float halfWidth = 0f;
+            foreach( var tmpText in _confirmTMPTexts )
+            {
+                // 非表示の間はpreferredWidthが得られないため、文字列を渡して計測する
+                float textWidth = tmpText.GetPreferredValues( tmpText.text, float.PositiveInfinity, float.PositiveInfinity ).x;
+                float extent    = Mathf.Abs( tmpText.rectTransform.anchoredPosition.x ) + textWidth * 0.5f + SelectMarker.GetRequiredWidth( tmpText.fontSize );
+                halfWidth       = Mathf.Max( halfWidth, extent );
+            }
+
+            return halfWidth * 2f;
         }
     }
 }

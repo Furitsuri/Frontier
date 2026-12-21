@@ -55,7 +55,7 @@ namespace Frontier.CharacterEdit
         /// </summary>
         public void ShowPreview( Character character )
         {
-            _presenter.Show( new LevelUpContext( character, _userDomain.Anima ) );
+            _presenter.ShowPreview( new LevelUpContext( character, _userDomain.Anima ) );
         }
 
         /// <summary>

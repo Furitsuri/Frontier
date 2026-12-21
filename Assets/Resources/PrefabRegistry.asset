@@ -86,6 +86,7 @@ MonoBehaviour:
   _uiGridCursorSe: {fileID: 11400000, guid: b843245130049414a92705857ee5b6cd, type: 2}
   _uiConfirmSe: {fileID: 11400000, guid: 89abaa1acb977434cad34bd55110d998, type: 2}
   _uiCancelSe: {fileID: 11400000, guid: d72ba3e10b26d124c9d251ca5f27fc70, type: 2}
+  _menuSelectMarkerObject: {fileID: 878144578713302505, guid: 4d1963170bd62de46a564a408f59a58c, type: 3}
   SliderOptionItemPrefab: {fileID: 4966168016440332519, guid: 503815c979ede584f8181e61a9cf4df9, type: 3}
   ToggleOptionItemPrefab: {fileID: 614780745541198877, guid: 0b1160da8d79ccf4699e8c61b893d0ba, type: 3}
   ChoiceOptionItemPrefab: {fileID: 614780745541198877, guid: 717538b79af2b4a4ba8fa3d244bf0252, type: 3}

@@ -82,6 +82,10 @@ namespace Frontier.UI
         [SerializeField] private Color _lockedColor       = Color.gray;
 
         [Inject] private ILocalizationService _localization = null;
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
         // 左側の行番号順(アクティブ枠→パッシブ枠)に並べた装備枠。要素数がそのままOK行の行番号になる
         private SkillBoxUI[] _leftRowBoxes = System.Array.Empty<SkillBoxUI>();
@@ -195,6 +199,7 @@ namespace Frontier.UI
             }
 
             _okLabelText.color = ( slotIndex == _leftRowBoxes.Length ) ? _selectedColor : _normalColor;
+            SelectMarker.PointTo( ( slotIndex == _leftRowBoxes.Length ) ? _okLabelText : null );
         }
 
         /// <summary>
@@ -258,6 +263,7 @@ namespace Frontier.UI
             }
 
             _okLabelText.color = _lockedColor;
+            SelectMarker.Hide();
         }
 
         /// <summary>

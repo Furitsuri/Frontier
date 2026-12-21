@@ -1,6 +1,7 @@
 ﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Zenject;
 
 namespace Frontier.UI
 {
@@ -18,6 +19,11 @@ namespace Frontier.UI
         [Header( "ConfirmUIType.SubButtons時のみ表示する、はい/いいえの横のSUB1/SUB2ガイドアイコン\n" +
                  "(0:はいの左、1:いいえの右)" )]
         [SerializeField] private Image[] _optionIcons;
+
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+
+        private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
+        private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
         // Yes/No行の分だけ、通常の会話ウィンドウより高さを追加で確保する(実測値)
         private const float ConfirmOptionsExtraHeight = 40f;
@@ -56,7 +62,9 @@ namespace Frontier.UI
             float inset = isVisible ? OptionTextInsetWithIcon : OptionTextInsetWithoutIcon;
             var yesRect = ( RectTransform ) _optionTexts[0].transform;
             var noRect  = ( RectTransform ) _optionTexts[1].transform;
-            yesRect.anchoredPosition = new Vector2( inset, yesRect.anchoredPosition.y );
+            // 「はい」は左揃えのため、選択中を示すマークの分だけ更に内側へ寄せる(「いいえ」は右揃えのため、左側に余白がある)
+            float markerWidth = SelectMarker.GetRequiredWidth( _optionTexts[0].fontSize );
+            yesRect.anchoredPosition = new Vector2( inset + markerWidth, yesRect.anchoredPosition.y );
             noRect.anchoredPosition  = new Vector2( -inset, noRect.anchoredPosition.y );
         }
 
@@ -70,7 +78,7 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// 選択中の項目(0:はい、1:いいえ)の文字色を強調し、他方は通常色に戻します。
+        /// 選択中の項目(0:はい、1:いいえ)の文字色を強調してその左側にマークを表示し、他方は通常色に戻します。
         /// </summary>
         public void ApplyOptionColor( int selectedIndex )
         {
@@ -78,6 +86,8 @@ namespace Frontier.UI
             {
                 _optionTexts[i].color = ( i == selectedIndex ) ? Color.yellow : Color.gray;
             }
+
+            SelectMarker.PointTo( _optionTexts, selectedIndex );
         }
     }
 }
