@@ -191,7 +191,7 @@ namespace Frontier.Battle
             int hashCode = GetInputCodeHash();
 
             _inputFcd.RegisterInputCodes(
-                GridCursorInputCode.Create( "MOVE", CanAcceptDefault, AcceptDirection, hashCode ),
+                GridCursorInputCode.Create( "CURSOR", CanAcceptDefault, AcceptDirection, hashCode ),
                 (GuideIcon.CONFIRM,    "MOVE", CanAcceptConfirm, new AcceptContextInput( AcceptConfirm ),   0.0f, hashCode),
                 (GuideIcon.CANCEL,     "BACK", CanAcceptDefault, new AcceptContextInput( AcceptCancel ),    0.0f, hashCode)
             );

@@ -27,10 +27,32 @@ namespace Frontier.Battle
         // 移動可能範囲を描画済みのキャラクター(登録リストとの差分で描画・消去を行う)
         private readonly List<CharacterKey> _drawnRangeKeys = new List<CharacterKey>();
 
+        // OPT1アイコンの文字列
+        private readonly string[] _inputOpt1Strings = new string[]
+        {
+            "ADD",      // グループ移動未登録
+            "REMOVE",   // グループ移動登録済み
+        };
+        private InputCodeStringWrapper _inputOpt1StrWrapper;
+
+        public override void Init( object context )
+        {
+            base.Init( context );
+
+            _inputOpt1StrWrapper = new InputCodeStringWrapper( _inputOpt1Strings[0] );
+        }
+
         public override bool Update()
         {
-            // カーソル移動・文言更新・登録者の失格判定はPlSelectTileStateの実装をそのまま再利用する
+            // カーソル移動・登録者の失格判定はPlSelectTileStateの実装をそのまま再利用する
             if( base.Update() ) { return true; }
+
+            // OPT1アイコンの文字列を更新(カーソル上のキャラクターが登録済みかどうかで切り替え)
+            Character cursorChara = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
+            if( null != cursorChara && cursorChara.GetCharacterTag() == CHARACTER_TAG.PLAYER )
+            {
+                _inputOpt1StrWrapper.Explanation = _groupMoveRegistrationList.Contains( cursorChara ) ? _inputOpt1Strings[1] : _inputOpt1Strings[0];
+            }
 
             // PruneIneligibleRegistrationsによって登録者が0人になった場合や、
             // グループ移動の実行を終えて戻ってきた(登録が全て解除されている)場合は自動的に戻る
@@ -103,7 +125,7 @@ namespace Frontier.Battle
             int hashCode = GetInputCodeHash();
 
             _inputFcd.RegisterInputCodes(
-                GridCursorInputCode.Create( "MOVE", CanAcceptDefault, AcceptDirection, hashCode ),
+                GridCursorInputCode.Create( "CURSOR", CanAcceptDefault, AcceptDirection, hashCode ),
                 (GuideIcon.CONFIRM,    "DECISION", CanAcceptConfirm, new AcceptContextInput( AcceptConfirm ),   0.0f, hashCode),
                 (GuideIcon.CANCEL,     "BACK",     CanAcceptDefault, new AcceptContextInput( AcceptCancel ),    0.0f, hashCode),
                 (GuideIcon.OPT1, _inputOpt1StrWrapper, CanAcceptOpt1, new AcceptContextInput( AcceptOpt1 ), 0.0f, hashCode)

@@ -30,10 +30,8 @@ namespace Frontier.Battle
         private string[] _inputConfirmStrings;
         private string _inputConfirmCommandString;
         private string[] _inputToolStrings;
-        private string[] _inputOpt1Strings;
         private InputCodeStringWrapper _inputConfirmStrWrapper;
         private InputCodeStringWrapper _inputToolStrWrapper;
-        protected InputCodeStringWrapper _inputOpt1StrWrapper;
 
         /// <summary>
         /// 遷移先を示すタグ
@@ -60,16 +58,9 @@ namespace Frontier.Battle
                 "SHOW\nDANGER RANGE", // 危険領域表示
                 "HIDE\nDANGER RANGE", // 危険領域非表示
             };
-            // OPT1アイコンの文字列を設定
-            _inputOpt1Strings = new string[]
-            {
-                "REGISTER",   // グループ移動未登録
-                "UNREGISTER", // グループ移動登録済み
-            };
 
             _inputConfirmStrWrapper = new InputCodeStringWrapper( _inputConfirmStrings[0] );
             _inputToolStrWrapper    = new InputCodeStringWrapper( _inputToolStrings[0] );
-            _inputOpt1StrWrapper    = new InputCodeStringWrapper( _inputOpt1Strings[0] );
 
             foreach( Player player in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER ) )
             {
@@ -117,13 +108,6 @@ namespace Frontier.Battle
             // TOOLアイコンの文字列を更新
             _inputToolStrWrapper.Explanation = _isShowingAllDangerRange ? _inputToolStrings[1] : _inputToolStrings[0];
 
-            // OPT1アイコンの文字列を更新(カーソル上のキャラクターが登録済みかどうかで切り替え)
-            Character cursorChara = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            if( null != cursorChara && cursorChara.GetCharacterTag() == CHARACTER_TAG.PLAYER )
-            {
-                _inputOpt1StrWrapper.Explanation = _groupMoveRegistrationList.Contains( cursorChara ) ? _inputOpt1Strings[1] : _inputOpt1Strings[0];
-            }
-
             // グループ移動登録者のうち、行動終了等で対象外になったキャラクターを除去する
             PruneIneligibleRegistrations();
 
@@ -139,16 +123,16 @@ namespace Frontier.Battle
 
             // 一括登録はカーソル上のキャラクターに依存しない操作のため、入力ガイドの項目が多くなる
             // キャラクター選択中はガイドの表示のみを省く(入力自体は受け付ける)
-            InputCode registerAllCode = (GuideIcon.SUB3, "REGISTER\nALL", CanAcceptSub3, new AcceptContextInput( AcceptSub3 ), 0.0f, hashCode);
+            InputCode registerAllCode = (GuideIcon.SUB3, "MOVE\nALL", CanAcceptSub3, new AcceptContextInput( AcceptSub3 ), 0.0f, hashCode);
             registerAllCode.GuideVisibleCb = () => null == _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
 
             _inputFcd.RegisterInputCodes(
-               GridCursorInputCode.Create( "MOVE", CanAcceptDefault, AcceptDirection, hashCode ),
+               GridCursorInputCode.Create( "CURSOR", CanAcceptDefault, AcceptDirection, hashCode ),
                (GuideIcon.CONFIRM, _inputConfirmStrWrapper, CanAcceptConfirm, new AcceptContextInput( AcceptConfirm ), 0.0f, hashCode),
                (GuideIcon.CANCEL, "UNDO\nMOVE", CanAcceptUndoMove, new AcceptContextInput( AcceptUndoMove ), 0.0f, hashCode),
                (GuideIcon.TOOL, _inputToolStrWrapper, CanAcceptDefault, new AcceptContextInput( AcceptTool ), 0.0f, hashCode),
                (GuideIcon.INFO, "STATUS", CanAcceptInfo, new AcceptContextInput( AcceptInfo ), 0.0f, hashCode),
-               (GuideIcon.OPT1, _inputOpt1StrWrapper, CanAcceptOpt1, new AcceptContextInput( AcceptOpt1 ), 0.0f, hashCode),
+               (GuideIcon.OPT1, "GROUP\nMOVE", CanAcceptOpt1, new AcceptContextInput( AcceptOpt1 ), 0.0f, hashCode),
                (GuideIcon.OPT2, "MENU", CanAcceptDefault, new AcceptContextInput( AcceptOpt2 ), 0.0f, hashCode),
                registerAllCode
             );
