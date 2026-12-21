@@ -1,19 +1,19 @@
 ﻿using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Frontier.UI
 {
     /// <summary>
     /// 選択中のメニュー項目を示す、項目の背後の帯と左側のマーク(指差し)のView。MenuSelectMarker.prefabが持ちます。
-    /// 画像・色・揺れ方(AnimationClip)・項目との間隔は全てプレハブ側で設定し、このクラスは指定された項目に合わせた配置のみを行います。
+    /// 画像・揺れ方(AnimationClip)・項目との間隔は全てプレハブ側で設定し、このクラスは指定された項目に合わせた配置のみを行います。
+    /// 帯の色はMenuSelectBandが背景に合わせて決めます。
     /// 各メニューからは、生成と切り替えを担うMenuSelectMarkerHandle経由で使用してください。
     /// </summary>
     [DefaultExecutionOrder( 100 )]  // 各メニューが表示内容を更新した後に配置する
     public class MenuSelectMarker : MonoBehaviour
     {
-        [Header( "項目の背後に敷く帯(半透明の色を重ね、メニューの背景色に応じた濃さに見せる)" )]
-        [SerializeField] private Image _band;
+        [Header( "項目の背後に敷く帯" )]
+        [SerializeField] private MenuSelectBand _band;
         [Header( "項目の左側に表示するマーク(揺れは子のAnimatorが行うため、位置はこの親で指定する)" )]
         [SerializeField] private RectTransform _icon;
 
@@ -56,7 +56,11 @@ namespace Frontier.UI
             if( !gameObject.activeSelf ) { gameObject.SetActive( true ); }
 
             // 生成直後の項目はレイアウトが未反映のことがあるため、対象が変わった際は反映させてから配置する
-            if( isChanged ) { Canvas.ForceUpdateCanvases(); }
+            if( isChanged )
+            {
+                Canvas.ForceUpdateCanvases();
+                _band.RequestColorUpdate();
+            }
             Refresh();
         }
 
@@ -85,8 +89,7 @@ namespace Frontier.UI
             SetActive( _icon.gameObject, isVisible && _isOperable );
             if( !isVisible ) { return; }
 
-            // 帯の色(Image.color)はプレハブの設定のまま、描画時の不透明度だけを変える
-            _band.canvasRenderer.SetAlpha( _isOperable ? 1f : _inactiveBandAlpha );
+            _band.SetOpacity( _isOperable ? 1f : _inactiveBandAlpha );
 
             Place();
         }
@@ -128,9 +131,7 @@ namespace Frontier.UI
                 bandRight       = parentRect.rect.xMax + overflow;
             }
 
-            var bandRect                = _band.rectTransform;
-            bandRect.sizeDelta          = new Vector2( bandRight - bandLeft, fontSize * _bandHeightRatio );
-            bandRect.anchoredPosition   = new Vector2( ( bandLeft + bandRight ) * 0.5f, textCenterY );
+            _band.Place( new Vector2( ( bandLeft + bandRight ) * 0.5f, textCenterY ), new Vector2( bandRight - bandLeft, fontSize * _bandHeightRatio ) );
         }
 
         /// <summary>
