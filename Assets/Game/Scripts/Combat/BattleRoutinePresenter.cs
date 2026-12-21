@@ -12,7 +12,7 @@ using static Constants;
 
 namespace Frontier.Battle
 {
-    public class BattleRoutinePresenter : PhasePresenterBase, IConfirmPresenter
+    public class BattleRoutinePresenter : PhasePresenterBase, IConfirmPresenter, INoticePresenter
     {
         [Inject] HierarchyBuilderBase _hierarchyBld = null;
         [Inject] private SkillActionReservationQueue _reservationQueue = null;
@@ -405,12 +405,13 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// プレイヤーのコマンドメニューを表示します
+        /// プレイヤーのコマンドメニューを表示します。
+        /// executableCommandsのうち、選択不可として表示するコマンドをdisabledCommandsで指定します
         /// </summary>
-        public void InitPLCommandView( PlSelectCommandState script, List<COMMAND_TAG> executableCommands )
+        public void InitPLCommandView( PlSelectCommandState script, List<COMMAND_TAG> executableCommands, IReadOnlyCollection<COMMAND_TAG> disabledCommands )
         {
             _uiSystem.BattleUi.PlCommandWindow.RegistCommandScript( script );
-            _uiSystem.BattleUi.PlCommandWindow.SetExecutableCommandList( executableCommands );
+            _uiSystem.BattleUi.PlCommandWindow.SetExecutableCommandList( executableCommands, disabledCommands: disabledCommands );
             _uiSystem.BattleUi.PlCommandWindow.SetHorizontalOffset( 0f );
             _uiSystem.BattleUi.SetPlayerCommandActive( true );
         }
@@ -493,6 +494,25 @@ namespace Frontier.Battle
         public void SetConfirmMessage( string message )
         {
             _uiSystem.BattleUi.ConfirmTurnEnd.SetMessageText( message );
+        }
+
+        /// <summary>
+        /// 通知のダイアログを表示します。確認ウィンドウを、選択肢(YES/NO)を隠した状態で使用します
+        /// </summary>
+        public void ShowNotice( string message )
+        {
+            _uiSystem.BattleUi.ConfirmTurnEnd.gameObject.SetActive( true );
+            _uiSystem.BattleUi.ConfirmTurnEnd.SetActiveAlternativeText( false );
+            _uiSystem.BattleUi.ConfirmTurnEnd.SetMessageText( message );
+        }
+
+        /// <summary>
+        /// 通知のダイアログを閉じます。以降の確認画面のため、隠していた選択肢は元に戻します
+        /// </summary>
+        public void HideNotice()
+        {
+            _uiSystem.BattleUi.ConfirmTurnEnd.SetActiveAlternativeText( true );
+            _uiSystem.BattleUi.ConfirmTurnEnd.gameObject.SetActive( false );
         }
 
         /// <summary>

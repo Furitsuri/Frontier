@@ -13,7 +13,7 @@ namespace Frontier
     {
         [SerializeField] private GameObject _TMPCommandStringSample;
         [SerializeField] private CommandItem _commandItemSample;
-        [Header( "選択不可の項目(スキルゲージの不足等)の文字色(通常/カーソルが合っている場合)" )]
+        [Header( "選択不可の項目(スキルゲージの不足・スキル未装備等)の文字色(通常/カーソルが合っている場合)" )]
         [SerializeField] private Color _disabledColor           = new Color( 0.5f, 0.5f, 0.5f, 1.0f );
         [SerializeField] private Color _disabledSelectedColor   = new Color( 0.55f, 0.3f, 0.3f, 1.0f );
 
@@ -225,7 +225,8 @@ namespace Frontier
         /// </summary>
         /// <param name="executableCommands">実行可能なコマンドリスト</param>
         /// <param name="textKeyOverrides">既定のコマンド名の代わりに表示する文言の指定(指定のないコマンドは既定のコマンド名で表示します)</param>
-        public void SetExecutableCommandList( in List<COMMAND_TAG> executableCommands, IReadOnlyDictionary<COMMAND_TAG, LocKey> textKeyOverrides = null )
+        /// <param name="disabledCommands">executableCommandsのうち、選択不可として表示するコマンド</param>
+        public void SetExecutableCommandList( in List<COMMAND_TAG> executableCommands, IReadOnlyDictionary<COMMAND_TAG, LocKey> textKeyOverrides = null, IReadOnlyCollection<COMMAND_TAG> disabledCommands = null )
         {
             float fontSize = 0;
 
@@ -254,6 +255,8 @@ namespace Frontier
                 }
                 commandItem.SetTextKey( textKey );
                 _commandItems.Add( commandItem );
+
+                if( disabledCommands != null && disabledCommands.Contains( executableCommands[i] ) ) { _disabledItemIndices.Add( _commandItems.Count - 1 ); }
 
                 fontSize = commandItem.GetFontSize();
             }

@@ -1,39 +1,47 @@
-﻿#if UNITY_EDITOR
-
-namespace Frontier.DebugTools.Battle
+﻿namespace Frontier.StateMachine
 {
     /// <summary>
-    /// 注意書きのダイアログに渡す情報です
+    /// 通知のダイアログ(NoticeState)に渡す情報です
     /// </summary>
-    public sealed class BattleDebugNoticeContext
+    public sealed class NoticeContext
     {
         public string Message { get; }
 
-        public BattleDebugNoticeContext( string message )
+        public NoticeContext( string message )
         {
             Message = message;
         }
     }
 
     /// <summary>
-    /// 注意書きのダイアログを表示するステートです。CONFIRM・CANCELのいずれかで閉じ、遷移元へ戻ります
+    /// 通知のダイアログを表示するステートです。選択肢は持たず、CONFIRM・CANCELのいずれかで閉じて遷移元へ戻ります。
+    /// 特定のフェーズ・Sceneに依存しない汎用Stateのため、文言は遷移元から<see cref="NoticeContext"/>経由で受け取り、
+    /// 表示は割り当てられたPresenter(<see cref="INoticePresenter"/>)が担います
     /// </summary>
-    public class BattleDebugNoticeState : BattleDebugMenuStateBase
+    public sealed class NoticeState : PhaseStateBase
     {
+        private INoticePresenter _noticePresenter = null;
+
+        public override void AssignPresenter( PhasePresenterBase presenter )
+        {
+            _noticePresenter = presenter as INoticePresenter;
+            NullCheck.AssertNotNull( _noticePresenter, nameof( _noticePresenter ) );
+        }
+
         public override void Init( object context )
         {
             base.Init( context );
 
-            BattleDebugNoticeContext noticeContext = null;
+            NoticeContext noticeContext = null;
             ReceiveContext( ref noticeContext, context );
             NullCheck.AssertNotNull( noticeContext, nameof( noticeContext ) );
 
-            _presenter.ShowNotice( noticeContext.Message );
+            _noticePresenter.ShowNotice( noticeContext.Message );
         }
 
         public override object ExitState()
         {
-            _presenter.HideDialog();
+            _noticePresenter.HideNotice();
 
             return base.ExitState();
         }
@@ -67,5 +75,3 @@ namespace Frontier.DebugTools.Battle
         }
     }
 }
-
-#endif // UNITY_EDITOR

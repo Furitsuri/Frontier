@@ -1,7 +1,9 @@
 ﻿using Frontier.Combat;
 using Frontier.Entities;
+using Frontier.StateMachine;
 using Frontier.UI;
 using System.Collections.Generic;
+using Zenject;
 using static Constants;
 
 namespace Frontier.Battle
@@ -17,7 +19,10 @@ namespace Frontier.Battle
             ATTACK = 0,
             SKILL,
             WAIT,
+            NOTICE,
         }
+
+        [Inject] private ILocalizationService _localization = null;
 
         private CommandList _commandList = new CommandList();
         private CommandList.CommandIndexedValue _cmdIdxVal;
@@ -177,9 +182,27 @@ namespace Frontier.Battle
         {
             if( !base.AcceptConfirm( context ) ) { return false; }
 
-            TransitStateWithExit( ToTransitIndex( ( COMMAND_TAG ) GetCommandValue() ) );
+            var commandTag = ( COMMAND_TAG ) GetCommandValue();
+            if( IsDisabledCommand( commandTag ) )
+            {
+                // コマンドメニューは表示したまま、選択出来ない理由を通知する(閉じるとコマンド選択へ戻る)
+                SetSendTransitionContext( new NoticeContext( _localization.Get( LocKey.UI_NOTICE_NO_SKILL_EQUIPPED ) ) );
+                TransitState( ( int ) TransitTag.NOTICE );
+
+                return true;
+            }
+
+            TransitStateWithExit( ToTransitIndex( commandTag ) );
 
             return true;
+        }
+
+        /// <summary>
+        /// メニューには並ぶものの、選択不可として扱うコマンドかを判定します(スキルを1つも装備していない場合のスキルコマンド)
+        /// </summary>
+        private bool IsDisabledCommand( COMMAND_TAG commandTag )
+        {
+            return COMMAND_TAG.SKILL == commandTag && !_plOwner.GetStatusRef.HasEquippedActiveSkill();
         }
 
         // MEMO : キャンセル入力は基底(PlPhaseStateBase.AcceptCancel)の処理のまま、コマンドメニューを閉じて遷移元へ戻るだけとする。
@@ -233,7 +256,7 @@ namespace Frontier.Battle
             }
             _commandList.Init( ref commandIndices, CommandList.CommandDirection.VERTICAL, false, _cmdIdxVal );
 
-            _presenter.InitPLCommandView( this, executableCommands );
+            _presenter.InitPLCommandView( this, executableCommands, executableCommands.FindAll( IsDisabledCommand ) );
         }
     }
 }

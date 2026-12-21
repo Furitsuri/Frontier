@@ -1,4 +1,5 @@
-﻿using Frontier.Battle;
+﻿using Frontier.StateMachine;
+using Frontier.Battle;
 using Frontier.Stage;
 using UnityEngine;
 using Zenject;
@@ -164,7 +165,7 @@ namespace Frontier.DebugTools.Battle
 
         private void OpenNotice( string message )
         {
-            SetSendTransitionContext( new BattleDebugNoticeContext( message ) );
+            SetSendTransitionContext( new NoticeContext( message ) );
             TransitState( ( int ) TransitTag.NOTICE );
         }
 

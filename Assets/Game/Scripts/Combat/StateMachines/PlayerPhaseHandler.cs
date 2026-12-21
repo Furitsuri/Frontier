@@ -123,7 +123,8 @@ namespace Frontier.Battle
              *          ｜       ｜               ｜       ｜       ├─ [2] PlConfirmKillReservedTargetState
              *          ｜       ｜               ｜       ｜       └─ [3] PlConfirmBlockUndoMoveState (移動を伴うスキルの着地先に対する確認)
              *          ｜       ｜               ｜       └─ [1] PlGroundworkState (布石の使用)
-             *          ｜       ｜               └─ [2] PlWaitState
+             *          ｜       ｜               ├─ [2] PlWaitState
+             *          ｜       ｜               └─ [3] NoticeState (スキルを装備していない旨の通知。汎用State)
              *          ｜       ｜
              *          ｜       ├─ [1] CharacterStatusViewState
              *          ｜       ├─ [2] PlSelectReservedActionState (予約に対する操作選択、実行まで行う)
@@ -183,6 +184,7 @@ namespace Frontier.Battle
             selectCommandState.AddChild( attackState );
             selectCommandState.AddChild( selectSkillState );
             selectCommandState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlWaitState>( false ) );
+            selectCommandState.AddChild( _hierarchyBld.InstantiateWithDiContainer<NoticeState>( false ) );
 
             // 攻撃
             attackState.AddChild( characterStatusViewState );

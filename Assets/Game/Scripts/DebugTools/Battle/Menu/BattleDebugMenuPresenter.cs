@@ -12,7 +12,7 @@ namespace Frontier.DebugTools.Battle
     /// メニューと一覧は同じ表示(画面左上の一覧)を切り替えて使います。
     /// 表示物(BattleDebugUI)は戦闘デバッグの開始時にBattleScene側へ生成されるため、Init()で受け取ります
     /// </summary>
-    public class BattleDebugMenuPresenter : PhasePresenterBase
+    public class BattleDebugMenuPresenter : PhasePresenterBase, INoticePresenter
     {
         // 一覧に一度に表示する行数。これを超える場合は、選択中の行が見えるよう表示する範囲をずらす
         private const int MaxVisibleRows = 6;
@@ -111,6 +111,8 @@ namespace Frontier.DebugTools.Battle
             _view.NoticeView.SetActiveAlternativeText( false );
             _view.NoticeView.SetMessageText( message );
         }
+
+        public void HideNotice() => HideDialog();
 
         /// <summary>
         /// YES/NOを選ぶ確認のダイアログを表示します

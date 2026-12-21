@@ -220,6 +220,14 @@ namespace Frontier.Entities
         }
 
         /// <summary>
+        /// アクティブスキルを1つでも装備しているかを取得します
+        /// </summary>
+        public bool HasEquippedActiveSkill()
+        {
+            return EquipSkills != null && Array.Exists( EquipSkills, ActiveSkillsData.IsValidSkill );
+        }
+
+        /// <summary>
         /// 装備中のアクティブスキルの名前を取得します
         /// </summary>
         /// <returns>スキル名の配列</returns>

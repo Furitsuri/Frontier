@@ -135,4 +135,7 @@ public enum LocKey
 
     // 魔法スキル説明文
     EXPL_SKILL_FIRE_BALL,
+
+    // 戦闘中の通知
+    UI_NOTICE_NO_SKILL_EQUIPPED,
 }

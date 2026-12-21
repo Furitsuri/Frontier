@@ -46,10 +46,10 @@ namespace Frontier.DebugTools.Battle
             //   ├─ StageEditState              (ステージ編集)
             //   └─ CharacterEditState          (キャラクター編集)
             RootNode = _hierarchyBld.InstantiateWithDiContainer<BattleDebugMenuRootState>( false );
-            RootNode.AddChild( _hierarchyBld.InstantiateWithDiContainer<BattleDebugNoticeState>( false ) );
+            RootNode.AddChild( _hierarchyBld.InstantiateWithDiContainer<NoticeState>( false ) );
 
             var fileList = _hierarchyBld.InstantiateWithDiContainer<BattleDebugFileListState>( false );
-            fileList.AddChild( _hierarchyBld.InstantiateWithDiContainer<BattleDebugNoticeState>( false ) );
+            fileList.AddChild( _hierarchyBld.InstantiateWithDiContainer<NoticeState>( false ) );
             fileList.AddChild( _hierarchyBld.InstantiateWithDiContainer<BattleDebugConfirmState>( false ) );
             fileList.AddChild( _hierarchyBld.InstantiateWithDiContainer<BattleDebugFileNameState>( false ) );
             RootNode.AddChild( fileList );
