@@ -18,7 +18,7 @@ namespace Frontier.DebugTools.DebugMenu
         /// <summary>
         /// 初期化します
         /// </summary>
-        public void Init( InputCode.EnableCallback canAcceptCb, AcceptContextInput.AcceptContextInputCallback acceptInputCb )
+        public void Init()
         {
             LazyInject.GetOrCreate( ref _debugUi, () => GameObjectFinder.FindInSceneEvenIfInactive( "DebugUI" ) );
             LazyInject.GetOrCreate( ref _presenter, () => _hierarchyBld.InstantiateWithDiContainer<DebugMenuPresenter>( false ) );
@@ -27,7 +27,7 @@ namespace Frontier.DebugTools.DebugMenu
             _debugUi.SetActive( false ); // 初期状態では非表示
 
             _presenter.Init();
-            _handler.Init( _presenter, ToggleDebugCallback, canAcceptCb, acceptInputCb );
+            _handler.Init( _presenter, ToggleDebugCallback );
             _tutorialItems.Register();
         }
 

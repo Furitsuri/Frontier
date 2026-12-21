@@ -16,6 +16,7 @@ public class InputFacade
     private InputHandler _inputHdlr             = null;
     private InputGuidePresenter _inputGuideView = null;
     private List<InputCode> _inputCodes         = new List<InputCode>();
+    private List<InputCode> _suspendedInputCodes = new List<InputCode>();   // SuspendInputCodes()で退避中の入力コード
 
     /// <summary>
     /// 入力を受け付けた(受付処理がtrueを返した)際に、その入力コードと押されたガイドアイコンを通知します。
@@ -62,21 +63,33 @@ public class InputFacade
     /// </summary>
     public void UnregisterInputCodes()
     {
-        foreach( InputCode code in _inputCodes )
+        DisposeInputCodes( _inputCodes );
+        DisposeInputCodes( _suspendedInputCodes );
+    }
+
+    private static void DisposeInputCodes( List<InputCode> codes )
+    {
+        foreach( InputCode code in codes )
         {
             code.Dispose();
         }
 
-        _inputCodes.Clear();
+        codes.Clear();
     }
 
     /// <summary>
-    /// 指定するハッシュ値と一致する登録済みの入力コードを解除します。
+    /// 指定するハッシュ値と一致する登録済みの入力コードを解除します。退避中のものも対象とします。
     /// </summary>
     /// <param name="hashCode">ハッシュ値</param>
     public void UnregisterInputCodes( int hashCode )
     {
-        _inputCodes.RemoveAll( code =>
+        DisposeInputCodes( _inputCodes, hashCode );
+        DisposeInputCodes( _suspendedInputCodes, hashCode );
+    }
+
+    private static void DisposeInputCodes( List<InputCode> codes, int hashCode )
+    {
+        codes.RemoveAll( code =>
         {
             if( code.RegisterClassHashCode == hashCode )
             {
@@ -87,6 +100,27 @@ public class InputFacade
 
             return false;
         } );
+    }
+
+    /// <summary>
+    /// 登録済みの全ての入力コードを一時的に退避し、受付とガイド表示の対象から外します。
+    /// 登録元に関わらず他の操作を全て止める画面(デバッグメニュー等)を開く際に使用し、閉じる際にResumeInputCodes()で戻してください
+    /// </summary>
+    public void SuspendInputCodes()
+    {
+        _suspendedInputCodes.AddRange( _inputCodes );
+        _inputCodes.Clear();
+    }
+
+    /// <summary>
+    /// SuspendInputCodes()で退避した入力コードを、登録済みの状態に戻します
+    /// </summary>
+    public void ResumeInputCodes()
+    {
+        var codes = _suspendedInputCodes.ToArray();
+        _suspendedInputCodes.Clear();
+
+        RegisterInputCodes( codes );
     }
 
     /// <summary>

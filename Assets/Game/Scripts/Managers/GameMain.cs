@@ -117,7 +117,7 @@ namespace Frontier
 
 #if UNITY_EDITOR
             // デバッグモードの初期化
-            _debugMenuFcd.Init( CanAcceptDebugTransition, AcceptDebugTransition );
+            _debugMenuFcd.Init();
             _debugEditorMonoDrv.Init();
             // デバッグモードへ移行するための入力コードを登録
             ResgiterInputCodes();

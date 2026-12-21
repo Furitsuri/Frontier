@@ -43,10 +43,6 @@ namespace Frontier.DebugTools.DebugMenu
         private bool _isTemporarilyClosed = false;
         // デバッグON/OFFのコールバック
         public delegate void ToggleDebugCallback();
-        // デバッグメニューへの遷移の入力可否コールバック
-        private InputCode.EnableCallback _canAcceptDebugTransitionCb = null;
-        // デバッグメニューへの遷移入力のコールバック
-        private AcceptContextInput.AcceptContextInputCallback _acceptDebugTransitionCb = null;
 
         public ToggleDebugCallback _toggleDebugCb = null;
 
@@ -60,15 +56,13 @@ namespace Frontier.DebugTools.DebugMenu
         /// <summary>
         /// 初期化します
         /// </summary>
-        public void Init( DebugMenuPresenter debugMenuView, ToggleDebugCallback cb, InputCode.EnableCallback canAcceptCb, AcceptContextInput.AcceptContextInputCallback acceptInputCb )
+        public void Init( DebugMenuPresenter debugMenuView, ToggleDebugCallback cb )
         {
             base.Init();
 
             _debugMenuView = debugMenuView;
             _toggleDebugCb = cb;
             _inputHashCode = Hash.GetStableHash( GetType().Name );
-            _canAcceptDebugTransitionCb = canAcceptCb;
-            _acceptDebugTransitionCb = acceptInputCb;
 
             _categories.Clear();
             for( int i = 0; i < ( int ) DebugMenuCategory.NUM; ++i )
@@ -341,7 +335,8 @@ namespace Frontier.DebugTools.DebugMenu
             }
 
             ToggleDebugView();
-            _inputFcd.UnregisterInputCodes();
+            // カメラ操作や早送りなど、戦闘中に一度だけ登録される入力コードもあるため、解除せずに退避する(Exitで戻す)
+            _inputFcd.SuspendInputCodes();
             RegisterInputCodes();
         }
 
@@ -368,8 +363,7 @@ namespace Frontier.DebugTools.DebugMenu
 
             ToggleDebugView();
             _inputFcd.UnregisterInputCodes( _inputHashCode );
-            int hashCode = Hash.GetStableHash( Constants.DEBUG_TRANSION_INPUT_HASH_STRING );
-            _inputFcd.RegisterInputCodes( (GuideIcon.DEBUG_MENU, "DEBUG", _canAcceptDebugTransitionCb, new AcceptContextInput( _acceptDebugTransitionCb ), 0.0f, hashCode) );
+            _inputFcd.ResumeInputCodes();
         }
 
         public override int GetPriority() { return ( int ) FocusRoutinePriority.DEBUG_MENU; }
