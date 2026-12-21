@@ -29,6 +29,14 @@ namespace Frontier.DebugTools.Battle
         public ConfirmUI NoticeView                     => _noticeView;
         public StageEditorEditFileNameUI FileNameView   => _fileNameView;
         public StageEditorUI StageEditView              => _stageEditView;
+
+        /// <summary>
+        /// UI全体の描画の有無を切り替えます。各表示の表示状態・入力途中の内容は変わりません
+        /// </summary>
+        public void SetVisible( bool isVisible )
+        {
+            GetComponent<Canvas>().enabled = isVisible;
+        }
     }
 }
 

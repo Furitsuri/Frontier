@@ -123,7 +123,11 @@ namespace Frontier.DebugTools.Battle
         {
             switch( _mode )
             {
-                case Mode.MENU:     _menuHandler.Restart(); break;
+                case Mode.MENU:
+                    _menuPresenter.SetVisible( true );
+                    _menuHandler.Restart();
+                    break;
+
                 case Mode.BATTLE:   _battle.Restart(); break;
             }
         }
@@ -132,7 +136,12 @@ namespace Frontier.DebugTools.Battle
         {
             switch( _mode )
             {
-                case Mode.MENU:     _menuHandler.Pause(); break;
+                case Mode.MENU:
+                    _menuHandler.Pause();
+                    // UIは常に最前面に描画されるため、割り込んだルーチンの表示(F12のデバッグメニュー等)に重ならないよう隠す
+                    _menuPresenter.SetVisible( false );
+                    break;
+
                 case Mode.BATTLE:   _battle.Pause(); break;
             }
         }

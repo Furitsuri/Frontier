@@ -46,6 +46,14 @@ namespace Frontier.DebugTools.Battle
             StageEdit.Init( _view.StageEditView );
         }
 
+        /// <summary>
+        /// 戦闘デバッグのUI全体の描画の有無を切り替えます(各表示の表示状態は変わりません)
+        /// </summary>
+        public void SetVisible( bool isVisible )
+        {
+            _view.SetVisible( isVisible );
+        }
+
         public void HideMenu()
         {
             _view.MenuView.gameObject.SetActive( false );
