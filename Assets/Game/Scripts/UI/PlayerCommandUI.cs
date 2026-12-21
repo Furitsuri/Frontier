@@ -15,7 +15,7 @@ namespace Frontier
         [SerializeField] private GameObject _TMPCommandStringSample;
         [SerializeField] private CommandItem _commandItemSample;
         [Header( "選択不可の項目(スキルゲージの不足・スキル未装備等)の文字色" )]
-        [SerializeField] private Color _disabledColor = new Color( 0.5f, 0.5f, 0.5f, 1.0f );
+        [SerializeField] private Color _disabledColor = new Color( 0.25f, 0.25f, 0.25f, 1.0f );
 
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
 

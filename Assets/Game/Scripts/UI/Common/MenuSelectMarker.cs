@@ -12,7 +12,7 @@ namespace Frontier.UI
     [DefaultExecutionOrder( 100 )]  // 各メニューが表示内容を更新した後に配置する
     public class MenuSelectMarker : MonoBehaviour
     {
-        [Header( "項目の背後に敷く帯" )]
+        [Header( "項目の背後に敷く帯(半透明の色を重ね、メニューの背景色に応じた濃さに見せる)" )]
         [SerializeField] private Image _band;
         [Header( "項目の左側に表示するマーク(揺れは子のAnimatorが行うため、位置はこの親で指定する)" )]
         [SerializeField] private RectTransform _icon;
@@ -23,7 +23,7 @@ namespace Frontier.UI
         [SerializeField, Tooltip( "マークの左側に確保する余白(左右に揺れる幅を含む)" )] private float _marginRatio = 0.35f;
         [SerializeField, Tooltip( "帯の高さ" )] private float _bandHeightRatio      = 1.3f;
 
-        [Header( "メニューが操作対象でない間の帯の不透明度" )]
+        [Header( "メニューが操作対象でない間の、帯の不透明度に掛ける比率" )]
         [SerializeField, Range( 0f, 1f )] private float _inactiveBandAlpha          = 0.25f;
 
         private TextMeshProUGUI _target         = null;
@@ -85,9 +85,8 @@ namespace Frontier.UI
             SetActive( _icon.gameObject, isVisible && _isOperable );
             if( !isVisible ) { return; }
 
-            var color = _band.color;
-            color.a   = _isOperable ? 1f : _inactiveBandAlpha;
-            _band.color = color;
+            // 帯の色(Image.color)はプレハブの設定のまま、描画時の不透明度だけを変える
+            _band.canvasRenderer.SetAlpha( _isOperable ? 1f : _inactiveBandAlpha );
 
             Place();
         }

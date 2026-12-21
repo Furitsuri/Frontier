@@ -1111,7 +1111,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _TMPCommandStringSample: {fileID: 266401905242192063, guid: 3552f470a7a210542a1bcc3008a0e03e, type: 3}
   _commandItemSample: {fileID: 6776764930849067439, guid: afd0f561fe950084c80b4dfdc1fe93be, type: 3}
-  _disabledColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  _disabledColor: {r: 0.25, g: 0.25, b: 0.25, a: 1}
   _disabledSelectedColor: {r: 0.55, g: 0.3, b: 0.3, a: 1}
 --- !u!114 &144247360
 MonoBehaviour:
@@ -36156,7 +36156,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _TMPCommandStringSample: {fileID: 266401905242192063, guid: 3552f470a7a210542a1bcc3008a0e03e, type: 3}
   _commandItemSample: {fileID: 6776764930849067439, guid: afd0f561fe950084c80b4dfdc1fe93be, type: 3}
-  _disabledColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  _disabledColor: {r: 0.25, g: 0.25, b: 0.25, a: 1}
   _disabledSelectedColor: {r: 0.55, g: 0.3, b: 0.3, a: 1}
 --- !u!222 &4620290158799053953
 CanvasRenderer:
