@@ -29,6 +29,7 @@ namespace Frontier
         private GameObject _stageImage;
         private BattleFastForwardController _fastForwardCtrl = null;
 #if UNITY_EDITOR
+        [Inject] private Frontier.DebugTools.DebugSettings _debugSettings = null;
         private DebugMenuFacade _debugMenuFcd;
         private DebugEditorMonoDriver _debugEditorMonoDrv;
 #endif // UNITY_EDITOR
@@ -161,8 +162,11 @@ namespace Frontier
         {
             int hashCode = Hash.GetStableHash( Constants.DEBUG_TRANSION_INPUT_HASH_STRING );
 
-            // 開発用の操作のため、入力ガイドには表示しない
-            _inputFcd.RegisterInputCodes( false, (GuideIcon.DEBUG_MENU, "DEBUG", CanAcceptDebugTransition, new AcceptContextInput( AcceptDebugTransition ), 0.0f, hashCode) );
+            // 入力ガイドへの表示は、デバッグメニューのGENERALカテゴリで切り替える
+            InputCode debugMenuCode = (GuideIcon.DEBUG_MENU, "DEBUG", CanAcceptDebugTransition, new AcceptContextInput( AcceptDebugTransition ), 0.0f, hashCode);
+            debugMenuCode.GuideVisibleCb = () => _debugSettings.ShowDebugKeyGuide;
+
+            _inputFcd.RegisterInputCodes( debugMenuCode );
         }
 
         /// <summary>
