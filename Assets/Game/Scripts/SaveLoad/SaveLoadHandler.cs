@@ -182,7 +182,6 @@ namespace Frontier.SaveLoad
             if ( _deleteConfirmPresenter != null ) return;
 
             _deleteConfirmPresenter = _hierarchyBld.InstantiateWithDiContainer<YesNoConfirmPresenter>( false );
-            _deleteConfirmPresenter.Init();
         }
 
         private void OpenDeleteConfirm()

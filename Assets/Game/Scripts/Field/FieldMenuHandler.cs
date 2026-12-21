@@ -174,7 +174,6 @@ namespace Frontier.Field
             if ( _exitConfirmPresenter != null ) return;
 
             _exitConfirmPresenter = _hierarchyBld.InstantiateWithDiContainer<YesNoConfirmPresenter>( false );
-            _exitConfirmPresenter.Init();
         }
 
         private void OpenExitConfirm()

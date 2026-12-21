@@ -44,6 +44,15 @@ namespace Frontier
         }
 
         /// <summary>
+        /// 選択肢に表示する文字列を設定します。ウィンドウの幅は選択肢も含めて決まるため、SetMessageText()より先に呼び出してください
+        /// </summary>
+        public void SetOptionTexts( string yesText, string noText )
+        {
+            _confirmTMPTexts[0].text = yesText;
+            _confirmTMPTexts[1].text = noText;
+        }
+
+        /// <summary>
         /// 選択肢(YES/NO等)の表示・非表示を切り替えます。
         /// 非表示にした場合は、選択肢のための余白を無くし、ウィンドウの高さもメッセージに合わせます
         /// </summary>
@@ -101,7 +110,7 @@ namespace Frontier
         /// <param name="selectIndex">選択中のインデックス値</param>
         public void SetSelectedIndex( int selectIndex )
         {
-            SelectMarker.PointTo( _confirmTMPTexts, selectIndex, MenuSelectBandRange.ITEM );
+            SelectMarker.PointToConfirmOption( _confirmTMPTexts, selectIndex );
         }
 
         /// <summary>

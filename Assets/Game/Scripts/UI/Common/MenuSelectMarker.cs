@@ -17,6 +17,13 @@ namespace Frontier.UI
         [Header( "項目の左側に表示するマーク(揺れは子のAnimatorが行うため、位置はこの親で指定する)" )]
         [SerializeField] private RectTransform _icon;
 
+        [Header( "YES/NO等の確認画面における、選択肢の文字色" )]
+        [SerializeField] private Color _selectedOptionColor   = Color.white;
+        [SerializeField] private Color _unselectedOptionColor = Color.gray;
+
+        public Color SelectedOptionColor   => _selectedOptionColor;
+        public Color UnselectedOptionColor => _unselectedOptionColor;
+
         [Header( "項目の文字サイズに対する比率" )]
         [SerializeField, Tooltip( "マークの大きさ" )] private float _sizeRatio     = 1.1f;
         [SerializeField, Tooltip( "マークと文字列の間隔" )] private float _gapRatio  = 0.25f;
@@ -85,7 +92,7 @@ namespace Frontier.UI
         {
             // 項目の子ではないため、項目が破棄・非表示にされた場合は合わせて隠す
             bool isVisible = ( _target != null && _target.gameObject.activeInHierarchy );
-            SetActive( _band.gameObject, isVisible );
+            SetActive( _band.gameObject, isVisible && _bandRange != MenuSelectBandRange.NONE );
             SetActive( _icon.gameObject, isVisible && _isOperable );
             if( !isVisible ) { return; }
 
@@ -119,6 +126,8 @@ namespace Frontier.UI
             _icon.anchoredPosition  = new Vector2( iconRight - iconSize * 0.5f, textCenterY );
 
             // 帯
+            if( _bandRange == MenuSelectBandRange.NONE ) { return; }
+
             float margin    = fontSize * _marginRatio;
             float bandLeft  = iconRight - iconSize - margin;
             float bandRight = textLeft + textWidth + margin;

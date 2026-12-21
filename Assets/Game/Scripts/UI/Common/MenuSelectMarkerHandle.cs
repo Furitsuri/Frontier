@@ -9,6 +9,7 @@ namespace Frontier.UI
     /// メニュー1つにつき1つ持つ、選択中の項目を示す表示(MenuSelectMarker。項目の背後の帯と左側のマーク)の操作窓口です。
     /// 生成と、どの項目を指すかの切り替えを各メニューのViewに代わって行います。
     /// 選択中であることはこの表示で示すため、各メニューは選択によって文字色を変えないでください(文字色は選択不可等の状態を示すために使う)。
+    /// 例外はYES/NO等の確認画面(ConfirmUI、TalkWindowConfirmUI)で、PointToConfirmOption()により、帯を敷かず選択していない方の文字色をグレーにして示します。
     /// 生成はHierarchyBuilderBase.InstantiateWithDiContainer経由で行ってください。
     /// </summary>
     public class MenuSelectMarkerHandle
@@ -24,6 +25,22 @@ namespace Frontier.UI
         public void PointTo( IReadOnlyList<TextMeshProUGUI> items, int index, MenuSelectBandRange bandRange = MenuSelectBandRange.ROW, bool isOperable = true )
         {
             PointTo( ( 0 <= index && index < items.Count ) ? items[index] : null, bandRange, isOperable );
+        }
+
+        /// <summary>
+        /// YES/NO等の確認画面の選択肢のうち、index番目を選択中として表示します。
+        /// 他のメニューとは異なり帯は敷かず、マークと、選択していない方の文字色を変えることで示します。
+        /// 文字色はMenuSelectMarkerのPrefabで設定します(全ての確認画面で共通)
+        /// </summary>
+        public void PointToConfirmOption( IReadOnlyList<TextMeshProUGUI> options, int index )
+        {
+            var prefab = _prefabReg.MenuSelectMarkerPrefab.GetComponent<MenuSelectMarker>();
+            for( int i = 0; i < options.Count; ++i )
+            {
+                options[i].color = ( i == index ) ? prefab.SelectedOptionColor : prefab.UnselectedOptionColor;
+            }
+
+            PointTo( options, index, MenuSelectBandRange.NONE );
         }
 
         /// <summary>

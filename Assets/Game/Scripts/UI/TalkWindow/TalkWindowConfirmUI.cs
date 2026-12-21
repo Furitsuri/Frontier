@@ -82,7 +82,7 @@ namespace Frontier.UI
         /// </summary>
         public void SetSelectedOption( int selectedIndex )
         {
-            SelectMarker.PointTo( _optionTexts, selectedIndex, MenuSelectBandRange.ITEM );
+            SelectMarker.PointToConfirmOption( _optionTexts, selectedIndex );
         }
     }
 }

@@ -7,7 +7,7 @@ namespace Frontier
     /// 二者択一(YES/NO)の確認ダイアログのPresenter。
     /// ConfirmPhaseStateBase(二者択一の確認画面)と同じ考え方(CommandListのHORIZONTAL方向、
     /// 誤操作を避けるためデフォルト選択はNO)を踏襲しつつ、State木構造を持たないシーン向けに
-    /// 軽量な実装としている。Field/Title等、複数のシーン・複数の確認用途(ゲーム終了、セーブデータ削除等)
+    /// 軽量な実装としている。見た目は戦闘等の確認画面と同じConfirmUI(GeneralUI内に配置)を用いる。Field/Title等、複数のシーン・複数の確認用途(ゲーム終了、セーブデータ削除等)
     /// から共通して利用される。
     /// </summary>
     public class YesNoConfirmPresenter
@@ -20,20 +20,14 @@ namespace Frontier
             NUM,
         }
 
-        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
+        [Inject] private IUiSystem _uiSystem                = null;
+        [Inject] private ILocalizationService _localization = null;
 
-        private YesNoConfirmUI _confirmUI = null;
+        private LocKey _messageKey = LocKey.None;
         private CommandList _commandList = new CommandList();
         private CommandList.CommandIndexedValue _cmdIdxVal;
 
-        /// <summary>
-        /// UIを生成します(一度だけ呼び出してください)。
-        /// </summary>
-        public void Init()
-        {
-            _confirmUI = _hierarchyBld.CreateComponentAndOrganizeWithDiContainer<YesNoConfirmUI>( true, false, nameof( YesNoConfirmUI ) );
-            _confirmUI.Setup();
-        }
+        private ConfirmUI View => _uiSystem.GeneralUi.ConfirmView;
 
         /// <summary>
         /// ダイアログを表示し、カーソルをNO(誤操作防止のための既定値)にリセットします。
@@ -41,7 +35,12 @@ namespace Frontier
         /// <param name="messageKey">確認メッセージのローカライズキー(例: LocKey.UI_CONFIRM_EXIT_GAME_MESSAGE)</param>
         public void Show( LocKey messageKey )
         {
-            _confirmUI.SetMessage( messageKey );
+            _messageKey = messageKey;
+            RefreshTexts();
+
+            // 表示中に言語が切り替えられた場合に、文字列を更新する
+            _localization.OnLanguageChanged -= RefreshTexts;
+            _localization.OnLanguageChanged += RefreshTexts;
 
             var indices = new List<int>();
             for ( int i = 0; i < ( int ) ConfirmTag.NUM; ++i ) { indices.Add( i ); }
@@ -53,8 +52,8 @@ namespace Frontier
             _cmdIdxVal = new CommandList.CommandIndexedValue( ( int ) ConfirmTag.NO, ( int ) ConfirmTag.NO );
             _commandList.Init( ref indices, CommandList.CommandDirection.HORIZONTAL, true, _cmdIdxVal );
 
-            _confirmUI.SetSelectedIndex( _cmdIdxVal.index );
-            _confirmUI.Show();
+            View.gameObject.SetActive( true );
+            View.SetSelectedIndex( _cmdIdxVal.index );
         }
 
         /// <summary>
@@ -62,7 +61,9 @@ namespace Frontier
         /// </summary>
         public void Hide()
         {
-            _confirmUI.Hide();
+            _localization.OnLanguageChanged -= RefreshTexts;
+
+            View.gameObject.SetActive( false );
         }
 
         /// <summary>
@@ -72,7 +73,7 @@ namespace Frontier
         {
             if ( !_commandList.OperateListCursor( dir ) ) return false;
 
-            _confirmUI.SetSelectedIndex( _cmdIdxVal.index );
+            View.SetSelectedIndex( _cmdIdxVal.index );
 
             return true;
         }
@@ -81,6 +82,15 @@ namespace Frontier
         public bool IsYesSelected()
         {
             return ( ConfirmTag ) _cmdIdxVal.value == ConfirmTag.YES;
+        }
+
+        /// <summary>
+        /// メッセージと選択肢の文字列を、現在の言語で設定します
+        /// </summary>
+        private void RefreshTexts()
+        {
+            View.SetOptionTexts( _localization.Get( LocKey.UI_CONFIRM_YES ), _localization.Get( LocKey.UI_CONFIRM_NO ) );
+            View.SetMessageText( _localization.Get( _messageKey ) );
         }
     }
 }

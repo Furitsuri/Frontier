@@ -32,6 +32,9 @@ namespace Frontier
         [Header( "TalkWindow" )]
         public TalkWindowUI TalkWindowView;          // 話者名+セリフ+ポートレートを表示する汎用ウィンドウ
 
+        [Header( "Confirm" )]
+        public ConfirmUI ConfirmView;                // YES/NOの二者択一を求める汎用の確認ウィンドウ
+
         [Header( "BlurOverlay" )]
         public ScreenBlurOverlayView BlurOverlayView;   // 画面全体をぼかし+単色で覆う汎用オーバーレイ(確認画面等で奥の表示から注意を逸らす)
 
@@ -54,6 +57,7 @@ namespace Frontier
             TroopEditView?.Setup();
             HeaderView?.Setup();
             TalkWindowView?.Setup();
+            ConfirmView?.Setup();
             BlurOverlayView?.Setup();
         }
 
