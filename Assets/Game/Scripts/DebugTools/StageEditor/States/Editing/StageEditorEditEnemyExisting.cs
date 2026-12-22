@@ -51,31 +51,31 @@ namespace Frontier.DebugTools.StageEditor
         {
             base.Init( callback );
             BuildParamDescriptors();
-            _refParams.SelectedEnemyParamIndex = 0;
+            _refParams.SelectedCharacterParamIndex = 0;
             _confirmed = false;
 
             // 編集前の状態をスナップショット
-            _snapLevel         = _refParams.EnemyLevel;
-            _snapMaxHP         = _refParams.EnemyMaxHP;
-            _snapAtk           = _refParams.EnemyAtk;
-            _snapDef           = _refParams.EnemyDef;
-            _snapMoveRange     = _refParams.EnemyMoveRange;
-            _snapJumpForce     = _refParams.EnemyJumpForce;
-            _snapAtkRange      = _refParams.EnemyAtkRange;
-            _snapSkillGaugeMax   = _refParams.EnemySkillGaugeMax;
-            _snapSkillGaugeRecovery   = _refParams.EnemySkillGaugeRecovery;
-            _snapPrefab        = _refParams.EnemyPrefab;
-            _snapThinkType     = _refParams.EnemyThinkType;
-            _snapInterceptType    = _refParams.EnemyInterceptType;
-            _snapInterceptGroupId = _refParams.EnemyInterceptGroupId;
-            _snapInitGridIndex = _refParams.EnemyInitGridIndex;
-            _snapInitDir       = _refParams.EnemyInitDir;
-            _snapSkill1            = _refParams.EnemySkill1;
-            _snapSkill2            = _refParams.EnemySkill2;
-            _snapSkill3            = _refParams.EnemySkill3;
-            _snapSkill4            = _refParams.EnemySkill4;
-            _snapPassive1          = _refParams.EnemyPassive1;
-            _snapPassive2          = _refParams.EnemyPassive2;
+            _snapLevel         = _refParams.CharacterLevel;
+            _snapMaxHP         = _refParams.CharacterMaxHP;
+            _snapAtk           = _refParams.CharacterAtk;
+            _snapDef           = _refParams.CharacterDef;
+            _snapMoveRange     = _refParams.CharacterMoveRange;
+            _snapJumpForce     = _refParams.CharacterJumpForce;
+            _snapAtkRange      = _refParams.CharacterAtkRange;
+            _snapSkillGaugeMax   = _refParams.CharacterSkillGaugeMax;
+            _snapSkillGaugeRecovery   = _refParams.CharacterSkillGaugeRecovery;
+            _snapPrefab        = _refParams.CharacterPrefab;
+            _snapThinkType     = _refParams.CharacterThinkType;
+            _snapInterceptType    = _refParams.CharacterInterceptType;
+            _snapInterceptGroupId = _refParams.CharacterInterceptGroupId;
+            _snapInitGridIndex = _refParams.CharacterInitGridIndex;
+            _snapInitDir       = _refParams.CharacterInitDir;
+            _snapSkill1            = _refParams.CharacterSkill1;
+            _snapSkill2            = _refParams.CharacterSkill2;
+            _snapSkill3            = _refParams.CharacterSkill3;
+            _snapSkill4            = _refParams.CharacterSkill4;
+            _snapPassive1          = _refParams.CharacterPassive1;
+            _snapPassive2          = _refParams.CharacterPassive2;
             _snapCursorTileIndex   = _gridCursorCtrl != null ? _gridCursorCtrl.GetCurrentGridIndex() : 0;
             _snapCharacterPosition = _boundCharacter != null
                 ? _boundCharacter.transform.position
@@ -86,30 +86,30 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( !_confirmed )
             {
-                bool prefabChanged = _refParams.EnemyPrefab != _snapPrefab;
+                bool prefabChanged = _refParams.CharacterPrefab != _snapPrefab;
 
                 // Cancel による退出: パラメータとキャラクター位置を編集前に戻す
-                _refParams.EnemyLevel        = _snapLevel;
-                _refParams.EnemyMaxHP        = _snapMaxHP;
-                _refParams.EnemyAtk          = _snapAtk;
-                _refParams.EnemyDef          = _snapDef;
-                _refParams.EnemyMoveRange    = _snapMoveRange;
-                _refParams.EnemyJumpForce    = _snapJumpForce;
-                _refParams.EnemyAtkRange     = _snapAtkRange;
-                _refParams.EnemySkillGaugeMax  = _snapSkillGaugeMax;
-                _refParams.EnemySkillGaugeRecovery  = _snapSkillGaugeRecovery;
-                _refParams.EnemyPrefab       = _snapPrefab;
-                _refParams.EnemyThinkType    = _snapThinkType;
-                _refParams.EnemyInterceptType    = _snapInterceptType;
-                _refParams.EnemyInterceptGroupId = _snapInterceptGroupId;
-                _refParams.EnemyInitGridIndex = _snapInitGridIndex;
-                _refParams.EnemyInitDir       = _snapInitDir;
-                _refParams.EnemySkill1        = _snapSkill1;
-                _refParams.EnemySkill2        = _snapSkill2;
-                _refParams.EnemySkill3        = _snapSkill3;
-                _refParams.EnemySkill4        = _snapSkill4;
-                _refParams.EnemyPassive1      = _snapPassive1;
-                _refParams.EnemyPassive2      = _snapPassive2;
+                _refParams.CharacterLevel        = _snapLevel;
+                _refParams.CharacterMaxHP        = _snapMaxHP;
+                _refParams.CharacterAtk          = _snapAtk;
+                _refParams.CharacterDef          = _snapDef;
+                _refParams.CharacterMoveRange    = _snapMoveRange;
+                _refParams.CharacterJumpForce    = _snapJumpForce;
+                _refParams.CharacterAtkRange     = _snapAtkRange;
+                _refParams.CharacterSkillGaugeMax  = _snapSkillGaugeMax;
+                _refParams.CharacterSkillGaugeRecovery  = _snapSkillGaugeRecovery;
+                _refParams.CharacterPrefab       = _snapPrefab;
+                _refParams.CharacterThinkType    = _snapThinkType;
+                _refParams.CharacterInterceptType    = _snapInterceptType;
+                _refParams.CharacterInterceptGroupId = _snapInterceptGroupId;
+                _refParams.CharacterInitGridIndex = _snapInitGridIndex;
+                _refParams.CharacterInitDir       = _snapInitDir;
+                _refParams.CharacterSkill1        = _snapSkill1;
+                _refParams.CharacterSkill2        = _snapSkill2;
+                _refParams.CharacterSkill3        = _snapSkill3;
+                _refParams.CharacterSkill4        = _snapSkill4;
+                _refParams.CharacterPassive1      = _snapPassive1;
+                _refParams.CharacterPassive2      = _snapPassive2;
 
                 if ( prefabChanged )
                 {
@@ -138,17 +138,17 @@ namespace Frontier.DebugTools.StageEditor
             // カーソル位置から InitGridIndex をリアルタイム更新して表示に反映
             if ( _gridCursorCtrl != null && _refParams != null )
             {
-                _refParams.EnemyInitGridIndex = _gridCursorCtrl.GetGridCursorX() + _gridCursorCtrl.GetGridCursorY() * _refParams.Col;
+                _refParams.CharacterInitGridIndex = _gridCursorCtrl.GetGridCursorX() + _gridCursorCtrl.GetGridCursorY() * _refParams.Col;
             }
 
             if ( _boundCharacter == null || _gridCursorCtrl == null ) return;
             _boundCharacter.SetPosition( _gridCursorCtrl.GetGridCursorPosition() );
-            _boundCharacter.SetRotation( ( Direction ) _refParams.EnemyInitDir );
+            _boundCharacter.SetRotation( ( Direction ) _refParams.CharacterInitDir );
         }
 
         private void BuildParamDescriptors()
         {
-            // EnemyParamNames と同じ順・同じインデックスで項目を揃える
+            // CharacterParamNames と同じ順・同じインデックスで項目を揃える
             // Prefab を変更した場合、AcceptSub3/4 側で _boundCharacter を新しいPrefabで再生成する
             _params = _refParams.CreateCharacterParamDescriptors( _prefabReg );
         }
@@ -159,29 +159,29 @@ namespace Frontier.DebugTools.StageEditor
         public override bool CanAcceptConfirm()
         {
             int newGridIndex = _gridCursorCtrl.GetGridCursorX() + _gridCursorCtrl.GetGridCursorY() * _refParams.Col;
-            return _refParams.CanPlaceCharacterAt( newGridIndex, _refParams.EditingEnemyGridIndex );
+            return _refParams.CanPlaceCharacterAt( newGridIndex, _refParams.EditingCharacterGridIndex );
         }
 
         public override bool CanAcceptSub1()
         {
-            return _refParams.FindEnabledEnemyParamIndex( _refParams.SelectedEnemyParamIndex, -1 ) != _refParams.SelectedEnemyParamIndex;
+            return _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, -1 ) != _refParams.SelectedCharacterParamIndex;
         }
 
         public override bool CanAcceptSub2()
         {
-            return _refParams.FindEnabledEnemyParamIndex( _refParams.SelectedEnemyParamIndex, 1 ) != _refParams.SelectedEnemyParamIndex;
+            return _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, 1 ) != _refParams.SelectedCharacterParamIndex;
         }
 
         public override bool CanAcceptSub3()
         {
             if ( _params.Count == 0 ) return false;
-            return _params[_refParams.SelectedEnemyParamIndex].CanDecrease();
+            return _params[_refParams.SelectedCharacterParamIndex].CanDecrease();
         }
 
         public override bool CanAcceptSub4()
         {
             if ( _params.Count == 0 ) return false;
-            return _params[_refParams.SelectedEnemyParamIndex].CanIncrease();
+            return _params[_refParams.SelectedCharacterParamIndex].CanIncrease();
         }
 
         public override bool AcceptConfirm( InputContext context )
@@ -191,7 +191,7 @@ namespace Frontier.DebugTools.StageEditor
             _confirmed = true;
             int newGridIndex = _gridCursorCtrl.GetGridCursorX() + _gridCursorCtrl.GetGridCursorY() * _refParams.Col;
             _context.ExtraIntValues.Clear();
-            _context.ExtraIntValues.Add( _refParams.EditingEnemyGridIndex );  // [0] 旧グリッドインデックス
+            _context.ExtraIntValues.Add( _refParams.EditingCharacterGridIndex );  // [0] 旧グリッドインデックス
             _context.ExtraIntValues.Add( newGridIndex );                       // [1] 新グリッドインデックス
             OwnCallback( _context );
             _boundCharacter = null;
@@ -203,7 +203,7 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( !base.AcceptSub1( context ) ) return false;
 
-            _refParams.SelectedEnemyParamIndex = _refParams.FindEnabledEnemyParamIndex( _refParams.SelectedEnemyParamIndex, -1 );
+            _refParams.SelectedCharacterParamIndex = _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, -1 );
             return true;
         }
 
@@ -211,7 +211,7 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( !base.AcceptSub2( context ) ) return false;
 
-            _refParams.SelectedEnemyParamIndex = _refParams.FindEnabledEnemyParamIndex( _refParams.SelectedEnemyParamIndex, 1 );
+            _refParams.SelectedCharacterParamIndex = _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, 1 );
             return true;
         }
 
@@ -219,10 +219,10 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( !base.AcceptSub3( context ) ) return false;
 
-            var p = _params[_refParams.SelectedEnemyParamIndex];
+            var p = _params[_refParams.SelectedCharacterParamIndex];
             p.Add( -1 );
 
-            if ( p.Name == "Prefab" ) RegenerateBoundCharacterAtCurrentPosition();
+            if ( _refParams.SelectedCharacterParamIndex == ( int ) EditorCharacterParamTag.PREFAB ) RegenerateBoundCharacterAtCurrentPosition();
             return true;
         }
 
@@ -230,10 +230,10 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( !base.AcceptSub4( context ) ) return false;
 
-            var p = _params[_refParams.SelectedEnemyParamIndex];
+            var p = _params[_refParams.SelectedCharacterParamIndex];
             p.Add( 1 );
 
-            if ( p.Name == "Prefab" ) RegenerateBoundCharacterAtCurrentPosition();
+            if ( _refParams.SelectedCharacterParamIndex == ( int ) EditorCharacterParamTag.PREFAB ) RegenerateBoundCharacterAtCurrentPosition();
             return true;
         }
 
@@ -243,9 +243,9 @@ namespace Frontier.DebugTools.StageEditor
         private void RegenerateBoundCharacterAtCurrentPosition()
         {
             Vector3 position = _boundCharacter != null ? _boundCharacter.transform.position : _snapCharacterPosition;
-            Direction dir     = ( Direction ) _refParams.EnemyInitDir;
+            Direction dir     = ( Direction ) _refParams.CharacterInitDir;
 
-            RegenerateBoundCharacter( _refParams.EnemyPrefab, position, dir );
+            RegenerateBoundCharacter( _refParams.CharacterPrefab, position, dir );
         }
 
         /// <summary>
@@ -265,11 +265,11 @@ namespace Frontier.DebugTools.StageEditor
             _boundCharacter = _characterFactory.CreateCharacter( _refParams.EditingCharacterTag, prefabIdx );
             if ( _boundCharacter == null ) return;
 
-            _boundCharacter.gameObject.name = $"[EnemyEditing_{_refParams.EditingEnemyGridIndex}]";
+            _boundCharacter.gameObject.name = $"[EnemyEditing_{_refParams.EditingCharacterGridIndex}]";
             _boundCharacter.SetPosition( position );
             _boundCharacter.SetRotation( dir );
 
-            _refParams.GridIndexToCharacter[_refParams.EditingEnemyGridIndex] = _boundCharacter;
+            _refParams.GridIndexToCharacter[_refParams.EditingCharacterGridIndex] = _boundCharacter;
         }
     }
 }

@@ -47,7 +47,7 @@ namespace Frontier.DebugTools.StageEditor
             _refParams      = refParams;
             _sizeAdjuster   = sizeAdjuster;
 
-            _refParams.TryLoadEnemyAtGridIndex = TryLoadAtGridIndex;
+            _refParams.TryLoadCharacterAtGridIndex = TryLoadAtGridIndex;
         }
 
         /// <summary>
@@ -85,11 +85,11 @@ namespace Frontier.DebugTools.StageEditor
                 _sizeAdjuster.UnregisterCharacterOccupied( data.InitGridIndex, Constants.GRID_SIZE_MIN );
             }
             _characters.Clear();
-            _refParams.GridIndexToEnemyListIndex.Clear();
+            _refParams.GridIndexToCharacterListIndex.Clear();
 
             foreach( var data in deployDatas )
             {
-                _refParams.GridIndexToEnemyListIndex[data.InitGridIndex] = _characters.Count;
+                _refParams.GridIndexToCharacterListIndex[data.InitGridIndex] = _characters.Count;
                 _characters.Add( data );
                 _sizeAdjuster.RegisterCharacterOccupied( data.InitGridIndex, Constants.GRID_SIZE_MIN );
             }
@@ -147,9 +147,9 @@ namespace Frontier.DebugTools.StageEditor
             status.characterIndex   = _characters.Count( d => d.status.characterTag == status.characterTag );   // 番号は陣営ごとに振る
 
             var data = new CharacterDeployData { status = status };
-            ApplyTemplate( ref data, _refParams.EnemyInitGridIndex );
+            ApplyTemplate( ref data, _refParams.CharacterInitGridIndex );
 
-            _refParams.GridIndexToEnemyListIndex[data.InitGridIndex] = _characters.Count;
+            _refParams.GridIndexToCharacterListIndex[data.InitGridIndex] = _characters.Count;
             _characters.Add( data );
             _sizeAdjuster.RegisterCharacterOccupied( data.InitGridIndex, Constants.GRID_SIZE_MIN );
             IsModified = true;
@@ -167,15 +167,15 @@ namespace Frontier.DebugTools.StageEditor
             int oldGridIndex = context.ExtraIntValues[0];
             int newGridIndex = context.ExtraIntValues.Count >= 2 ? context.ExtraIntValues[1] : oldGridIndex;
 
-            if ( !_refParams.GridIndexToEnemyListIndex.TryGetValue( oldGridIndex, out int listIndex ) ) return;
+            if ( !_refParams.GridIndexToCharacterListIndex.TryGetValue( oldGridIndex, out int listIndex ) ) return;
 
             _sizeAdjuster.UnregisterCharacterOccupied( oldGridIndex, Constants.GRID_SIZE_MIN );
 
             // グリッドインデックスが変わった場合は辞書キーを更新
             if ( newGridIndex != oldGridIndex )
             {
-                _refParams.GridIndexToEnemyListIndex.Remove( oldGridIndex );
-                _refParams.GridIndexToEnemyListIndex[newGridIndex] = listIndex;
+                _refParams.GridIndexToCharacterListIndex.Remove( oldGridIndex );
+                _refParams.GridIndexToCharacterListIndex[newGridIndex] = listIndex;
             }
 
             _sizeAdjuster.RegisterCharacterOccupied( newGridIndex, Constants.GRID_SIZE_MIN );
@@ -198,7 +198,7 @@ namespace Frontier.DebugTools.StageEditor
             if ( context.ExtraIntValues.Count == 0 ) return;
 
             int gridIndex = context.ExtraIntValues[0];
-            if ( !_refParams.GridIndexToEnemyListIndex.TryGetValue( gridIndex, out int listIndex ) ) return;
+            if ( !_refParams.GridIndexToCharacterListIndex.TryGetValue( gridIndex, out int listIndex ) ) return;
 
             // モデルを破棄
             if ( _refParams.GridIndexToCharacter.TryGetValue( gridIndex, out var chara ) )
@@ -216,7 +216,7 @@ namespace Frontier.DebugTools.StageEditor
             // リストを詰めたことでインデックスがずれるため、マップと CharacterIndex を再構築する
             // (CharacterIndex は陣営ごとの番号のため、陣営ごとに数えて振り直す)
             var tagCounts = new Dictionary<CHARACTER_TAG, int>();
-            _refParams.GridIndexToEnemyListIndex.Clear();
+            _refParams.GridIndexToCharacterListIndex.Clear();
             for ( int i = 0; i < _characters.Count; ++i )
             {
                 var d = _characters[i];
@@ -224,7 +224,7 @@ namespace Frontier.DebugTools.StageEditor
                 tagCounts[d.status.characterTag] = tagCount + 1;
                 d.status.characterIndex = tagCount; // CharacterDeployData は構造体のため書き戻す
                 _characters[i] = d;
-                _refParams.GridIndexToEnemyListIndex[d.InitGridIndex] = i;
+                _refParams.GridIndexToCharacterListIndex[d.InitGridIndex] = i;
             }
             IsModified = true;
 
@@ -236,31 +236,31 @@ namespace Frontier.DebugTools.StageEditor
         /// </summary>
         private bool TryLoadAtGridIndex( int gridIndex )
         {
-            if ( !_refParams.GridIndexToEnemyListIndex.TryGetValue( gridIndex, out int listIndex ) ) return false;
+            if ( !_refParams.GridIndexToCharacterListIndex.TryGetValue( gridIndex, out int listIndex ) ) return false;
 
             var data = _characters[listIndex];
             _refParams.EditingCharacterTag      = data.status.characterTag;
-            _refParams.EnemyLevel               = data.status.Level;
-            _refParams.EnemyMaxHP               = data.status.MaxHP;
-            _refParams.EnemyAtk                 = data.status.Atk;
-            _refParams.EnemyDef                 = data.status.Def;
-            _refParams.EnemyMoveRange           = data.status.moveRange;
-            _refParams.EnemyJumpForce           = data.status.jumpForce;
-            _refParams.EnemyAtkRange            = data.status.attackRange;
-            _refParams.EnemySkillGaugeMax       = data.status.maxSkillGauge;
-            _refParams.EnemySkillGaugeRecovery  = data.status.recoverySkillGauge;
-            _refParams.EnemyPrefab              = data.status.PrefabIndex;
-            _refParams.EnemyThinkType           = data.ThinkType;
-            _refParams.EnemyInterceptType       = data.InterceptType;
-            _refParams.EnemyInterceptGroupId    = data.InterceptGroupId;
-            _refParams.EnemyInitGridIndex       = data.InitGridIndex;
-            _refParams.EnemyInitDir             = data.InitDir;
-            _refParams.EnemySkill1              = GetSlot( data.status.EquipSkills, 0, ActiveSkillID.NONE );
-            _refParams.EnemySkill2              = GetSlot( data.status.EquipSkills, 1, ActiveSkillID.NONE );
-            _refParams.EnemySkill3              = GetSlot( data.status.EquipSkills, 2, ActiveSkillID.NONE );
-            _refParams.EnemySkill4              = GetSlot( data.status.EquipSkills, 3, ActiveSkillID.NONE );
-            _refParams.EnemyPassive1            = GetSlot( data.status.PassiveSkills, 0, PassiveSkillID.NONE );
-            _refParams.EnemyPassive2            = GetSlot( data.status.PassiveSkills, 1, PassiveSkillID.NONE );
+            _refParams.CharacterLevel               = data.status.Level;
+            _refParams.CharacterMaxHP               = data.status.MaxHP;
+            _refParams.CharacterAtk                 = data.status.Atk;
+            _refParams.CharacterDef                 = data.status.Def;
+            _refParams.CharacterMoveRange           = data.status.moveRange;
+            _refParams.CharacterJumpForce           = data.status.jumpForce;
+            _refParams.CharacterAtkRange            = data.status.attackRange;
+            _refParams.CharacterSkillGaugeMax       = data.status.maxSkillGauge;
+            _refParams.CharacterSkillGaugeRecovery  = data.status.recoverySkillGauge;
+            _refParams.CharacterPrefab              = data.status.PrefabIndex;
+            _refParams.CharacterThinkType           = data.ThinkType;
+            _refParams.CharacterInterceptType       = data.InterceptType;
+            _refParams.CharacterInterceptGroupId    = data.InterceptGroupId;
+            _refParams.CharacterInitGridIndex       = data.InitGridIndex;
+            _refParams.CharacterInitDir             = data.InitDir;
+            _refParams.CharacterSkill1              = GetSlot( data.status.EquipSkills, 0, ActiveSkillID.NONE );
+            _refParams.CharacterSkill2              = GetSlot( data.status.EquipSkills, 1, ActiveSkillID.NONE );
+            _refParams.CharacterSkill3              = GetSlot( data.status.EquipSkills, 2, ActiveSkillID.NONE );
+            _refParams.CharacterSkill4              = GetSlot( data.status.EquipSkills, 3, ActiveSkillID.NONE );
+            _refParams.CharacterPassive1            = GetSlot( data.status.PassiveSkills, 0, PassiveSkillID.NONE );
+            _refParams.CharacterPassive2            = GetSlot( data.status.PassiveSkills, 1, PassiveSkillID.NONE );
             return true;
         }
 
@@ -269,27 +269,27 @@ namespace Frontier.DebugTools.StageEditor
         /// </summary>
         private void ApplyTemplate( ref CharacterDeployData data, int gridIndex )
         {
-            data.status.Level               = _refParams.EnemyLevel;
-            data.status.CurHP               = data.status.MaxHP = _refParams.EnemyMaxHP;
-            data.status.Atk                 = _refParams.EnemyAtk;
-            data.status.Def                 = _refParams.EnemyDef;
-            data.status.moveRange           = _refParams.EnemyMoveRange;
-            data.status.jumpForce           = _refParams.EnemyJumpForce;
-            data.status.attackRange         = _refParams.EnemyAtkRange;
-            data.status.CurSkillGauge       = data.status.maxSkillGauge = Math.Min( _refParams.EnemySkillGaugeMax, Constants.SKILL_GAUGE_MAX );
-            data.status.recoverySkillGauge  = _refParams.EnemySkillGaugeRecovery;
-            data.status.PrefabIndex         = _refParams.EnemyPrefab;
-            data.status.EquipSkills         = new ActiveSkillID[] { ( ActiveSkillID ) _refParams.EnemySkill1, ( ActiveSkillID ) _refParams.EnemySkill2, ( ActiveSkillID ) _refParams.EnemySkill3, ( ActiveSkillID ) _refParams.EnemySkill4 };
-            data.status.PassiveSkills       = new PassiveSkillID[] { ( PassiveSkillID ) _refParams.EnemyPassive1, ( PassiveSkillID ) _refParams.EnemyPassive2 };
+            data.status.Level               = _refParams.CharacterLevel;
+            data.status.CurHP               = data.status.MaxHP = _refParams.CharacterMaxHP;
+            data.status.Atk                 = _refParams.CharacterAtk;
+            data.status.Def                 = _refParams.CharacterDef;
+            data.status.moveRange           = _refParams.CharacterMoveRange;
+            data.status.jumpForce           = _refParams.CharacterJumpForce;
+            data.status.attackRange         = _refParams.CharacterAtkRange;
+            data.status.CurSkillGauge       = data.status.maxSkillGauge = Math.Min( _refParams.CharacterSkillGaugeMax, Constants.SKILL_GAUGE_MAX );
+            data.status.recoverySkillGauge  = _refParams.CharacterSkillGaugeRecovery;
+            data.status.PrefabIndex         = _refParams.CharacterPrefab;
+            data.status.EquipSkills         = new ActiveSkillID[] { ( ActiveSkillID ) _refParams.CharacterSkill1, ( ActiveSkillID ) _refParams.CharacterSkill2, ( ActiveSkillID ) _refParams.CharacterSkill3, ( ActiveSkillID ) _refParams.CharacterSkill4 };
+            data.status.PassiveSkills       = new PassiveSkillID[] { ( PassiveSkillID ) _refParams.CharacterPassive1, ( PassiveSkillID ) _refParams.CharacterPassive2 };
             data.status.EnsureSkillSlots();     // 枠数を定数に揃える
 
             // 思考タイプ・迎撃の設定は敵の AI のための項目のため、味方では使わない
             bool isEnemy                    = data.status.characterTag == CHARACTER_TAG.ENEMY;
-            data.ThinkType                  = isEnemy ? _refParams.EnemyThinkType : 0;
-            data.InterceptType              = isEnemy ? _refParams.EnemyInterceptType : 0;
-            data.InterceptGroupId           = isEnemy ? _refParams.EnemyInterceptGroupId : 0;
+            data.ThinkType                  = isEnemy ? _refParams.CharacterThinkType : 0;
+            data.InterceptType              = isEnemy ? _refParams.CharacterInterceptType : 0;
+            data.InterceptGroupId           = isEnemy ? _refParams.CharacterInterceptGroupId : 0;
             data.InitGridIndex              = gridIndex;
-            data.InitDir                    = _refParams.EnemyInitDir;
+            data.InitDir                    = _refParams.CharacterInitDir;
         }
 
         /// <summary>

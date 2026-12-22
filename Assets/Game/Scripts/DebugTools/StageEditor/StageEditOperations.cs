@@ -383,7 +383,7 @@ namespace Frontier.DebugTools.StageEditor
         /// <summary>サブモード中はスキップし、それ以外は adjuster にサイズ調整を委譲します。</summary>
         private void AutoAdjustCursorSizeForTile( int tileIndex )
         {
-            if ( _refParams.StagePropSubModeActive || _refParams.EnemySubModeActive ) return;
+            if ( _refParams.StagePropSubModeActive || _refParams.CharacterSubModeActive ) return;
             _sizeAdjuster.AdjustCursorSizeForTile( tileIndex );
         }
 

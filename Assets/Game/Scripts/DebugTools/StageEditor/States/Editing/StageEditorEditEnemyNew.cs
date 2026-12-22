@@ -41,7 +41,7 @@ namespace Frontier.DebugTools.StageEditor
         {
             base.Init( callback );
             BuildParamDescriptors();
-            _refParams.SelectedEnemyParamIndex = 0;
+            _refParams.SelectedCharacterParamIndex = 0;
             ShowPreview();
         }
 
@@ -76,11 +76,11 @@ namespace Frontier.DebugTools.StageEditor
         private void UpdatePreviewPosition()
         {
             // カーソル位置から InitGridIndex をリアルタイム更新
-            _refParams.EnemyInitGridIndex = _gridCursorCtrl.GetGridCursorX() + _gridCursorCtrl.GetGridCursorY() * _refParams.Col;
+            _refParams.CharacterInitGridIndex = _gridCursorCtrl.GetGridCursorX() + _gridCursorCtrl.GetGridCursorY() * _refParams.Col;
 
             if ( _previewCharacter == null ) return;
             _previewCharacter.SetPosition( _gridCursorCtrl.GetGridCursorPosition() );
-            _previewCharacter.SetRotation( ( Direction ) _refParams.EnemyInitDir );
+            _previewCharacter.SetRotation( ( Direction ) _refParams.CharacterInitDir );
         }
 
         // ──── プレビュー管理 ──────────────────────────────────────────────
@@ -102,7 +102,7 @@ namespace Frontier.DebugTools.StageEditor
 
         private void RefreshPreview( bool force = false )
         {
-            int prefabIdx = _refParams.EnemyPrefab;
+            int prefabIdx = _refParams.CharacterPrefab;
 
             if ( !force && prefabIdx == _shownPrefabIndex && _previewCharacter != null ) return;
 
@@ -132,8 +132,8 @@ namespace Frontier.DebugTools.StageEditor
             {
                 _previewCharacter.gameObject.name = $"[EnemyPlaced_{placedIndex}]";
                 _placedCharacters.Add( _previewCharacter );
-                _placedCharacterMap[_refParams.EnemyInitGridIndex] = _previewCharacter;
-                _refParams.GridIndexToCharacter[_refParams.EnemyInitGridIndex] = _previewCharacter;
+                _placedCharacterMap[_refParams.CharacterInitGridIndex] = _previewCharacter;
+                _refParams.GridIndexToCharacter[_refParams.CharacterInitGridIndex] = _previewCharacter;
                 _previewCharacter = null;
                 _shownPrefabIndex = -1;
             }
@@ -171,29 +171,29 @@ namespace Frontier.DebugTools.StageEditor
         /// </summary>
         public override bool CanAcceptConfirm()
         {
-            return _refParams.CanPlaceCharacterAt( _refParams.EnemyInitGridIndex );
+            return _refParams.CanPlaceCharacterAt( _refParams.CharacterInitGridIndex );
         }
 
         public override bool CanAcceptSub1()
         {
-            return _refParams.FindEnabledEnemyParamIndex( _refParams.SelectedEnemyParamIndex, -1 ) != _refParams.SelectedEnemyParamIndex;
+            return _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, -1 ) != _refParams.SelectedCharacterParamIndex;
         }
 
         public override bool CanAcceptSub2()
         {
-            return _refParams.FindEnabledEnemyParamIndex( _refParams.SelectedEnemyParamIndex, 1 ) != _refParams.SelectedEnemyParamIndex;
+            return _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, 1 ) != _refParams.SelectedCharacterParamIndex;
         }
 
         public override bool CanAcceptSub3()
         {
             if ( _params.Count == 0 ) return false;
-            return _params[_refParams.SelectedEnemyParamIndex].CanDecrease();
+            return _params[_refParams.SelectedCharacterParamIndex].CanDecrease();
         }
 
         public override bool CanAcceptSub4()
         {
             if ( _params.Count == 0 ) return false;
-            return _params[_refParams.SelectedEnemyParamIndex].CanIncrease();
+            return _params[_refParams.SelectedCharacterParamIndex].CanIncrease();
         }
 
         // ──── 入力処理 ────────────────────────────────────────────────────
@@ -220,7 +220,7 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( !base.AcceptSub1( context ) ) return false;
 
-            _refParams.SelectedEnemyParamIndex = _refParams.FindEnabledEnemyParamIndex( _refParams.SelectedEnemyParamIndex, -1 );
+            _refParams.SelectedCharacterParamIndex = _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, -1 );
             return true;
         }
 
@@ -228,7 +228,7 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( !base.AcceptSub2( context ) ) return false;
 
-            _refParams.SelectedEnemyParamIndex = _refParams.FindEnabledEnemyParamIndex( _refParams.SelectedEnemyParamIndex, 1 );
+            _refParams.SelectedCharacterParamIndex = _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, 1 );
             return true;
         }
 
@@ -236,10 +236,10 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( !base.AcceptSub3( context ) ) return false;
 
-            var p = _params[_refParams.SelectedEnemyParamIndex];
+            var p = _params[_refParams.SelectedCharacterParamIndex];
             p.Add( -1 );
 
-            if ( p.Name == "Prefab" ) RefreshPreview();
+            if ( _refParams.SelectedCharacterParamIndex == ( int ) EditorCharacterParamTag.PREFAB ) RefreshPreview();
             return true;
         }
 
@@ -247,10 +247,10 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( !base.AcceptSub4( context ) ) return false;
 
-            var p = _params[_refParams.SelectedEnemyParamIndex];
+            var p = _params[_refParams.SelectedCharacterParamIndex];
             p.Add( 1 );
 
-            if ( p.Name == "Prefab" ) RefreshPreview();
+            if ( _refParams.SelectedCharacterParamIndex == ( int ) EditorCharacterParamTag.PREFAB ) RefreshPreview();
             return true;
         }
     }

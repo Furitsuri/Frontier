@@ -54,28 +54,28 @@ namespace Frontier.DebugTools.StageEditor
             /// <summary>新規配置で陣営を選べるか</summary>
             public bool CanSelectCharacterTag => 0 < SelectableCharacterTags.Length;
 
-            public int EnemyLevel         = 1;
-            public int EnemyMaxHP         = 100;
-            public int EnemyAtk           = 10;
-            public int EnemyDef           = 5;
-            public int EnemyMoveRange     = 4;
-            public int EnemyJumpForce     = 2;
-            public int EnemyAtkRange      = 1;
-            public int EnemySkillGaugeMax   = 100;
-            public int EnemySkillGaugeRecovery   = 10;
-            public int EnemyPrefab        = 0;
-            public int EnemyThinkType     = 0;
-            public int EnemyInterceptType    = ( int ) InterceptType.SOLO;  // ThinkType が INTERCEPT の場合のみ有効
-            public int EnemyInterceptGroupId = 0;                           // InterceptType が GROUP の場合のみ有効
-            public int EnemyInitGridIndex = 0;
-            public int EnemyInitDir       = ( int ) Direction.BACK;
-            public int EnemySkill1        = ( int ) ActiveSkillID.NONE;
-            public int EnemySkill2        = ( int ) ActiveSkillID.NONE;
-            public int EnemySkill3        = ( int ) ActiveSkillID.NONE;
-            public int EnemySkill4        = ( int ) ActiveSkillID.NONE;
-            public int EnemyPassive1      = ( int ) PassiveSkillID.NONE;
-            public int EnemyPassive2      = ( int ) PassiveSkillID.NONE;
-            public int SelectedEnemyParamIndex = 0;
+            public int CharacterLevel         = 1;
+            public int CharacterMaxHP         = 100;
+            public int CharacterAtk           = 10;
+            public int CharacterDef           = 5;
+            public int CharacterMoveRange     = 4;
+            public int CharacterJumpForce     = 2;
+            public int CharacterAtkRange      = 1;
+            public int CharacterSkillGaugeMax   = 100;
+            public int CharacterSkillGaugeRecovery   = 10;
+            public int CharacterPrefab        = 0;
+            public int CharacterThinkType     = 0;
+            public int CharacterInterceptType    = ( int ) InterceptType.SOLO;  // ThinkType が INTERCEPT の場合のみ有効
+            public int CharacterInterceptGroupId = 0;                           // InterceptType が GROUP の場合のみ有効
+            public int CharacterInitGridIndex = 0;
+            public int CharacterInitDir       = ( int ) Direction.BACK;
+            public int CharacterSkill1        = ( int ) ActiveSkillID.NONE;
+            public int CharacterSkill2        = ( int ) ActiveSkillID.NONE;
+            public int CharacterSkill3        = ( int ) ActiveSkillID.NONE;
+            public int CharacterSkill4        = ( int ) ActiveSkillID.NONE;
+            public int CharacterPassive1      = ( int ) PassiveSkillID.NONE;
+            public int CharacterPassive2      = ( int ) PassiveSkillID.NONE;
+            public int SelectedCharacterParamIndex = 0;
 
             /// <summary>
             /// キャラクターを置けないグリッドインデックスかを返します(他の陣営のキャラクター・StageProp の位置等)。
@@ -84,22 +84,22 @@ namespace Frontier.DebugTools.StageEditor
             public Func<int, bool> IsGridIndexBlocked = null;
 
             /// <summary>配置済み敵の (グリッドインデックス → _enemyStatusList インデックス) マップ</summary>
-            public Dictionary<int, int> GridIndexToEnemyListIndex = new Dictionary<int, int>();
+            public Dictionary<int, int> GridIndexToCharacterListIndex = new Dictionary<int, int>();
 
             /// <summary>配置済み・ロード済み敵の (グリッドインデックス → Character) マップ。ビジュアル管理に使用。</summary>
             public Dictionary<int, Character> GridIndexToCharacter = new Dictionary<int, Character>();
 
             /// <summary>現在編集中の既存敵のグリッドインデックス。EditExisting サブモードでのみ有効。</summary>
-            public int EditingEnemyGridIndex = -1;
+            public int EditingCharacterGridIndex = -1;
 
             /// <summary>グリッドインデックスから敵データを _refParams に読み込むコールバック。Controller が設定します。</summary>
-            public Func<int, bool> TryLoadEnemyAtGridIndex = null;
+            public Func<int, bool> TryLoadCharacterAtGridIndex = null;
 
             /// <summary>NewPlacement / EditExisting サブモード中は true。EditParam パネルの表示制御に使用。</summary>
-            public bool EnemySubModeActive = false;
+            public bool CharacterSubModeActive = false;
 
             /// <summary>カーソル下に配置済み敵がいる場合 true。EnemyParamList パネルの表示制御に使用。</summary>
-            public bool EnemyAtCursor = false;
+            public bool CharacterAtCursor = false;
 
             // --- StageProp 配置テンプレート ---
             public int StagePropPrefab    = 0;
@@ -137,7 +137,7 @@ namespace Frontier.DebugTools.StageEditor
 
             public static readonly string[] StagePropParamNames =
             {
-                "Prefab", "Size", "TileIndex", "Direction"
+                "Prefab", "Size", "Tile_Index", "Direction"
             };
 
             public string GetStagePropParamDisplayString( int index )
@@ -215,11 +215,11 @@ namespace Frontier.DebugTools.StageEditor
                 }
             }
 
-            public static readonly string[] EnemyParamNames =
+            public static readonly string[] CharacterParamNames =
             {
-                "Prefab", "Level", "MaxHP", "Atk", "Def", "MoveRange",
-                "JumpForce", "AtkRange", "SkillGaugeMax", "SkillGaugeRecovery",
-                "ThinkType", "InterceptType", "InterceptGroupId", "InitGridIndex", "InitDir",
+                "Prefab", "Level", "Max_HP", "Atk", "Def", "Move_Range",
+                "Jump_Force", "Atk_Range", "Skill_Gauge_Max", "Skill_Gauge_Recovery",
+                "Think_Type", "Intercept_Type", "Intercept_Group_Id", "Init_Grid_Index", "Init_Dir",
                 "Skill1", "Skill2", "Skill3", "Skill4",
                 "Passive1", "Passive2"
             };
@@ -242,13 +242,13 @@ namespace Frontier.DebugTools.StageEditor
             public bool CanPlaceCharacterAt( int gridIndex, int ownGridIndex = -1 )
             {
                 if( gridIndex == ownGridIndex ) { return true; }
-                if( GridIndexToEnemyListIndex.ContainsKey( gridIndex ) ) { return false; }
+                if( GridIndexToCharacterListIndex.ContainsKey( gridIndex ) ) { return false; }
 
                 return !( IsGridIndexBlocked?.Invoke( gridIndex ) ?? false );
             }
 
             /// <summary>
-            /// キャラクターの各パラメータの編集範囲と参照先を、EnemyParamNames と同じ順で作成します
+            /// キャラクターの各パラメータの編集範囲と参照先を、CharacterParamNames と同じ順で作成します
             /// (新規配置・既存の編集で共有します)
             /// </summary>
             public List<CharacterParamDescriptor> CreateCharacterParamDescriptors( PrefabRegistry prefabReg )
@@ -262,57 +262,57 @@ namespace Frontier.DebugTools.StageEditor
 
                 return new List<CharacterParamDescriptor>
                 {
-                    new CharacterParamDescriptor( "Prefab",             0, maxPrefab,   () => EnemyPrefab,              v => EnemyPrefab              = v ),
-                    new CharacterParamDescriptor( "Level",              1, 99,          () => EnemyLevel,               v => EnemyLevel               = v ),
-                    new CharacterParamDescriptor( "MaxHP",              1, 9999,        () => EnemyMaxHP,               v => EnemyMaxHP               = v ),
-                    new CharacterParamDescriptor( "Atk",                0, 999,         () => EnemyAtk,                 v => EnemyAtk                 = v ),
-                    new CharacterParamDescriptor( "Def",                0, 999,         () => EnemyDef,                 v => EnemyDef                 = v ),
-                    new CharacterParamDescriptor( "MoveRange",          1, 10,          () => EnemyMoveRange,           v => EnemyMoveRange           = v ),
-                    new CharacterParamDescriptor( "JumpForce",          0, 10,          () => EnemyJumpForce,           v => EnemyJumpForce           = v ),
-                    new CharacterParamDescriptor( "AtkRange",           1, 10,          () => EnemyAtkRange,            v => EnemyAtkRange            = v ),
-                    new CharacterParamDescriptor( "SkillGaugeMax",      1, 9999,        () => EnemySkillGaugeMax,       v => EnemySkillGaugeMax       = v ),
-                    new CharacterParamDescriptor( "SkillGaugeRecovery", 0, 999,         () => EnemySkillGaugeRecovery,  v => EnemySkillGaugeRecovery  = v ),
-                    new CharacterParamDescriptor( "ThinkType",          0, ( int ) ThinkingType.NUM - 1,  () => EnemyThinkType,  v => EnemyThinkType  = v ),
+                    new CharacterParamDescriptor( 0, maxPrefab,   () => CharacterPrefab,              v => CharacterPrefab              = v ),
+                    new CharacterParamDescriptor( 1, 99,          () => CharacterLevel,               v => CharacterLevel               = v ),
+                    new CharacterParamDescriptor( 1, 9999,        () => CharacterMaxHP,               v => CharacterMaxHP               = v ),
+                    new CharacterParamDescriptor( 0, 999,         () => CharacterAtk,                 v => CharacterAtk                 = v ),
+                    new CharacterParamDescriptor( 0, 999,         () => CharacterDef,                 v => CharacterDef                 = v ),
+                    new CharacterParamDescriptor( 1, 10,          () => CharacterMoveRange,           v => CharacterMoveRange           = v ),
+                    new CharacterParamDescriptor( 0, 10,          () => CharacterJumpForce,           v => CharacterJumpForce           = v ),
+                    new CharacterParamDescriptor( 1, 10,          () => CharacterAtkRange,            v => CharacterAtkRange            = v ),
+                    new CharacterParamDescriptor( 1, 9999,        () => CharacterSkillGaugeMax,       v => CharacterSkillGaugeMax       = v ),
+                    new CharacterParamDescriptor( 0, 999,         () => CharacterSkillGaugeRecovery,  v => CharacterSkillGaugeRecovery  = v ),
+                    new CharacterParamDescriptor( 0, ( int ) ThinkingType.NUM - 1,  () => CharacterThinkType,  v => CharacterThinkType  = v ),
                     // InterceptType / InterceptGroupId は ThinkType が INTERCEPT の場合のみ有効(無効な間は PREV/NEXT で読み飛ばされる)
-                    new CharacterParamDescriptor( "InterceptType",      0, ( int ) InterceptType.NUM - 1, () => EnemyInterceptType, v => EnemyInterceptType = v ),
-                    new CharacterParamDescriptor( "InterceptGroupId",   0, 99,          () => EnemyInterceptGroupId,    v => EnemyInterceptGroupId    = v ),
+                    new CharacterParamDescriptor( 0, ( int ) InterceptType.NUM - 1, () => CharacterInterceptType, v => CharacterInterceptType = v ),
+                    new CharacterParamDescriptor( 0, 99,          () => CharacterInterceptGroupId,    v => CharacterInterceptGroupId    = v ),
                     // InitGridIndex はカーソル位置から自動設定されるため読み取り専用(Sub3/Sub4 は無効)
-                    new CharacterParamDescriptor( "InitGridIndex",      int.MaxValue, int.MinValue, () => EnemyInitGridIndex, v => { } ),
-                    new CharacterParamDescriptor( "InitDir",            0, 3,           () => EnemyInitDir,             v => EnemyInitDir             = v ),
-                    new CharacterParamDescriptor( "Skill1",             skillMin, skillMax, () => EnemySkill1,          v => EnemySkill1              = v ),
-                    new CharacterParamDescriptor( "Skill2",             skillMin, skillMax, () => EnemySkill2,          v => EnemySkill2              = v ),
-                    new CharacterParamDescriptor( "Skill3",             skillMin, skillMax, () => EnemySkill3,          v => EnemySkill3              = v ),
-                    new CharacterParamDescriptor( "Skill4",             skillMin, skillMax, () => EnemySkill4,          v => EnemySkill4              = v ),
-                    new CharacterParamDescriptor( "Passive1",           passiveMin, passiveMax, () => EnemyPassive1,    v => EnemyPassive1            = v ),
-                    new CharacterParamDescriptor( "Passive2",           passiveMin, passiveMax, () => EnemyPassive2,    v => EnemyPassive2            = v ),
+                    new CharacterParamDescriptor( int.MaxValue, int.MinValue, () => CharacterInitGridIndex, v => { } ),
+                    new CharacterParamDescriptor( 0, 3,           () => CharacterInitDir,             v => CharacterInitDir             = v ),
+                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill1,          v => CharacterSkill1              = v ),
+                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill2,          v => CharacterSkill2              = v ),
+                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill3,          v => CharacterSkill3              = v ),
+                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill4,          v => CharacterSkill4              = v ),
+                    new CharacterParamDescriptor( passiveMin, passiveMax, () => CharacterPassive1,    v => CharacterPassive1            = v ),
+                    new CharacterParamDescriptor( passiveMin, passiveMax, () => CharacterPassive2,    v => CharacterPassive2            = v ),
                 };
             }
 
-            public int GetEnemyParamValue( int index )
+            public int GetCharacterParamValue( int index )
             {
                 return index switch
                 {
-                    ( int ) EditorEnemyParamTag.PREFAB         => EnemyPrefab,
-                    ( int ) EditorEnemyParamTag.LEVEL          => EnemyLevel,
-                    ( int ) EditorEnemyParamTag.MAX_HP         => EnemyMaxHP,
-                    ( int ) EditorEnemyParamTag.ATK            => EnemyAtk,
-                    ( int ) EditorEnemyParamTag.DEF            => EnemyDef,
-                    ( int ) EditorEnemyParamTag.MOVE_RANGE     => EnemyMoveRange,
-                    ( int ) EditorEnemyParamTag.JUMP_FORCE     => EnemyJumpForce,
-                    ( int ) EditorEnemyParamTag.ATK_RANGE      => EnemyAtkRange,
-                    ( int ) EditorEnemyParamTag.SKILL_GAUGE_MAX  => EnemySkillGaugeMax,
-                    ( int ) EditorEnemyParamTag.SKILL_GAUGE_RECOVERY   => EnemySkillGaugeRecovery,
-                    ( int ) EditorEnemyParamTag.THINK_TYPE     => EnemyThinkType,
-                    ( int ) EditorEnemyParamTag.INTERCEPT_TYPE => EnemyInterceptType,
-                    ( int ) EditorEnemyParamTag.INTERCEPT_GROUP_ID => EnemyInterceptGroupId,
-                    ( int ) EditorEnemyParamTag.INIT_GRID_INDEX => EnemyInitGridIndex,
-                    ( int ) EditorEnemyParamTag.INIT_DIR       => EnemyInitDir,
-                    ( int ) EditorEnemyParamTag.SKILL_1        => EnemySkill1,
-                    ( int ) EditorEnemyParamTag.SKILL_2        => EnemySkill2,
-                    ( int ) EditorEnemyParamTag.SKILL_3        => EnemySkill3,
-                    ( int ) EditorEnemyParamTag.SKILL_4        => EnemySkill4,
-                    ( int ) EditorEnemyParamTag.PASSIVE_1      => EnemyPassive1,
-                    ( int ) EditorEnemyParamTag.PASSIVE_2      => EnemyPassive2,
+                    ( int ) EditorCharacterParamTag.PREFAB         => CharacterPrefab,
+                    ( int ) EditorCharacterParamTag.LEVEL          => CharacterLevel,
+                    ( int ) EditorCharacterParamTag.MAX_HP         => CharacterMaxHP,
+                    ( int ) EditorCharacterParamTag.ATK            => CharacterAtk,
+                    ( int ) EditorCharacterParamTag.DEF            => CharacterDef,
+                    ( int ) EditorCharacterParamTag.MOVE_RANGE     => CharacterMoveRange,
+                    ( int ) EditorCharacterParamTag.JUMP_FORCE     => CharacterJumpForce,
+                    ( int ) EditorCharacterParamTag.ATK_RANGE      => CharacterAtkRange,
+                    ( int ) EditorCharacterParamTag.SKILL_GAUGE_MAX  => CharacterSkillGaugeMax,
+                    ( int ) EditorCharacterParamTag.SKILL_GAUGE_RECOVERY   => CharacterSkillGaugeRecovery,
+                    ( int ) EditorCharacterParamTag.THINK_TYPE     => CharacterThinkType,
+                    ( int ) EditorCharacterParamTag.INTERCEPT_TYPE => CharacterInterceptType,
+                    ( int ) EditorCharacterParamTag.INTERCEPT_GROUP_ID => CharacterInterceptGroupId,
+                    ( int ) EditorCharacterParamTag.INIT_GRID_INDEX => CharacterInitGridIndex,
+                    ( int ) EditorCharacterParamTag.INIT_DIR       => CharacterInitDir,
+                    ( int ) EditorCharacterParamTag.SKILL_1        => CharacterSkill1,
+                    ( int ) EditorCharacterParamTag.SKILL_2        => CharacterSkill2,
+                    ( int ) EditorCharacterParamTag.SKILL_3        => CharacterSkill3,
+                    ( int ) EditorCharacterParamTag.SKILL_4        => CharacterSkill4,
+                    ( int ) EditorCharacterParamTag.PASSIVE_1      => CharacterPassive1,
+                    ( int ) EditorCharacterParamTag.PASSIVE_2      => CharacterPassive2,
                     _                                          => 0,
                 };
             }
@@ -320,35 +320,35 @@ namespace Frontier.DebugTools.StageEditor
             /// <summary>
             /// パラメータの表示用文字列を返します。
             /// Prefab は ENEMIES の enum 名、InitDir は Direction の enum 名、Skill1~4 は ActiveSkillID の enum 名で返します。
-            /// 現在の設定では無効なパラメータ(IsEnemyParamEnabled 参照)は "-" を返します。
+            /// 現在の設定では無効なパラメータ(IsCharacterParamEnabled 参照)は "-" を返します。
             /// </summary>
-            public string GetEnemyParamDisplayString( int index )
+            public string GetCharacterParamDisplayString( int index )
             {
-                if ( !IsEnemyParamEnabled( index ) ) return "-";
-                if ( index == ( int ) EditorEnemyParamTag.INTERCEPT_TYPE ) return ( ( InterceptType ) EnemyInterceptType ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.ENEMY ? ( ( ENEMIES ) EnemyPrefab ).ToString() : $"{EditingCharacterTag}_{EnemyPrefab}";
-                if ( index == ( int ) EditorEnemyParamTag.THINK_TYPE  ) return ( ( ThinkingType ) EnemyThinkType ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.INIT_DIR    ) return ( ( Direction ) EnemyInitDir ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.SKILL_1  ) return ( ( ActiveSkillID ) EnemySkill1 ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.SKILL_2  ) return ( ( ActiveSkillID ) EnemySkill2 ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.SKILL_3  ) return ( ( ActiveSkillID ) EnemySkill3 ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.SKILL_4  ) return ( ( ActiveSkillID ) EnemySkill4 ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.PASSIVE_1 ) return ( ( PassiveSkillID ) EnemyPassive1 ).ToString();
-                if ( index == ( int ) EditorEnemyParamTag.PASSIVE_2 ) return ( ( PassiveSkillID ) EnemyPassive2 ).ToString();
-                return GetEnemyParamValue( index ).ToString();
+                if ( !IsCharacterParamEnabled( index ) ) return "-";
+                if ( index == ( int ) EditorCharacterParamTag.INTERCEPT_TYPE ) return ( ( InterceptType ) CharacterInterceptType ).ToString();
+                if ( index == ( int ) EditorCharacterParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.ENEMY ? ( ( ENEMIES ) CharacterPrefab ).ToString() : $"{EditingCharacterTag}_{CharacterPrefab}";
+                if ( index == ( int ) EditorCharacterParamTag.THINK_TYPE  ) return ( ( ThinkingType ) CharacterThinkType ).ToString();
+                if ( index == ( int ) EditorCharacterParamTag.INIT_DIR    ) return ( ( Direction ) CharacterInitDir ).ToString();
+                if ( index == ( int ) EditorCharacterParamTag.SKILL_1  ) return ( ( ActiveSkillID ) CharacterSkill1 ).ToString();
+                if ( index == ( int ) EditorCharacterParamTag.SKILL_2  ) return ( ( ActiveSkillID ) CharacterSkill2 ).ToString();
+                if ( index == ( int ) EditorCharacterParamTag.SKILL_3  ) return ( ( ActiveSkillID ) CharacterSkill3 ).ToString();
+                if ( index == ( int ) EditorCharacterParamTag.SKILL_4  ) return ( ( ActiveSkillID ) CharacterSkill4 ).ToString();
+                if ( index == ( int ) EditorCharacterParamTag.PASSIVE_1 ) return ( ( PassiveSkillID ) CharacterPassive1 ).ToString();
+                if ( index == ( int ) EditorCharacterParamTag.PASSIVE_2 ) return ( ( PassiveSkillID ) CharacterPassive2 ).ToString();
+                return GetCharacterParamValue( index ).ToString();
             }
 
             /// <summary>
             /// 指定のパラメータを、編集中の陣営で扱うか(一覧に表示するか)を返します。
             /// 思考タイプ・迎撃の設定は敵の AI のための項目のため、味方では扱いません
             /// </summary>
-            public bool IsEnemyParamShown( int index )
+            public bool IsCharacterParamShown( int index )
             {
                 if ( EditingCharacterTag == CHARACTER_TAG.ENEMY ) return true;
 
-                return index != ( int ) EditorEnemyParamTag.THINK_TYPE
-                    && index != ( int ) EditorEnemyParamTag.INTERCEPT_TYPE
-                    && index != ( int ) EditorEnemyParamTag.INTERCEPT_GROUP_ID;
+                return index != ( int ) EditorCharacterParamTag.THINK_TYPE
+                    && index != ( int ) EditorCharacterParamTag.INTERCEPT_TYPE
+                    && index != ( int ) EditorCharacterParamTag.INTERCEPT_GROUP_ID;
             }
 
             /// <summary>
@@ -356,14 +356,14 @@ namespace Frontier.DebugTools.StageEditor
             /// InterceptType は ThinkType が INTERCEPT の場合のみ、
             /// InterceptGroupId は更に InterceptType が GROUP の場合のみ有効です。
             /// </summary>
-            public bool IsEnemyParamEnabled( int index )
+            public bool IsCharacterParamEnabled( int index )
             {
-                if ( !IsEnemyParamShown( index ) ) return false;
+                if ( !IsCharacterParamShown( index ) ) return false;
 
-                bool isIntercept = ( EnemyThinkType == ( int ) ThinkingType.INTERCEPT );
+                bool isIntercept = ( CharacterThinkType == ( int ) ThinkingType.INTERCEPT );
 
-                if ( index == ( int ) EditorEnemyParamTag.INTERCEPT_TYPE )     return isIntercept;
-                if ( index == ( int ) EditorEnemyParamTag.INTERCEPT_GROUP_ID ) return isIntercept && EnemyInterceptType == ( int ) InterceptType.GROUP;
+                if ( index == ( int ) EditorCharacterParamTag.INTERCEPT_TYPE )     return isIntercept;
+                if ( index == ( int ) EditorCharacterParamTag.INTERCEPT_GROUP_ID ) return isIntercept && CharacterInterceptType == ( int ) InterceptType.GROUP;
                 return true;
             }
 
@@ -371,11 +371,11 @@ namespace Frontier.DebugTools.StageEditor
             /// 指定のパラメータから direction(-1:前 / +1:次) の方向にある、最も近い有効なパラメータのインデックスを返します。
             /// 無効なパラメータは読み飛ばします。該当するものが無い場合は index をそのまま返します。
             /// </summary>
-            public int FindEnabledEnemyParamIndex( int index, int direction )
+            public int FindEnabledCharacterParamIndex( int index, int direction )
             {
-                for ( int i = index + direction; 0 <= i && i < ( int ) EditorEnemyParamTag.NUM; i += direction )
+                for ( int i = index + direction; 0 <= i && i < ( int ) EditorCharacterParamTag.NUM; i += direction )
                 {
-                    if ( IsEnemyParamEnabled( i ) ) return i;
+                    if ( IsCharacterParamEnabled( i ) ) return i;
                 }
 
                 return index;

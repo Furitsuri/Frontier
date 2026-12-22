@@ -66,7 +66,7 @@ namespace Frontier.DebugTools.StageEditor
             else if ( _subMode == SubMode.EditExisting ) _existingEdit?.Update();
 
             // カーソル位置の敵有無をフレームごとに更新
-            if ( _refParams != null ) _refParams.EnemyAtCursor = IsEnemyAtCursor();
+            if ( _refParams != null ) _refParams.CharacterAtCursor = IsEnemyAtCursor();
 
             // カーソルモード中、カーソルが敵の上に移動したタイミングでパラメータ表示を更新
             if ( _subMode == SubMode.Cursor && _refParams != null && _gridCursorCtrl != null )
@@ -75,9 +75,9 @@ namespace Frontier.DebugTools.StageEditor
                 if ( gridIndex != _prevCursorIndex )
                 {
                     _prevCursorIndex = gridIndex;
-                    if ( _refParams.GridIndexToEnemyListIndex.ContainsKey( gridIndex ) )
+                    if ( _refParams.GridIndexToCharacterListIndex.ContainsKey( gridIndex ) )
                     {
-                        _refParams.TryLoadEnemyAtGridIndex?.Invoke( gridIndex );
+                        _refParams.TryLoadCharacterAtGridIndex?.Invoke( gridIndex );
                     }
                 }
             }
@@ -243,7 +243,7 @@ namespace Frontier.DebugTools.StageEditor
 
             // 削除によりカーソル下の敵有無・パラメータ表示・ボタン活性が変わるため更新
             _prevCursorIndex = -1;
-            if ( _refParams != null ) _refParams.EnemyAtCursor = IsEnemyAtCursor();
+            if ( _refParams != null ) _refParams.CharacterAtCursor = IsEnemyAtCursor();
             RefreshInputCodes?.Invoke();
         }
 
@@ -279,7 +279,7 @@ namespace Frontier.DebugTools.StageEditor
 
             // プレハブの番号は陣営ごとに別の一覧を指すため、陣営が変わる場合は先頭から選び直す
             _refParams.EditingCharacterTag = tag;
-            _refParams.EnemyPrefab         = 0;
+            _refParams.CharacterPrefab         = 0;
         }
 
         private void EnterNewPlacement()
@@ -295,8 +295,8 @@ namespace Frontier.DebugTools.StageEditor
         private void EnterEditExisting()
         {
             int gridIndex = _gridCursorCtrl.GetGridCursorX() + _gridCursorCtrl.GetGridCursorY() * _refParams.Col;
-            _refParams.TryLoadEnemyAtGridIndex?.Invoke( gridIndex );
-            _refParams.EditingEnemyGridIndex = gridIndex;
+            _refParams.TryLoadCharacterAtGridIndex?.Invoke( gridIndex );
+            _refParams.EditingCharacterGridIndex = gridIndex;
 
             _subMode = SubMode.EditExisting;
             _existingEdit.RefreshInputCodes = RefreshInputCodes;
@@ -312,11 +312,11 @@ namespace Frontier.DebugTools.StageEditor
                         _refParams.GridIndexToCharacter.Remove( gridIndex );
                         _refParams.GridIndexToCharacter[newGridIndex] = movedChar;
                     }
-                    // GridIndexToEnemyListIndex のキーを更新
-                    if ( _refParams.GridIndexToEnemyListIndex.TryGetValue( gridIndex, out int listIdx ) )
+                    // GridIndexToCharacterListIndex のキーを更新
+                    if ( _refParams.GridIndexToCharacterListIndex.TryGetValue( gridIndex, out int listIdx ) )
                     {
-                        _refParams.GridIndexToEnemyListIndex.Remove( gridIndex );
-                        _refParams.GridIndexToEnemyListIndex[newGridIndex] = listIdx;
+                        _refParams.GridIndexToCharacterListIndex.Remove( gridIndex );
+                        _refParams.GridIndexToCharacterListIndex[newGridIndex] = listIdx;
                     }
                 }
                 ReturnToCursor();
@@ -345,7 +345,7 @@ namespace Frontier.DebugTools.StageEditor
         private void SyncRefParamsFlags()
         {
             if ( _refParams == null ) return;
-            _refParams.EnemySubModeActive      = _subMode == SubMode.NewPlacement || _subMode == SubMode.EditExisting;
+            _refParams.CharacterSubModeActive      = _subMode == SubMode.NewPlacement || _subMode == SubMode.EditExisting;
             _refParams.IsSelectingCharacterTag = _subMode == SubMode.SelectTag;
         }
 
@@ -355,7 +355,7 @@ namespace Frontier.DebugTools.StageEditor
         {
             if ( _refParams == null || _gridCursorCtrl == null ) return false;
             int gridIndex = _gridCursorCtrl.GetGridCursorX() + _gridCursorCtrl.GetGridCursorY() * _refParams.Col;
-            return _refParams.GridIndexToEnemyListIndex.ContainsKey( gridIndex );
+            return _refParams.GridIndexToCharacterListIndex.ContainsKey( gridIndex );
         }
     }
 }

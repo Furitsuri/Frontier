@@ -166,7 +166,7 @@ namespace Frontier.DebugTools.StageEditor
                 ( ( TileType )refParams.SelectedType ).ToString(),
                 refParams.Col.ToString(),
                 refParams.MaxDeployableUnits.ToString(),
-                StageEditRefParams.EnemyParamNames[refParams.SelectedEnemyParamIndex],              // 選択中パラメータ名
+                StageEditRefParams.CharacterParamNames[refParams.SelectedCharacterParamIndex],              // 選択中パラメータ名
                 StageEditRefParams.StagePropParamNames[refParams.SelectedStagePropParamIndex],      // 選択中パラメータ名
                 StageEditRefParams.BackgroundColorParamNames[refParams.SelectedBackgroundColorParamIndex], // 選択中チャンネル名
             };
@@ -176,7 +176,7 @@ namespace Frontier.DebugTools.StageEditor
                 refParams.SelectedHeight.ToString(),
                 refParams.Row.ToString(),
                 "",
-                refParams.GetEnemyParamDisplayString( refParams.SelectedEnemyParamIndex ),          // 選択中パラメータ値
+                refParams.GetCharacterParamDisplayString( refParams.SelectedCharacterParamIndex ),          // 選択中パラメータ値
                 refParams.GetStagePropParamDisplayString( refParams.SelectedStagePropParamIndex ),  // 選択中パラメータ値
                 refParams.GetBackgroundColorParamDisplayString( refParams.SelectedBackgroundColorParamIndex ), // 選択中チャンネル値
             };
@@ -196,14 +196,14 @@ namespace Frontier.DebugTools.StageEditor
             // EDIT_ENEMY モード中はサブモードに応じてパネル表示を切り替える
             if ( mode == StageEditMode.EDIT_ENEMY )
             {
-                bool showEditParam = refParams.EnemySubModeActive;
+                bool showEditParam = refParams.CharacterSubModeActive;
                 // 新規配置する陣営の選択中は、その一覧と重ならないよう隠す
-                bool showParamList = !refParams.IsSelectingCharacterTag && ( refParams.EnemySubModeActive || refParams.EnemyAtCursor );
+                bool showParamList = !refParams.IsSelectingCharacterTag && ( refParams.CharacterSubModeActive || refParams.CharacterAtCursor );
 
                 _editParamImage.SetActive( showEditParam );
                 if ( _enemyParamListPanel != null ) _enemyParamListPanel.SetActive( showParamList );
 
-                if ( showParamList ) UpdateEnemyParamListView( refParams );
+                if ( showParamList ) UpdateCharacterParamListView( refParams );
             }
 
             // EDIT_STAGE_PROP モード中はサブモードに応じてパネル表示を切り替える
@@ -222,11 +222,11 @@ namespace Frontier.DebugTools.StageEditor
         /// <summary>
         /// 敵パラメータ一覧ウィンドウの全行テキストと選択ハイライトを更新します。
         /// </summary>
-        public void UpdateEnemyParamListView( StageEditRefParams refParams )
+        public void UpdateCharacterParamListView( StageEditRefParams refParams )
         {
             if ( _enemyParamValueTexts == null || _enemyParamNameTexts == null ) return;
 
-            int selected = refParams.SelectedEnemyParamIndex;
+            int selected = refParams.SelectedCharacterParamIndex;
             int shownRowCount = 0;
 
             if ( _enemyParamHeaderText != null )
@@ -235,27 +235,28 @@ namespace Frontier.DebugTools.StageEditor
                 _enemyParamHeaderText.text = _enemyParamHeader.Replace( "ENEMY", refParams.EditingCharacterTag.ToString() );
             }
 
-            for ( int i = 0; i < StageEditRefParams.EnemyParamNames.Length; i++ )
+            for ( int i = 0; i < StageEditRefParams.CharacterParamNames.Length; i++ )
             {
                 // 編集中の陣営で扱わない項目の行は隠し、残りの行を詰めて並べる
-                bool isShown = refParams.IsEnemyParamShown( i );
-                if ( !LayoutEnemyParamRow( i, isShown, shownRowCount ) ) continue;
+                bool isShown = refParams.IsCharacterParamShown( i );
+                if ( !LayoutCharacterParamRow( i, isShown, shownRowCount ) ) continue;
                 if ( !isShown ) continue;
                 ++shownRowCount;
 
                 bool isSelected = ( i == selected );
-                bool isEnabled  = refParams.IsEnemyParamEnabled( i );   // 現在の設定では無効なパラメータは暗く表示する
+                bool isEnabled  = refParams.IsCharacterParamEnabled( i );   // 現在の設定では無効なパラメータは暗く表示する
 
                 // 値テキスト更新
                 if ( i < _enemyParamValueTexts.Length && _enemyParamValueTexts[i] != null )
                 {
-                    _enemyParamValueTexts[i].text  = refParams.GetEnemyParamDisplayString( i );
+                    _enemyParamValueTexts[i].text  = refParams.GetCharacterParamDisplayString( i );
                     _enemyParamValueTexts[i].color = !isEnabled ? ColorParamDisabled : isSelected ? ColorValueSelected : ColorValueUnselected;
                 }
 
                 // 名前テキストのハイライト
                 if ( i < _enemyParamNameTexts.Length && _enemyParamNameTexts[i] != null )
                 {
+                    _enemyParamNameTexts[i].text  = StageEditRefParams.CharacterParamNames[i];
                     _enemyParamNameTexts[i].color = !isEnabled ? ColorParamDisabled : isSelected ? ColorParamSelected : ColorParamUnselected;
                 }
 
@@ -284,11 +285,11 @@ namespace Frontier.DebugTools.StageEditor
         /// <param name="isShown">行を表示するか</param>
         /// <param name="shownRowIndex">表示する行の中での並び順</param>
         /// <returns>行が存在するか</returns>
-        private bool LayoutEnemyParamRow( int index, bool isShown, int shownRowIndex )
+        private bool LayoutCharacterParamRow( int index, bool isShown, int shownRowIndex )
         {
             if ( index >= _enemyParamNameTexts.Length || _enemyParamNameTexts[index] == null ) return false;
 
-            CacheEnemyParamRowLayout();
+            CacheCharacterParamRowLayout();
 
             var row = ( RectTransform ) _enemyParamNameTexts[index].transform.parent;
             row.gameObject.SetActive( isShown );
@@ -301,7 +302,7 @@ namespace Frontier.DebugTools.StageEditor
             return true;
         }
 
-        private void CacheEnemyParamRowLayout()
+        private void CacheCharacterParamRowLayout()
         {
             if ( _enemyParamRowLayoutCached ) return;
 
@@ -336,6 +337,7 @@ namespace Frontier.DebugTools.StageEditor
 
                 if ( i < _stagePropParamNameTexts.Length && _stagePropParamNameTexts[i] != null )
                 {
+                    _stagePropParamNameTexts[i].text  = StageEditRefParams.StagePropParamNames[i];
                     _stagePropParamNameTexts[i].color = isSelected ? ColorParamSelected : ColorParamUnselected;
                 }
 

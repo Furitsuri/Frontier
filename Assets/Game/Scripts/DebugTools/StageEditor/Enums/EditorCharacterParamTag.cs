@@ -2,7 +2,7 @@
 
 namespace Frontier.DebugTools.StageEditor
 {
-    public enum EditorEnemyParamTag : int
+    public enum EditorCharacterParamTag : int
     {
         PREFAB = 0,
         LEVEL,
