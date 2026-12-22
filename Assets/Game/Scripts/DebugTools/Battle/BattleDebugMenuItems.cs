@@ -17,6 +17,7 @@ namespace Frontier.DebugTools.Battle
     {
         [Inject] private DebugMenuItemRegistry _registry    = null;
         [Inject] private DebugSettings _settings            = null;
+        [Inject] private MoraleHandler _moraleHdlr          = null;
 
         private BattleCharacterCoordinator _btlCharaCdr = null;
         private Character _target                       = null;    // 「選択中キャラクター」ページの項目の操作対象
@@ -34,6 +35,8 @@ namespace Frontier.DebugTools.Battle
 
             RegisterDisplayItems();
             RegisterCheatItems();
+            RegisterMoraleItems( CHARACTER_TAG.PLAYER );
+            RegisterMoraleItems( CHARACTER_TAG.ENEMY );
             RegisterSelectedCharacterItems();
         }
 
@@ -62,6 +65,27 @@ namespace Frontier.DebugTools.Battle
 
             _registry.Register( this, new DebugToggleItem( page, "PLAYER ONE HIT KILL", () => _settings.PlayerOneHitKill, v => _settings.PlayerOneHitKill = v ) );
             _registry.Register( this, new DebugToggleItem( page, "PLAYER NO DAMAGE",    () => _settings.PlayerNoDamage,   v => _settings.PlayerNoDamage   = v ) );
+        }
+
+        /// <summary>
+        /// 指定の陣営の、士気値と士気レベルを操作する項目を登録します。
+        /// 士気レベルは士気値から求まるため、士気値を変更するとレベルも連動します。
+        /// レベルを変更した場合は、士気値をそのレベルになる最低値に設定します
+        /// </summary>
+        private void RegisterMoraleItems( CHARACTER_TAG tag )
+        {
+            var page = BattleDebugMenuPages.MORALE;
+
+            _registry.Register( this, new DebugIntItem( page, $"{tag} MORALE",
+                () => _moraleHdlr.GetMorale( tag ),
+                v => _moraleHdlr.SetMorale( tag, v ),
+                () => 0,
+                () => Constants.MORALE_MAX ) );
+            _registry.Register( this, new DebugIntItem( page, $"{tag} LEVEL",
+                () => _moraleHdlr.GetMoraleLevel( tag ),
+                v => _moraleHdlr.SetMorale( tag, MoraleHandler.GetMinMoraleOfLevel( v ) ),
+                () => 0,
+                () => Constants.MORALE_LEVEL_MAX ) );
         }
 
         private void RegisterSelectedCharacterItems()

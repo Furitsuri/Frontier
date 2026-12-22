@@ -67,6 +67,15 @@ namespace Frontier.Battle
         }
 
         /// <summary>
+        /// 指定の士気レベルになる士気の最低値を取得します
+        /// </summary>
+        /// <param name="level">士気レベル(0～MORALE_LEVEL_MAX)</param>
+        public static int GetMinMoraleOfLevel( int level )
+        {
+            return ( level <= 0 ) ? 0 : MORALE_LEVEL_THRESHOLDS[level - 1];
+        }
+
+        /// <summary>
         /// 指定の陣営の士気を増減させます。結果は0～最大値の範囲に収めます。
         /// 士気を持たない陣営(OTHER)を指定した場合は何もしません(呼び出し元が陣営を区別せずに呼べるようにするため)
         /// </summary>
@@ -76,8 +85,18 @@ namespace Frontier.Battle
         {
             if( !HasMorale( tag ) ) { return; }
 
-            int morale = Mathf.Clamp( _morales[tag] + amount, 0, MORALE_MAX );
-            if( morale == _morales[tag] ) { return; }
+            SetMorale( tag, GetMorale( tag ) + amount );
+        }
+
+        /// <summary>
+        /// 指定の陣営の士気を設定します。0～最大値の範囲に収めます
+        /// </summary>
+        /// <param name="tag">士気を持つ陣営(PLAYERまたはENEMY)</param>
+        /// <param name="morale">設定する値</param>
+        public void SetMorale( CHARACTER_TAG tag, int morale )
+        {
+            morale = Mathf.Clamp( morale, 0, MORALE_MAX );
+            if( morale == GetMorale( tag ) ) { return; }
 
             _morales[tag] = morale;
             OnChanged?.Invoke();
