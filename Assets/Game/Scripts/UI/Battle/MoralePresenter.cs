@@ -2,6 +2,7 @@
 using Frontier.Entities;
 using Frontier.StateMachine;
 using Zenject;
+using static Constants;
 
 namespace Frontier.UI
 {
@@ -16,6 +17,19 @@ namespace Frontier.UI
         public void Setup()
         {
             _moraleHdlr.OnChanged += Refresh;
+            PlaceLevelTicks();
+        }
+
+        /// <summary>
+        /// ゲージの目盛りを、士気レベルが上がる士気の値の位置に合わせます(最大のレベルはゲージの端のため、目盛りはありません)
+        /// </summary>
+        private void PlaceLevelTicks()
+        {
+            for( int level = 1; level < MORALE_LEVEL_MAX; ++level )
+            {
+                float ratio = ( float ) MoraleHandler.GetMinMoraleOfLevel( level ) / MORALE_MAX;
+                _uiSystem.BattleUi.MoraleGauge.SetLevelTickRatio( level, ratio );
+            }
         }
 
         /// <summary>

@@ -24,6 +24,9 @@ namespace Frontier.UI
         {
             [Tooltip( "士気ゲージ。Fill Amountは戦闘開始時に士気の初期値で上書きされます" )]
             public Image Fill;
+            [Tooltip( "士気レベルが上がる位置を示す目盛り。先頭からレベル1、2の順に設定します(最大のレベルはゲージの端のため不要です)。" +
+                      "Fillの子とし、位置は戦闘開始時に士気レベルの閾値に合わせられます" )]
+            public RectTransform[] LevelTicks;
             [Tooltip( "士気レベルのローマ数字。画像は士気レベルに応じて差し替えられます" )]
             public Image LevelNumeral;
             [Tooltip( "枠の周囲のエフェクト。色はこのImageのColorで、激しさは士気レベルごとのマテリアルで設定します" )]
@@ -69,6 +72,17 @@ namespace Frontier.UI
         }
 
         /// <summary>
+        /// 指定した士気レベルの目盛りの位置を、両陣営とも設定します
+        /// </summary>
+        /// <param name="level">士気レベル(1～MORALE_LEVEL_MAX - 1)</param>
+        /// <param name="ratio">ゲージの最大値に対する割合(0で中央側の端、1で外側の端)</param>
+        public void SetLevelTickRatio( int level, float ratio )
+        {
+            SetTickRatio( _player.LevelTicks[level - 1], ratio );
+            SetTickRatio( _enemy.LevelTicks[level - 1], ratio );
+        }
+
+        /// <summary>
         /// 指定した陣営の士気レベルの表示(ローマ数字とエフェクト)を設定します
         /// </summary>
         /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
@@ -89,6 +103,13 @@ namespace Frontier.UI
         public void Hide()
         {
             gameObject.SetActive( false );
+        }
+
+        private static void SetTickRatio( RectTransform tick, float ratio )
+        {
+            // ゲージは右端が最小(敵側は親ごと左右反転)のため、右端からの割合とする
+            tick.anchorMin = new Vector2( 1f - ratio, tick.anchorMin.y );
+            tick.anchorMax = new Vector2( 1f - ratio, tick.anchorMax.y );
         }
 
         private SideView GetSide( CHARACTER_TAG tag )
