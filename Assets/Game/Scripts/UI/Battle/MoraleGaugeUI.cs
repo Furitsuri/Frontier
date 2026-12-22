@@ -13,9 +13,9 @@ namespace Frontier.UI
     /// </summary>
     public class MoraleGaugeUI : UiMonoBehaviour
     {
-        [Tooltip( "味方の士気ゲージ。士気の処理が未実装の間は、プレハブに設定したFill Amountがそのまま表示されます" )]
+        [Tooltip( "味方の士気ゲージ。Fill Amountは戦闘開始時に士気の初期値で上書きされます" )]
         [SerializeField] private Image _playerFill;
-        [Tooltip( "敵の士気ゲージ。士気の処理が未実装の間は、プレハブに設定したFill Amountがそのまま表示されます" )]
+        [Tooltip( "敵の士気ゲージ。Fill Amountは戦闘開始時に士気の初期値で上書きされます" )]
         [SerializeField] private Image _enemyFill;
 
         /// <summary>

@@ -35,6 +35,10 @@ static public class Constants
     public const int STATUS_POINT_MAX = 999;
     // キャラクターのスキルゲージの最大数
     public const int SKILL_GAUGE_MAX = 10;
+    // 戦闘中の陣営ごとの士気の最大値(最小値は0)
+    public const int MORALE_MAX = 100;
+    // 戦闘開始時の士気の値
+    public const int MORALE_INITIAL = 50;
     // 1グリッドに隣接するグリッドの最大数
     public const int NEIGHBORING_GRID_MAX_NUM = 4;
     // 経路探索におけるルートインデックス最大保持数
