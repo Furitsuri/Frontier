@@ -71,6 +71,9 @@ namespace Frontier.UI
         [Header( "BattleAnimaUI" )]
         public BattleAnimaUI BattleAnima;         // 戦闘中に獲得したアニマの常時表示
 
+        [Header( "MoraleGaugeUI" )]
+        public MoraleGaugeUI MoraleGauge;         // 画面上部に常時表示する、味方と敵の士気ゲージ
+
         [Header( "AnimaRewardEffectGroupView" )]
         public AnimaRewardEffectGroupView AnimaRewardEffects; // アニマ獲得エフェクトの生成・管理（EffectLayerに配置）
 
@@ -98,6 +101,7 @@ namespace Frontier.UI
             ConfirmTurnEnd?.Setup();
             Phase?.Setup();
             BattleAnima?.Setup();
+            MoraleGauge?.Setup();
             StageClear?.Setup();
             StageResult?.Setup();
             GameOver?.Setup();
@@ -317,13 +321,14 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// ステージクリア演出を開始し、あわせて戦闘中アニマ表示・味方/敵のバトルパラメータUIを
+        /// ステージクリア演出を開始し、あわせて戦闘中アニマ表示・士気ゲージ・味方/敵のバトルパラメータUIを
         /// 非表示にします(演出中に余計なHUDが写り込まないようにするため)。
         /// </summary>
         public void StartStageClearAnim()
         {
             StageClear.StartAnim();
             BattleAnima.Hide();
+            MoraleGauge.Hide();
             SetActiveLeftParameterWindow( false );
             SetActiveRightParameterWindow( false );
         }
@@ -334,12 +339,13 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// ゲームオーバー演出を開始し、あわせて味方/敵のバトルパラメータUIを非表示にします
+        /// ゲームオーバー演出を開始し、あわせて士気ゲージ・味方/敵のバトルパラメータUIを非表示にします
         /// (StartStageClearAnimと同様、演出中に余計なHUDが写り込まないようにするため)。
         /// </summary>
         public void StartGameOverAnim()
         {
             GameOver.StartAnim();
+            MoraleGauge.Hide();
             SetActiveLeftParameterWindow( false );
             SetActiveRightParameterWindow( false );
         }
