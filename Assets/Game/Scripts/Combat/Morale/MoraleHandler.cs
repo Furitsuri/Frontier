@@ -10,6 +10,7 @@ namespace Frontier.Battle
     /// 戦闘中の各陣営の士気を保持し、増減を行います。
     /// 士気を持つのは味方(PLAYER)と敵(ENEMY)のみで、第三勢力(OTHER)は持ちません。
     /// 両陣営の士気は独立しており、一方の増減がもう一方に影響することはありません(両方が高い・低い状態もあり得ます)。
+    /// 士気の値に応じて、陣営ごとの士気レベル(0～MORALE_LEVEL_MAX)が決まります。
     /// 値の変化はOnChangedで通知します(画面上部の士気ゲージの表示はMoralePresenterが行います)。
     /// </summary>
     public class MoraleHandler
@@ -49,6 +50,20 @@ namespace Frontier.Battle
         public float GetMoraleRatio( CHARACTER_TAG tag )
         {
             return ( float ) GetMorale( tag ) / MORALE_MAX;
+        }
+
+        /// <summary>
+        /// 指定の陣営の士気レベル(0～MORALE_LEVEL_MAX)を取得します。
+        /// 士気の値から毎回求めるため、士気が下がった場合はレベルも下がります
+        /// </summary>
+        /// <param name="tag">士気を持つ陣営(PLAYERまたはENEMY)</param>
+        public int GetMoraleLevel( CHARACTER_TAG tag )
+        {
+            int morale  = GetMorale( tag );
+            int level   = 0;
+            while( level < MORALE_LEVEL_MAX && MORALE_LEVEL_THRESHOLDS[level] <= morale ) { ++level; }
+
+            return level;
         }
 
         /// <summary>
