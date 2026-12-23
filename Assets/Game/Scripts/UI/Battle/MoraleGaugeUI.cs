@@ -24,7 +24,7 @@ namespace Frontier.UI
         {
             [Tooltip( "士気ゲージ。Fill Amountは戦闘開始時に士気の初期値で上書きされます" )]
             public Image Fill;
-            [Tooltip( "士気レベルが上がる位置を示す目盛り。先頭からレベル1、2の順に設定します(最大のレベルはゲージの端のため不要です)。" +
+            [Tooltip( "士気レベルが上がる位置を示す目盛り。先頭からレベル2、3の順に設定します(レベル1と最大のレベルはゲージの両端のため不要です)。" +
                       "Fillの子とし、位置は戦闘開始時に士気レベルの閾値に合わせられます" )]
             public RectTransform[] LevelTicks;
             [Tooltip( "士気レベルのローマ数字。画像は士気レベルに応じて差し替えられます" )]
@@ -47,7 +47,7 @@ namespace Frontier.UI
 
         [SerializeField] private SideView _player;
         [SerializeField] private SideView _enemy;
-        [Tooltip( "士気レベルごとの見た目。先頭からレベル0、1、2、3の順に設定します" )]
+        [Tooltip( "士気レベルごとの見た目。先頭からレベル0、1、2、3、4の順に設定します" )]
         [SerializeField] private LevelAppearance[] _levels;
 
         /// <summary>
@@ -74,12 +74,12 @@ namespace Frontier.UI
         /// <summary>
         /// 指定した士気レベルの目盛りの位置を、両陣営とも設定します
         /// </summary>
-        /// <param name="level">士気レベル(1～MORALE_LEVEL_MAX - 1)</param>
+        /// <param name="level">士気レベル(2～MORALE_LEVEL_MAX - 1)</param>
         /// <param name="ratio">ゲージの最大値に対する割合(0で中央側の端、1で外側の端)</param>
         public void SetLevelTickRatio( int level, float ratio )
         {
-            SetTickRatio( _player.LevelTicks[level - 1], ratio );
-            SetTickRatio( _enemy.LevelTicks[level - 1], ratio );
+            SetTickRatio( _player.LevelTicks[level - 2], ratio );
+            SetTickRatio( _enemy.LevelTicks[level - 2], ratio );
         }
 
         /// <summary>

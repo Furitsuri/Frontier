@@ -40,9 +40,9 @@ static public class Constants
     // 戦闘開始時の士気の値
     public const int MORALE_INITIAL = 50;
     // 士気レベルの最大値(最小値は0)
-    public const int MORALE_LEVEL_MAX = 3;
-    // 士気レベルが1、2、3になる士気の値(先頭の値未満の場合はレベル0)
-    static public readonly int[] MORALE_LEVEL_THRESHOLDS = new int[MORALE_LEVEL_MAX] { 34, 67, 100 };
+    public const int MORALE_LEVEL_MAX = 4;
+    // 士気レベルが1、2、3、4になる士気の値(先頭の値未満、つまり士気が0の場合はレベル0)
+    static public readonly int[] MORALE_LEVEL_THRESHOLDS = new int[MORALE_LEVEL_MAX] { 1, 34, 67, 100 };
     // 1グリッドに隣接するグリッドの最大数
     public const int NEIGHBORING_GRID_MAX_NUM = 4;
     // 経路探索におけるルートインデックス最大保持数

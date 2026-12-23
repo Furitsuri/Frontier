@@ -129,7 +129,9 @@ namespace Frontier.Entities
         {
             _modifiedParam.Atk = CalculateModifiedAtk( ownerStatus, _skillModifiedParam.AtkMagnification );
             _modifiedParam.Def = CalculateModifiedDef( ownerStatus, _skillModifiedParam.DefMagnification );
-            _modifiedParam.recoverySkillGauge = Mathf.RoundToInt( MoraleEffectsData.GetValue( PassiveEffectType.SKILL_GAUGE_RECOVERY, _moraleLevel ) );
+            // 補正で回復量が負になり、フェーズ開始時にゲージが減ることが無いよう、下げる量は元の回復量までとする
+            int recoveryModifier = Mathf.RoundToInt( MoraleEffectsData.GetValue( PassiveEffectType.SKILL_GAUGE_RECOVERY, _moraleLevel ) );
+            _modifiedParam.recoverySkillGauge = Mathf.Max( recoveryModifier, -ownerStatus.recoverySkillGauge );
         }
 
         /// <summary>

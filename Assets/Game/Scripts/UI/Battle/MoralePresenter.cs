@@ -21,11 +21,12 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// ゲージの目盛りを、士気レベルが上がる士気の値の位置に合わせます(最大のレベルはゲージの端のため、目盛りはありません)
+        /// ゲージの目盛りを、士気レベルが上がる士気の値の位置に合わせます。
+        /// レベル1(士気が1以上)と最大のレベルになる位置はゲージの両端のため、目盛りはありません
         /// </summary>
         private void PlaceLevelTicks()
         {
-            for( int level = 1; level < MORALE_LEVEL_MAX; ++level )
+            for( int level = 2; level < MORALE_LEVEL_MAX; ++level )
             {
                 float ratio = ( float ) MoraleHandler.GetMinMoraleOfLevel( level ) / MORALE_MAX;
                 _uiSystem.BattleUi.MoraleGauge.SetLevelTickRatio( level, ratio );

@@ -8,7 +8,7 @@ namespace Frontier.Battle
     /// <summary>
     /// 士気レベルに応じて、その陣営の全キャラクターに与える効果のデータです。両陣営で共通です。
     /// Resources/MoraleData/MoraleEffectData.jsonを最初のアクセス時に一度だけ読み込みます(UniqueSkillsData等と同じstatic自己ロード)。
-    /// 効果の表現にはPassiveEffectを使用し、その強化段階(Grades)を士気レベルとして扱います(Grades[0]がレベル0、Grades[3]がレベル3の効果量)。
+    /// 効果の表現にはPassiveEffectを使用し、その強化段階(Grades)を士気レベルとして扱います(Grades[0]がレベル0、Grades[4]がレベル4の効果量)。
     /// 効果の種類は複数設定出来ます。効果量を負の値にすると、能力が下がる効果になります。
     /// </summary>
     static public class MoraleEffectsData
