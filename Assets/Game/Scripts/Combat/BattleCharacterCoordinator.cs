@@ -753,7 +753,7 @@ namespace Frontier.Battle
             foreach( var c in _characterDict.GetCharacterList( tag ) )
             {
                 c.BattleLogic.RemoveBuffEffect();
-                c.GetStatusRef.RecoverySkillGauge();
+                c.GetStatusRef.RecoverySkillGauge( c.BattleParams.ModifiedParam.recoverySkillGauge );
             }
         }
 

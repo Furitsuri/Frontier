@@ -399,7 +399,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
         RenderAddValue( _parameterUI.TMPAddAtkValue, modifiedParam.Atk - passiveAtk );
         RenderAddValue( _parameterUI.TMPAddDefValue, modifiedParam.Def - passiveDef );
 
-        _parameterUI.TMPSkillGaugeRecoveryValue.text   = $"+ {status.recoverySkillGauge}";
+        _parameterUI.TMPSkillGaugeRecoveryValue.text   = $"+ {status.recoverySkillGauge + modifiedParam.recoverySkillGauge}";
 
         RenderExpectedHpChange( selectCharacter, status );
 

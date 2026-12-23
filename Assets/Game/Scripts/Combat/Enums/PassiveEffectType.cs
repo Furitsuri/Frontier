@@ -10,6 +10,7 @@
 
         ATK_MAGNIFICATION,  // 攻撃力倍率の加算(Value: 加算する倍率。0.2で+20%)
         DEF_MAGNIFICATION,  // 防御力倍率の加算(Value: 加算する倍率。0.2で+20%)
+        SKILL_GAUGE_RECOVERY,   // スキルゲージ回復量の加算(Value: 加算する量。1で+1)。現在は士気レベルの効果でのみ有効
 
         NUM,
     }

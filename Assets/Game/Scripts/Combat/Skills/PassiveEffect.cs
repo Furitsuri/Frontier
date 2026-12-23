@@ -38,15 +38,15 @@ namespace Frontier.Combat
         }
 
         /// <summary>
-        /// 指定の種類の効果である場合、指定強化段階での倍率を取得します。
+        /// 指定の種類の効果である場合、指定強化段階での効果量(倍率や加算量など、意味は効果の種類による)を取得します。
         /// </summary>
         /// <returns>指定の種類の効果であるか否か</returns>
-        public bool TryGetMagnification( PassiveEffectType effectType, int grade, out float magnification )
+        public bool TryGetValue( PassiveEffectType effectType, int grade, out float value )
         {
-            magnification = 0f;
+            value = 0f;
             if ( EffectType != effectType ) { return false; }
 
-            magnification = GetGradeData( grade ).Value;
+            value = GetGradeData( grade ).Value;
             return true;
         }
     }

@@ -42,17 +42,17 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 指定の士気レベルにおける、指定の種類の効果の倍率(同じ種類の効果が複数ある場合は合計)を取得します。
+        /// 指定の士気レベルにおける、指定の種類の効果量(同じ種類の効果が複数ある場合は合計)を取得します。
         /// 士気の影響を受けない場合(LEVEL_NONE)や、該当する効果が無い場合は0を返します
         /// </summary>
-        static public float GetMagnification( PassiveEffectType effectType, int moraleLevel )
+        static public float GetValue( PassiveEffectType effectType, int moraleLevel )
         {
             if( moraleLevel == LEVEL_NONE ) { return 0f; }
 
             float total = 0f;
             foreach( var effect in _effects )
             {
-                if( effect.TryGetMagnification( effectType, moraleLevel, out float magnification ) ) { total += magnification; }
+                if( effect.TryGetValue( effectType, moraleLevel, out float value ) ) { total += value; }
             }
 
             return total;

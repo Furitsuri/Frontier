@@ -174,12 +174,22 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// スキルゲージをrecoverySkillGaugeの分だけ回復します
+        /// スキルゲージをrecoverySkillGaugeと補正値の分だけ回復します
         /// 基本的に自ターン開始時に呼びます
         /// </summary>
-        public void RecoverySkillGauge()
+        /// <param name="modifiedRecovery">回復値の補正値(BattleParams.ModifiedParam.recoverySkillGauge)</param>
+        public void RecoverySkillGauge( int modifiedRecovery )
         {
-            CurSkillGauge = Mathf.Clamp( CurSkillGauge + recoverySkillGauge, 0, EffectiveMaxSkillGauge );
+            CurSkillGauge = GetRecoveredSkillGauge( modifiedRecovery );
+        }
+
+        /// <summary>
+        /// 次に回復した後のスキルゲージの値を求めます(値は変更しません)
+        /// </summary>
+        /// <param name="modifiedRecovery">回復値の補正値(BattleParams.ModifiedParam.recoverySkillGauge)</param>
+        public int GetRecoveredSkillGauge( int modifiedRecovery )
+        {
+            return Mathf.Clamp( CurSkillGauge + recoverySkillGauge + modifiedRecovery, 0, EffectiveMaxSkillGauge );
         }
 
         /// <summary>

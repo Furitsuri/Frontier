@@ -129,6 +129,7 @@ namespace Frontier.Entities
         {
             _modifiedParam.Atk = CalculateModifiedAtk( ownerStatus, _skillModifiedParam.AtkMagnification );
             _modifiedParam.Def = CalculateModifiedDef( ownerStatus, _skillModifiedParam.DefMagnification );
+            _modifiedParam.recoverySkillGauge = Mathf.RoundToInt( MoraleEffectsData.GetValue( PassiveEffectType.SKILL_GAUGE_RECOVERY, _moraleLevel ) );
         }
 
         /// <summary>
@@ -249,7 +250,7 @@ namespace Frontier.Entities
             magnification = 0f;
             if( !PassiveSkillsData.IsValidSkill( skillID ) ) { return false; }
 
-            return PassiveSkillsData.data[( int ) skillID].Effect.TryGetMagnification( effectType, 0, out magnification );
+            return PassiveSkillsData.data[( int ) skillID].Effect.TryGetValue( effectType, 0, out magnification );
         }
 
         /// <summary>
@@ -261,7 +262,7 @@ namespace Frontier.Entities
             skillID = UniqueSkillsData.GetSkillID( ownerStatus );
             if( !UniqueSkillsData.IsValidSkill( skillID ) ) { return false; }
 
-            return UniqueSkillsData.data[( int ) skillID].Effect.TryGetMagnification( effectType, UniqueSkillsData.GetGrade( ownerStatus.Level ), out magnification );
+            return UniqueSkillsData.data[( int ) skillID].Effect.TryGetValue( effectType, UniqueSkillsData.GetGrade( ownerStatus.Level ), out magnification );
         }
 
         /// <summary>
@@ -269,7 +270,7 @@ namespace Frontier.Entities
         /// </summary>
         private int CalculateMoraleModifiedValue( int baseValue, PassiveEffectType effectType )
         {
-            return CalculateModifiedValue( baseValue, MoraleEffectsData.GetMagnification( effectType, _moraleLevel ) );
+            return CalculateModifiedValue( baseValue, MoraleEffectsData.GetValue( effectType, _moraleLevel ) );
         }
 
         /// <summary>
