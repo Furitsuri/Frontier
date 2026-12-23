@@ -646,7 +646,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 10, y: 35}
+  m_AnchoredPosition: {x: -15, y: 35}
   m_SizeDelta: {x: 100, y: 20}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &683851479611464808
@@ -706,8 +706,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
+  m_fontSize: 26
+  m_fontSizeBase: 26
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -1702,8 +1702,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 90, y: 35}
-  m_SizeDelta: {x: 60, y: 10}
+  m_AnchoredPosition: {x: 62, y: 35}
+  m_SizeDelta: {x: 81, y: 24}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &5516540870121335738
 CanvasRenderer:
@@ -1764,8 +1764,8 @@ MonoBehaviour:
   m_fontSizeBase: 32
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 10
+  m_fontSizeMax: 18
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -1776,7 +1776,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_enableWordWrapping: 1
+  m_enableWordWrapping: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -2626,7 +2626,10 @@ MonoBehaviour:
   TMPAddDefValue: {fileID: 1089318006735132531}
   TMPDiffHPValue: {fileID: 5950143828147103735}
   TMPSkillGaugeRecoveryValue: {fileID: 7810105340773358080}
+  TMPExpValue: {fileID: 0}
+  TMPStatusPointValue: {fileID: 0}
   TargetImage: {fileID: 4641150019702966576}
+  IncomingTargetImage: {fileID: 0}
   SkillGaugeElemImage: {fileID: 4745313940355866525, guid: 6e8c282aefc62124b818c7413ab22981, type: 3}
   PanelTransform: {fileID: 424562847963127913}
   SkillBoxes:
@@ -2634,6 +2637,9 @@ MonoBehaviour:
   - {fileID: 1543654764708229765}
   - {fileID: 3554077870809365091}
   - {fileID: 6751064800324046415}
+  DefeatPreviewOverlay: {fileID: 0}
+  NormalValueColor: {r: 1, g: 1, b: 1, a: 1}
+  PassiveBuffedValueColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!1 &7982945079590382783
 GameObject:
   m_ObjectHideFlags: 0

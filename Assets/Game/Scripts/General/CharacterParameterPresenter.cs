@@ -399,7 +399,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
         RenderAddValue( _parameterUI.TMPAddAtkValue, modifiedParam.Atk - passiveAtk );
         RenderAddValue( _parameterUI.TMPAddDefValue, modifiedParam.Def - passiveDef );
 
-        _parameterUI.TMPSkillGaugeRecoveryValue.text   = $"+ {status.recoverySkillGauge + modifiedParam.recoverySkillGauge}";
+        RenderSkillGaugeRecovery( status.recoverySkillGauge, modifiedParam.recoverySkillGauge );
 
         RenderExpectedHpChange( selectCharacter, status );
 
@@ -504,6 +504,16 @@ public class CharacterParameterPresenter : PhasePresenterBase
 
         _parameterUI.SetAtkValue( status.Atk + passiveAtk, passiveAtk != 0 );
         _parameterUI.SetDefValue( status.Def + passiveDef, passiveDef != 0 );
+    }
+
+    /// <summary>
+    /// スキルゲージの回復量を表示します。士気の効果等による補正がある場合は、補正後の値と補正値を「4( +1 )」の形式で示します。
+    /// </summary>
+    private void RenderSkillGaugeRecovery( int baseRecovery, int modifiedRecovery )
+    {
+        _parameterUI.TMPSkillGaugeRecoveryValue.text = ( modifiedRecovery == 0 )
+            ? $"+ {baseRecovery}"
+            : $"{baseRecovery + modifiedRecovery}({modifiedRecovery:+0;-0})";
     }
 
     /// <summary>
