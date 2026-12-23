@@ -21,6 +21,7 @@ namespace Frontier.Battle
         [Inject] private Frontier.Entities.Ai.AttackTelegraphRegistry _telegraphRegistry = null;
         [Inject] private GroundworkRegistry _groundworkReg                 = null;
         [Inject] private StatusEffectRegistry _statusEffectReg             = null;
+        [Inject] private MoraleHandler _moraleHdlr                         = null;
 #if UNITY_EDITOR
         [InjectOptional] private Frontier.DebugTools.DebugSettings _debugSettings = null;
 #endif // UNITY_EDITOR
@@ -83,6 +84,29 @@ namespace Frontier.Battle
             var status = chara.GetStatusRef;
             CharacterKey charaKey = new CharacterKey( status.characterTag, status.characterIndex );
             _characterDict.Add( in charaKey, chara );
+            ApplyMoraleEffect( chara );
+        }
+
+        /// <summary>
+        /// 戦闘に参加している全キャラクターに、所属陣営の現在の士気レベルの効果を反映します(士気の変化時に呼び出します)
+        /// </summary>
+        public void ApplyMoraleEffects()
+        {
+            foreach( var chara in _characterDict.GetAllCharacters() )
+            {
+                ApplyMoraleEffect( chara );
+            }
+        }
+
+        /// <summary>
+        /// 指定キャラクターに、所属陣営の現在の士気レベルの効果を反映します。士気を持たない陣営(OTHER)の場合は影響を受けません
+        /// </summary>
+        private void ApplyMoraleEffect( Character chara )
+        {
+            var tag         = chara.GetStatusRef.characterTag;
+            int moraleLevel = _moraleHdlr.HasMorale( tag ) ? _moraleHdlr.GetMoraleLevel( tag ) : MoraleEffectsData.LEVEL_NONE;
+
+            chara.BattleParams.SetMoraleLevel( moraleLevel, chara.GetStatusRef );
         }
 
         /// <summary>
@@ -92,6 +116,7 @@ namespace Frontier.Battle
         public void RemoveCharacterFromList( CharacterKey charaKey )
         {
             var chara = UnregisterCharacter( charaKey );
+            chara.BattleParams.SetMoraleLevel( MoraleEffectsData.LEVEL_NONE, chara.GetStatusRef );  // 戦闘から外れるため、士気の影響を取り除く
             chara.OnBattleExit();
         }
 

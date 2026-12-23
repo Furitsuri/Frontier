@@ -117,6 +117,7 @@ namespace Frontier.Battle
             _stgCtrl.Setup();
             _presenter.Setup();
             _btlCameraCtrl.Setup( true, _presenter );
+            _moraleHdlr.OnChanged += OnMoraleChanged;
         }
 
         /// <summary>
@@ -190,6 +191,15 @@ namespace Frontier.Battle
             if( !CanUpdatePhase() ) { return; }
 
             _phaseHandlers[_currentPhase].UpdatePresentation();
+        }
+
+        /// <summary>
+        /// 士気の変化時に、士気レベルの効果を陣営の全キャラクターに反映し、表示中のパラメータも更新します
+        /// </summary>
+        private void OnMoraleChanged()
+        {
+            _btlCharaCdr.ApplyMoraleEffects();
+            _presenter.RefreshParameterWindows();
         }
 
         /// <summary>

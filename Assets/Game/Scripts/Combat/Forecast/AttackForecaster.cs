@@ -32,8 +32,8 @@ namespace Frontier.Combat
 
                 skillModified.AddAtkNum         += skillData.AddAtkNum;
                 skillModified.AtkMagnification  += skillData.AddAtkMag;
-                // BattleParameters.RefreshModifiedParamと同じ算出方法(装備中のパッシブスキルの倍率を含む)で補正値を求める
-                modifiedAtk                     = BattleParameters.CalculateModifiedAtk( attacker.GetStatusRef, skillModified.AtkMagnification );
+                // BattleParameters.RefreshModifiedParamと同じ算出方法(装備中のパッシブスキル・士気レベルの効果を含む)で補正値を求める
+                modifiedAtk                     = attackerParams.CalculateModifiedAtk( attacker.GetStatusRef, skillModified.AtkMagnification );
                 skillGaugeCost                    += skillData.Cost;
             }
 

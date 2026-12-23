@@ -158,7 +158,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
         ApplyBackgroundColor( character );
 
         // キャラクターのパラメータを反映
-        RefreshParamRender( _character, _character.GetStatusRef, _character.BattleParams.ModifiedParam );
+        Refresh();
     }
 
     /// <summary>
@@ -239,7 +239,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
         _parameterUI.IncomingTargetImage.gameObject.SetActive( true );
         _parameterUI.IncomingTargetImage.rectTransform.anchoredPosition = new Vector2( -sign * width, 0f );
 
-        RefreshParamRender( _character, _character.GetStatusRef, _character.BattleParams.ModifiedParam );
+        Refresh();
     }
 
     private void EnsureIncomingCharacterCamera()
@@ -358,6 +358,16 @@ public class CharacterParameterPresenter : PhasePresenterBase
         _parameterUI.ApplyTextColor( totalHpChange );
 
         _parameterUI.SetDefeatPreviewActive( totalHpChange < 0 && status.CurHP + totalHpChange <= 0 );
+    }
+
+    /// <summary>
+    /// 表示中のキャラクターのパラメータを、現在の値で表示し直します(表示中のキャラクターがいない場合は何もしません)
+    /// </summary>
+    public void Refresh()
+    {
+        if( null == _character ) { return; }
+
+        RefreshParamRender( _character, _character.GetStatusRef, _character.BattleParams.ModifiedParam );
     }
 
     public void RefreshParamRender( Character selectCharacter, in Status status, in ModifiedParameter modifiedParam )

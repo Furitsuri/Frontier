@@ -114,6 +114,18 @@ namespace Frontier.Battle
         }
 
         /// <summary>
+        /// 表示中のパラメータウィンドウを、現在の値で表示し直します。
+        /// 士気の変化のように、表示中のキャラクターの操作とは無関係に能力値が変わる場合に呼び出してください
+        /// </summary>
+        public void RefreshParameterWindows()
+        {
+            foreach( var paramPresenter in _parameterPresenters )
+            {
+                paramPresenter.Refresh();
+            }
+        }
+
+        /// <summary>
         /// 表示を更新します。TroopPhaseHandler.UpdatePresentation()から呼ばれるため、
         /// 攻撃・スキルシーケンス実行中(戦闘ルーチンの一時停止中)も毎フレーム呼ばれます。
         /// </summary>

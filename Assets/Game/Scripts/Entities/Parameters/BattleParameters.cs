@@ -1,4 +1,5 @@
-﻿using Frontier.Combat;
+﻿using Frontier.Battle;
+using Frontier.Combat;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -16,6 +17,8 @@ namespace Frontier.Entities
 
         private List<StatusEffect> _appliedStarusEffects    = new List<StatusEffect>();
         private Int64 _appliedSkillBit = 0;
+        // 所属陣営の士気レベル(士気の影響を受けない場合はMoraleEffectsData.LEVEL_NONE)
+        private int _moraleLevel = MoraleEffectsData.LEVEL_NONE;
 
         public ref TemporaryParameter TmpParam => ref _tmpParam;
         public ref ModifiedParameter ModifiedParam => ref _modifiedParam;
@@ -33,6 +36,7 @@ namespace Frontier.Entities
             _skillModifiedParam.Init();
 
             _appliedSkillBit = 0;
+            _moraleLevel     = MoraleEffectsData.LEVEL_NONE;
 
             _appliedStarusEffects.Clear();
         }
@@ -104,7 +108,20 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 補正値(ModifiedParam)を、適用中のスキルの倍率と装備中のパッシブスキルの倍率から算出し直します。
+        /// 所属陣営の士気レベルを設定し、その効果を補正値に反映します(BattleCharacterCoordinatorが陣営の全員に対して呼び出します)。
+        /// </summary>
+        /// <param name="moraleLevel">士気レベル。士気の影響を受けない場合はMoraleEffectsData.LEVEL_NONE</param>
+        /// <param name="ownerStatus">所有キャラクターのステータス</param>
+        public void SetMoraleLevel( int moraleLevel, in Status ownerStatus )
+        {
+            if( _moraleLevel == moraleLevel ) { return; }
+
+            _moraleLevel = moraleLevel;
+            RefreshModifiedParam( ownerStatus );
+        }
+
+        /// <summary>
+        /// 補正値(ModifiedParam)を、適用中のスキルの倍率と装備中のパッシブスキルの倍率、及び士気レベルの効果から算出し直します。
         /// MEMO : パッシブスキルの倍率は保持せず、ここで毎回ステータスの装備内容から求めます。
         ///        そのため攻撃ごとのスキル効果のリセット(ResetAppliedSkills)でも消えず、装備の変更も常に反映されます。
         /// </summary>
@@ -115,7 +132,7 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 攻撃力の補正値を算出します。装備中のパッシブスキルごとの補正値と、スキルによる補正値の合計です。
+        /// 攻撃力の補正値を算出します。装備中のパッシブスキルごとの補正値と、士気レベルによる補正値、スキルによる補正値の合計です。
         /// MEMO : 倍率を全て合算してから整数化すると、小さな補正(例: 基礎値4の+20%)が他の補正の端数と合わせて切り捨てられ、
         ///        効果が無かったことになる場合があるため、パッシブスキルは1つずつ整数化してから合計します。
         ///        これにより、ステータス画面のツールチップに表示する内訳(GetAtkBreakdown)と合計値が一致します。
@@ -123,20 +140,22 @@ namespace Frontier.Entities
         /// </summary>
         /// <param name="ownerStatus">対象キャラクターのステータス</param>
         /// <param name="skillAtkMagnification">スキルによる攻撃力倍率の加算値</param>
-        static public int CalculateModifiedAtk( in Status ownerStatus, float skillAtkMagnification )
+        public int CalculateModifiedAtk( in Status ownerStatus, float skillAtkMagnification )
         {
             return CalculatePassiveModifiedValue( ownerStatus, ownerStatus.Atk, PassiveEffectType.ATK_MAGNIFICATION )
+                 + CalculateMoraleModifiedValue( ownerStatus.Atk, PassiveEffectType.ATK_MAGNIFICATION )
                  + CalculateModifiedValue( ownerStatus.Atk, skillAtkMagnification );
         }
 
         /// <summary>
-        /// 防御力の補正値を算出します。装備中のパッシブスキルごとの補正値と、スキルによる補正値の合計です(CalculateModifiedAtkと同様)。
+        /// 防御力の補正値を算出します。装備中のパッシブスキルごとの補正値と、士気レベルによる補正値、スキルによる補正値の合計です(CalculateModifiedAtkと同様)。
         /// </summary>
         /// <param name="ownerStatus">対象キャラクターのステータス</param>
         /// <param name="skillDefMagnification">スキルによる防御力倍率の加算値</param>
-        static public int CalculateModifiedDef( in Status ownerStatus, float skillDefMagnification )
+        public int CalculateModifiedDef( in Status ownerStatus, float skillDefMagnification )
         {
             return CalculatePassiveModifiedValue( ownerStatus, ownerStatus.Def, PassiveEffectType.DEF_MAGNIFICATION )
+                 + CalculateMoraleModifiedValue( ownerStatus.Def, PassiveEffectType.DEF_MAGNIFICATION )
                  + CalculateModifiedValue( ownerStatus.Def, skillDefMagnification );
         }
 
@@ -152,22 +171,24 @@ namespace Frontier.Entities
         static public int CalculatePassiveModifiedDef( in Status ownerStatus ) => CalculatePassiveModifiedValue( ownerStatus, ownerStatus.Def, PassiveEffectType.DEF_MAGNIFICATION );
 
         /// <summary>
-        /// 現在の攻撃力の補正値(ModifiedParam.Atk)の内訳を、要因(装備中のパッシブスキル→固有スキル→適用中のスキルの順)ごとに求めます。
+        /// 現在の攻撃力の補正値(ModifiedParam.Atk)の内訳を、要因(装備中のパッシブスキル→固有スキル→士気→適用中のスキルの順)ごとに求めます。
         /// 内訳の合計はModifiedParam.Atkと一致します。
         /// </summary>
         public void GetAtkBreakdown( in Status ownerStatus, List<ModifierBreakdown.Entry> dest )
         {
             CollectPassiveBreakdown( ownerStatus, ownerStatus.Atk, PassiveEffectType.ATK_MAGNIFICATION, dest );
+            CollectMoraleBreakdown( ownerStatus.Atk, PassiveEffectType.ATK_MAGNIFICATION, dest );
             CollectAppliedSkillBreakdown( ownerStatus.Atk, true, CalculateModifiedValue( ownerStatus.Atk, _skillModifiedParam.AtkMagnification ), dest );
         }
 
         /// <summary>
-        /// 現在の防御力の補正値(ModifiedParam.Def)の内訳を、要因(装備中のパッシブスキル→固有スキル→適用中のスキルの順)ごとに求めます。
+        /// 現在の防御力の補正値(ModifiedParam.Def)の内訳を、要因(装備中のパッシブスキル→固有スキル→士気→適用中のスキルの順)ごとに求めます。
         /// 内訳の合計はModifiedParam.Defと一致します。
         /// </summary>
         public void GetDefBreakdown( in Status ownerStatus, List<ModifierBreakdown.Entry> dest )
         {
             CollectPassiveBreakdown( ownerStatus, ownerStatus.Def, PassiveEffectType.DEF_MAGNIFICATION, dest );
+            CollectMoraleBreakdown( ownerStatus.Def, PassiveEffectType.DEF_MAGNIFICATION, dest );
             CollectAppliedSkillBreakdown( ownerStatus.Def, false, CalculateModifiedValue( ownerStatus.Def, _skillModifiedParam.DefMagnification ), dest );
         }
 
@@ -241,6 +262,23 @@ namespace Frontier.Entities
             if( !UniqueSkillsData.IsValidSkill( skillID ) ) { return false; }
 
             return UniqueSkillsData.data[( int ) skillID].Effect.TryGetMagnification( effectType, UniqueSkillsData.GetGrade( ownerStatus.Level ), out magnification );
+        }
+
+        /// <summary>
+        /// 所属陣営の士気レベルによる補正値を求めます
+        /// </summary>
+        private int CalculateMoraleModifiedValue( int baseValue, PassiveEffectType effectType )
+        {
+            return CalculateModifiedValue( baseValue, MoraleEffectsData.GetMagnification( effectType, _moraleLevel ) );
+        }
+
+        /// <summary>
+        /// 所属陣営の士気レベルによる補正値の内訳を追加します(補正が無い場合は追加しません)
+        /// </summary>
+        private void CollectMoraleBreakdown( int baseValue, PassiveEffectType effectType, List<ModifierBreakdown.Entry> dest )
+        {
+            int value = CalculateMoraleModifiedValue( baseValue, effectType );
+            if( value != 0 ) { dest.Add( new ModifierBreakdown.Entry( "MORALE", value ) ); }
         }
 
         /// <summary>

@@ -48,7 +48,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 100}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 37
+  controlID: 118
   draggingID: 0
 --- !u!114 &3
 MonoBehaviour:
@@ -95,8 +95,8 @@ MonoBehaviour:
     y: 0
     width: 240
     height: 775
-  m_MinSize: {x: 201, y: 221}
-  m_MaxSize: {x: 4001, y: 4021}
+  m_MinSize: {x: 200, y: 200}
+  m_MaxSize: {x: 4000, y: 4000}
   m_ActualView: {fileID: 17}
   m_Panes:
   - {fileID: 17}
@@ -123,14 +123,14 @@ MonoBehaviour:
     height: 284
   m_MinSize: {x: 231, y: 271}
   m_MaxSize: {x: 10001, y: 10021}
-  m_ActualView: {fileID: 15}
+  m_ActualView: {fileID: 14}
   m_Panes:
   - {fileID: 15}
   - {fileID: 14}
   - {fileID: 12}
   - {fileID: 20}
-  m_Selected: 0
-  m_LastSelected: 3
+  m_Selected: 1
+  m_LastSelected: 2
 --- !u!114 &6
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -226,7 +226,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 100}
   m_MaxSize: {x: 16192, y: 16192}
   vertical: 1
-  controlID: 38
+  controlID: 63
   draggingID: 0
 --- !u!114 &10
 MonoBehaviour:
@@ -342,9 +342,9 @@ MonoBehaviour:
     m_IsLocked: 0
   m_FolderTreeState:
     scrollPos: {x: 0, y: 189}
-    m_SelectedIDs: be050100
-    m_LastClickedID: 67006
-    m_ExpandedIDs: 00000000448c0000468c0000488c00004a8c000000ca9a3bffffff7f
+    m_SelectedIDs: aa920000
+    m_LastClickedID: 37546
+    m_ExpandedIDs: 00000000568c0000588c00005a8c00005c8c000000ca9a3bffffff7f
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -372,7 +372,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 0}
     m_SelectedIDs: 
     m_LastClickedID: 0
-    m_ExpandedIDs: 00000000448c0000468c0000488c00004a8c0000
+    m_ExpandedIDs: 00000000568c0000588c00005a8c00005c8c0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -397,8 +397,8 @@ MonoBehaviour:
       m_Icon: {fileID: 0}
       m_ResourceFile: 
   m_ListAreaState:
-    m_SelectedInstanceIDs: f25b0200
-    m_LastClickedInstanceID: 154610
+    m_SelectedInstanceIDs: d0840000
+    m_LastClickedInstanceID: 34000
     m_HadKeyboardFocusLastEvent: 1
     m_ExpandedInstanceIDs: 
     m_RenameOverlay:
@@ -560,7 +560,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 1
     m_Folders:
-    - Assets/Game/Sounds/SE/Cooperative
+    - Assets/Game/Scripts
     m_Globs: []
     m_OriginalText: 
     m_ImportLogFlags: 0
@@ -568,16 +568,16 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 16
   m_LastFolders:
-  - Assets/Game/Sounds/SE/Cooperative
+  - Assets/Game/Scripts
   m_LastFoldersGridSize: -1
   m_LastProjectPath: C:\Users\tssm4\Unity\FRONTIER
   m_LockTracker:
     m_IsLocked: 0
   m_FolderTreeState:
     scrollPos: {x: 0, y: 191}
-    m_SelectedIDs: bc050100
-    m_LastClickedID: 67004
-    m_ExpandedIDs: 00000000448c0000468c0000488c00004a8c000000ca9a3bffffff7f
+    m_SelectedIDs: a4920000
+    m_LastClickedID: 37540
+    m_ExpandedIDs: 00000000568c0000588c00005a8c00005c8c000000ca9a3bffffff7f
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -605,7 +605,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 0}
     m_SelectedIDs: 
     m_LastClickedID: 0
-    m_ExpandedIDs: 00000000448c0000468c0000488c00004a8c0000
+    m_ExpandedIDs: 00000000568c0000588c00005a8c00005c8c0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -630,8 +630,8 @@ MonoBehaviour:
       m_Icon: {fileID: 0}
       m_ResourceFile: 
   m_ListAreaState:
-    m_SelectedInstanceIDs: f25b0200
-    m_LastClickedInstanceID: 154610
+    m_SelectedInstanceIDs: 
+    m_LastClickedInstanceID: 0
     m_HadKeyboardFocusLastEvent: 1
     m_ExpandedInstanceIDs: 2a860100
     m_RenameOverlay:
@@ -657,7 +657,7 @@ MonoBehaviour:
       m_Icon: {fileID: 0}
       m_ResourceFile: 
     m_NewAssetIndexInList: -1
-    m_ScrollPosition: {x: 0, y: 0}
+    m_ScrollPosition: {x: 0, y: 344}
     m_GridSize: 16
   m_SkipHiddenPackages: 0
   m_DirectoriesAreaWidth: 200
@@ -721,9 +721,9 @@ MonoBehaviour:
     m_IsLocked: 0
   m_FolderTreeState:
     scrollPos: {x: 0, y: 191}
-    m_SelectedIDs: 34060100
-    m_LastClickedID: 67124
-    m_ExpandedIDs: 00000000448c0000468c0000488c00004a8c0000b6050100b8050100a05b020000ca9a3bffffff7f
+    m_SelectedIDs: 20930000
+    m_LastClickedID: 37664
+    m_ExpandedIDs: 00000000568c0000588c00005a8c00005c8c0000a292000000ca9a3bffffff7f
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -751,7 +751,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 0}
     m_SelectedIDs: 
     m_LastClickedID: 0
-    m_ExpandedIDs: 00000000448c0000468c0000488c00004a8c0000
+    m_ExpandedIDs: 00000000568c0000588c00005a8c00005c8c0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -778,7 +778,7 @@ MonoBehaviour:
   m_ListAreaState:
     m_SelectedInstanceIDs: 
     m_LastClickedInstanceID: 0
-    m_HadKeyboardFocusLastEvent: 1
+    m_HadKeyboardFocusLastEvent: 0
     m_ExpandedInstanceIDs: c62300002a860100
     m_RenameOverlay:
       m_UserAcceptedRename: 0
@@ -891,9 +891,9 @@ MonoBehaviour:
   m_SceneHierarchy:
     m_TreeViewState:
       scrollPos: {x: 0, y: 0}
-      m_SelectedIDs: 3a060100
+      m_SelectedIDs: b2c10000
       m_LastClickedID: 0
-      m_ExpandedIDs: 9856eefff064eeff2065eeff087beeffb097eefff6b7eeff64c6eeffe2d2eeff7ed8eefff8e4eeff04ebeeffc6f0eeffa2faeeff7620efffb45befff70d0efffd4fcefff12fdefff401cf0ff1c26f0ff282ef0ffea33f0ff8639f0ff922df1ffac43f1ff4e50f1fff27cf1ffb284f2ffc290f2ff48bdf2ff14d4f2ff70eaf2ff9019f3ffc646f3ff1e04f4ffc647f4ffea81f4ff6a02f5ff1c0df5fff016f5ffca42f5ff444ff5ff5057f5ff125df5ffee66f5ff8a6cf5ff3c8af5ff4620f7ff162ef7ff6658f7ff5464f7ff6c82f7ffa8f2f7ff8436f8ff1a73f8fffea5f8ff2cbdf8ffd0d5f8ff80dbf8ff4ae5f8ff1078f9ff3885f9ff9cb5f9ffcac3f9ff9ccdf9ff22f5f9ffce22faffded1fbffd20afcfff4c1fcff8efffcff9c17fdff7459fdff10bffdff42ccfdff40d8fdffdcedfdffc457feffb278feffaa88feff5a8efeff2498feff44b5feffe8f9ffff
+      m_ExpandedIDs: 1695fdffd4a1fdffba19feff3e26feffa475feff4c86fefff4b4feff1acefeffe8f9ffff
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
