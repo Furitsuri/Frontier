@@ -34,7 +34,7 @@ namespace Frontier.DebugTools.Battle
             _registry.UnregisterAll( this );    // 戦闘が再初期化された場合に二重登録しないよう、一度解除する
 
             RegisterDisplayItems();
-            RegisterCheatItems();
+            RegisterRuleOverrideItems();
             RegisterMoraleItems( CHARACTER_TAG.PLAYER );
             RegisterMoraleItems( CHARACTER_TAG.ENEMY );
             RegisterSelectedCharacterItems();
@@ -59,9 +59,9 @@ namespace Frontier.DebugTools.Battle
             _registry.Register( this, new DebugToggleItem( page, "AI TIMING LOG",    () => _settings.LogTroopActionTiming,  v => _settings.LogTroopActionTiming  = v ) );
         }
 
-        private void RegisterCheatItems()
+        private void RegisterRuleOverrideItems()
         {
-            var page = BattleDebugMenuPages.CHEAT;
+            var page = BattleDebugMenuPages.RULE_OVERRIDE;
 
             _registry.Register( this, new DebugToggleItem( page, "PLAYER ONE HIT KILL", () => _settings.PlayerOneHitKill, v => _settings.PlayerOneHitKill = v ) );
             _registry.Register( this, new DebugToggleItem( page, "PLAYER NO DAMAGE",    () => _settings.PlayerNoDamage,   v => _settings.PlayerNoDamage   = v ) );
