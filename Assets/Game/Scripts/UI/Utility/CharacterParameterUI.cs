@@ -41,6 +41,12 @@ namespace Frontier.UI
         [SerializeField] public Color NormalValueColor          = Color.white;
         [SerializeField] public Color PassiveBuffedValueColor   = Color.yellow;
 
+        [Header( "士気やスキル等による補正がかかっている値の文字色(補正値がプラス/マイナスの場合)" )]
+        [SerializeField] public Color PlusModifierColor         = new Color( 0.125f, 1f, 0f );
+        [SerializeField] public Color MinusModifierColor        = new Color( 1f, 0.35f, 0.3f );
+
+        private Color? _skillGaugeRecoveryNormalColor = null;   // スキルゲージ回復量の、補正が無い場合の文字色(プレハブで設定した色)
+
         /// <summary>
         /// このUIのルートに付いている背景Image。勢力に応じた色はBattleRoutinePresenter側で決定し、
         /// このプロパティ経由でscriptから適用する(Hierarchy側では色を設定しない)
@@ -49,18 +55,47 @@ namespace Frontier.UI
 
         /// <summary>
         /// 攻撃力の値を表示します。isPassiveBuffedがtrueの場合は、パッシブスキルによる補正がかかっていることを文字色で示します。
+        /// 士気による補正(modifier)がある場合は、「15(+5)」の形式と補正の文字色を優先します。
         /// </summary>
-        public void SetAtkValue( int value, bool isPassiveBuffed ) => SetStatValue( TMPAtkValue, value, isPassiveBuffed );
+        public void SetAtkValue( int value, int modifier, bool isPassiveBuffed ) => SetStatValue( TMPAtkValue, value, modifier, isPassiveBuffed );
 
         /// <summary>
-        /// 防御力の値を表示します。isPassiveBuffedがtrueの場合は、パッシブスキルによる補正がかかっていることを文字色で示します。
+        /// 防御力の値を表示します(SetAtkValueと同様)。
         /// </summary>
-        public void SetDefValue( int value, bool isPassiveBuffed ) => SetStatValue( TMPDefValue, value, isPassiveBuffed );
+        public void SetDefValue( int value, int modifier, bool isPassiveBuffed ) => SetStatValue( TMPDefValue, value, modifier, isPassiveBuffed );
 
-        private void SetStatValue( TextMeshProUGUI text, int value, bool isPassiveBuffed )
+        /// <summary>
+        /// スキルゲージの回復量を表示します。補正(modifier)がある場合は「4(+1)」の形式と補正の文字色で示します。
+        /// </summary>
+        public void SetSkillGaugeRecoveryValue( int value, int modifier )
         {
-            text.text  = $"{value}";
-            text.color = isPassiveBuffed ? PassiveBuffedValueColor : NormalValueColor;
+            _skillGaugeRecoveryNormalColor ??= TMPSkillGaugeRecoveryValue.color;
+
+            SetModifiableValue( TMPSkillGaugeRecoveryValue, value, modifier, $"+ {value}", _skillGaugeRecoveryNormalColor.Value );
+        }
+
+        /// <summary>
+        /// 補正値の符号に応じた文字色を取得します
+        /// </summary>
+        public Color GetModifierColor( int modifier ) => ( modifier < 0 ) ? MinusModifierColor : PlusModifierColor;
+
+        private void SetStatValue( TextMeshProUGUI text, int value, int modifier, bool isPassiveBuffed )
+        {
+            SetModifiableValue( text, value, modifier, $"{value}", isPassiveBuffed ? PassiveBuffedValueColor : NormalValueColor );
+        }
+
+        /// <summary>
+        /// 補正がかかり得る値を表示します。補正がある場合は「補正後の値(補正値)」の形式で、補正値の符号に応じた文字色にします。
+        /// </summary>
+        /// <param name="value">補正前の値</param>
+        /// <param name="modifier">補正値(0の場合は補正無し)</param>
+        /// <param name="unmodifiedText">補正が無い場合の表記</param>
+        /// <param name="unmodifiedColor">補正が無い場合の文字色</param>
+        private void SetModifiableValue( TextMeshProUGUI text, int value, int modifier, string unmodifiedText, Color unmodifiedColor )
+        {
+            bool isModified = modifier != 0;
+            text.text  = isModified ? $"{value + modifier}({modifier:+0;-0})" : unmodifiedText;
+            text.color = isModified ? GetModifierColor( modifier ) : unmodifiedColor;
         }
 
         /// <summary>

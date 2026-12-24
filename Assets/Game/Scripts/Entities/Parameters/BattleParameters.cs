@@ -146,7 +146,7 @@ namespace Frontier.Entities
         public int CalculateModifiedAtk( in Status ownerStatus, float skillAtkMagnification )
         {
             return CalculatePassiveModifiedValue( ownerStatus, ownerStatus.Atk, PassiveEffectType.ATK_MAGNIFICATION )
-                 + CalculateMoraleModifiedValue( ownerStatus.Atk, PassiveEffectType.ATK_MAGNIFICATION )
+                 + CalculateMoraleModifiedAtk( ownerStatus )
                  + CalculateModifiedValue( ownerStatus.Atk, skillAtkMagnification );
         }
 
@@ -158,7 +158,7 @@ namespace Frontier.Entities
         public int CalculateModifiedDef( in Status ownerStatus, float skillDefMagnification )
         {
             return CalculatePassiveModifiedValue( ownerStatus, ownerStatus.Def, PassiveEffectType.DEF_MAGNIFICATION )
-                 + CalculateMoraleModifiedValue( ownerStatus.Def, PassiveEffectType.DEF_MAGNIFICATION )
+                 + CalculateMoraleModifiedDef( ownerStatus )
                  + CalculateModifiedValue( ownerStatus.Def, skillDefMagnification );
         }
 
@@ -172,6 +172,17 @@ namespace Frontier.Entities
         /// 装備中のパッシブスキル及び固有スキルのみによる防御力の補正値を算出します(使用中のスキルの倍率は含みません)。
         /// </summary>
         static public int CalculatePassiveModifiedDef( in Status ownerStatus ) => CalculatePassiveModifiedValue( ownerStatus, ownerStatus.Def, PassiveEffectType.DEF_MAGNIFICATION );
+
+        /// <summary>
+        /// 所属陣営の士気レベルのみによる攻撃力の補正値を算出します。
+        /// 使用中のスキルの一時的な効果と区別して表示する場合などに使用します。
+        /// </summary>
+        public int CalculateMoraleModifiedAtk( in Status ownerStatus ) => CalculateMoraleModifiedValue( ownerStatus.Atk, PassiveEffectType.ATK_MAGNIFICATION );
+
+        /// <summary>
+        /// 所属陣営の士気レベルのみによる防御力の補正値を算出します。
+        /// </summary>
+        public int CalculateMoraleModifiedDef( in Status ownerStatus ) => CalculateMoraleModifiedValue( ownerStatus.Def, PassiveEffectType.DEF_MAGNIFICATION );
 
         /// <summary>
         /// 現在の攻撃力の補正値(ModifiedParam.Atk)の内訳を、要因(装備中のパッシブスキル→固有スキル→士気→適用中のスキルの順)ごとに求めます。
@@ -268,11 +279,18 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 所属陣営の士気レベルによる補正値を求めます
+        /// 所属陣営の士気レベルによる補正値を求めます。
+        /// 補正後の値は、倍率が1未満(効果量が負)の場合は小数切り捨て、1以上の場合は小数切り上げとします
+        /// (スキルによる補正(CalculateModifiedValue)とは端数の扱いが異なります)。
         /// </summary>
         private int CalculateMoraleModifiedValue( int baseValue, PassiveEffectType effectType )
         {
-            return CalculateModifiedValue( baseValue, MoraleEffectsData.GetValue( effectType, _moraleLevel ) );
+            // 基礎値は整数のため、補正値の端数処理は補正後の値の端数処理と一致する。
+            // 10 * 0.1fのように本来は整数となる値が、floatの誤差で1ずれて丸められないよう許容誤差を設ける
+            const float tolerance = 0.001f;
+            float value = baseValue * MoraleEffectsData.GetValue( effectType, _moraleLevel );
+
+            return ( value < 0f ) ? Mathf.FloorToInt( value + tolerance ) : Mathf.CeilToInt( value - tolerance );
         }
 
         /// <summary>

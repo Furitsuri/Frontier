@@ -377,7 +377,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
 
         _parameterUI.TMPMaxHPValue.text         = $"{status.MaxHP}";
         _parameterUI.TMPCurHPValue.text         = $"{status.CurHP}";
-        RenderAtkDefValues( status, modifiedParam );
+        RenderAtkDefValues( selectCharacter, status );
         _parameterUI.TMPMovValue.text           = $"{status.moveRange}";
         _parameterUI.TMPJmpValue.text           = $"{status.jumpForce}";
 
@@ -393,13 +393,14 @@ public class CharacterParameterPresenter : PhasePresenterBase
             _parameterUI.TMPStatusPointValue.text = $"{status.StatusPoint}";
         }
 
-        // 一時的なスキル効果による補正のみを「+ X」で示す(パッシブスキルによる常時の補正は、能力値自体に含めて文字色で示す)
+        // 一時的なスキル効果による補正のみを「+ X」で示す(パッシブスキルと士気による補正は、能力値側(RenderAtkDefValues)で示す)
+        var battleParams = selectCharacter.BattleParams;
         int passiveAtk = BattleParameters.CalculatePassiveModifiedAtk( status );
         int passiveDef = BattleParameters.CalculatePassiveModifiedDef( status );
-        RenderAddValue( _parameterUI.TMPAddAtkValue, modifiedParam.Atk - passiveAtk );
-        RenderAddValue( _parameterUI.TMPAddDefValue, modifiedParam.Def - passiveDef );
+        RenderAddValue( _parameterUI.TMPAddAtkValue, modifiedParam.Atk - passiveAtk - battleParams.CalculateMoraleModifiedAtk( status ) );
+        RenderAddValue( _parameterUI.TMPAddDefValue, modifiedParam.Def - passiveDef - battleParams.CalculateMoraleModifiedDef( status ) );
 
-        RenderSkillGaugeRecovery( status.recoverySkillGauge, modifiedParam.recoverySkillGauge );
+        _parameterUI.SetSkillGaugeRecoveryValue( status.recoverySkillGauge, modifiedParam.recoverySkillGauge );
 
         RenderExpectedHpChange( selectCharacter, status );
 
@@ -447,7 +448,7 @@ public class CharacterParameterPresenter : PhasePresenterBase
         var skillUsePlan = GetSkillUsePlan( selectCharacter );
         _parameterUI.TMPMaxHPValue.text = $"{status.MaxHP}";
         _parameterUI.TMPCurHPValue.text = $"{status.CurHP}";
-        RenderAtkDefValues( status, modifiedParam );
+        RenderAtkDefValues( selectCharacter, status );
         _parameterUI.TMPMovValue.text   = $"{status.moveRange}";
         _parameterUI.TMPJmpValue.text   = $"{status.jumpForce}";
 
@@ -496,35 +497,26 @@ public class CharacterParameterPresenter : PhasePresenterBase
     /// <summary>
     /// 攻撃力・防御力を表示します。装備中のパッシブスキルによる補正がかかっている場合は、補正込みの値を
     /// 補正がかかっていることを示す文字色で表示します(パッシブスキル分は「+ X」の表示には含めません)。
+    /// 士気による補正がかかっている場合は、「補正後の値(補正値)」の形式で表示します。
     /// </summary>
-    private void RenderAtkDefValues( in Status status, in ModifiedParameter modifiedParam )
+    private void RenderAtkDefValues( Character selectCharacter, in Status status )
     {
         int passiveAtk = BattleParameters.CalculatePassiveModifiedAtk( status );
         int passiveDef = BattleParameters.CalculatePassiveModifiedDef( status );
 
-        _parameterUI.SetAtkValue( status.Atk + passiveAtk, passiveAtk != 0 );
-        _parameterUI.SetDefValue( status.Def + passiveDef, passiveDef != 0 );
-    }
-
-    /// <summary>
-    /// スキルゲージの回復量を表示します。士気の効果等による補正がある場合は、補正後の値と補正値を「4( +1 )」の形式で示します。
-    /// </summary>
-    private void RenderSkillGaugeRecovery( int baseRecovery, int modifiedRecovery )
-    {
-        _parameterUI.TMPSkillGaugeRecoveryValue.text = ( modifiedRecovery == 0 )
-            ? $"+ {baseRecovery}"
-            : $"{baseRecovery + modifiedRecovery}({modifiedRecovery:+0;-0})";
+        _parameterUI.SetAtkValue( status.Atk + passiveAtk, selectCharacter.BattleParams.CalculateMoraleModifiedAtk( status ), passiveAtk != 0 );
+        _parameterUI.SetDefValue( status.Def + passiveDef, selectCharacter.BattleParams.CalculateMoraleModifiedDef( status ), passiveDef != 0 );
     }
 
     /// <summary>
     /// 補正値(一時的なスキル効果分)を「+ X」/「- X」の形式で表示します。補正が無い場合は非表示にします。
     /// </summary>
-    private static void RenderAddValue( TMPro.TextMeshProUGUI text, int addValue )
+    private void RenderAddValue( TMPro.TextMeshProUGUI text, int addValue )
     {
         if( null == text ) { return; }
 
         text.text   = ( addValue < 0 ) ? $"- {-addValue}" : $"+ {addValue}";
-        text.color  = ( addValue < 0 ) ? Color.blue : Color.green;
+        text.color  = _parameterUI.GetModifierColor( addValue );
         text.gameObject.SetActive( addValue != 0 );
     }
 
