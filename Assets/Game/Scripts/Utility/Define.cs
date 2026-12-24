@@ -43,6 +43,8 @@ static public class Constants
     public const int MORALE_LEVEL_MAX = 4;
     // 士気レベルが1、2、3、4になる士気の値(先頭の値未満、つまり士気が0の場合はレベル0)
     static public readonly int[] MORALE_LEVEL_THRESHOLDS = new int[MORALE_LEVEL_MAX] { 1, 34, 67, 100 };
+    // 士気レベル(0～MORALE_LEVEL_MAX)ごとの、1回の連携に参加出来る最大人数(発動するキャラクターを含む)
+    static public readonly int[] MORALE_COOPERATIVE_MAX_PARTICIPANTS = new int[MORALE_LEVEL_MAX + 1] { 2, 3, 4, 5, 5 };
     // 1グリッドに隣接するグリッドの最大数
     public const int NEIGHBORING_GRID_MAX_NUM = 4;
     // 経路探索におけるルートインデックス最大保持数

@@ -1,6 +1,7 @@
 ﻿using Frontier.Combat;
 using Frontier.Entities;
 using System.Collections.Generic;
+using System.Linq;
 using Zenject;
 
 namespace Frontier.Sequences
@@ -40,6 +41,7 @@ namespace Frontier.Sequences
             {
                 _handler.Regist( _hierarchyBld.InstantiateWithDiContainer<SkillNameDisplaySequence>( new object[] { skillID }, false ) );
                 RegistAttack( attacker, target );
+                RegistMoraleChange( attacker, new[] { skillID } );
                 return;
             }
 
@@ -52,6 +54,7 @@ namespace Frontier.Sequences
             param.SkillAction   = ActiveSkillsData.CreateSkillAction( skillID, attacker, attackTargetCharaKeys, _hierarchyBld, centerTileIndex );
             ISequence skillActionSeq = factory.CreateSequence( param );
             _handler.Regist( skillActionSeq );
+            RegistMoraleChange( attacker, new[] { skillID } );
         }
 
         public void RegistSelfBuffs( Character owner, ActiveSkillID skillID )
@@ -93,6 +96,20 @@ namespace Frontier.Sequences
             var param     = _hierarchyBld.InstantiateWithDiContainer<CooperativeSkillSequenceParam>( false );
             param.Entries = entries;
             _handler.Regist( factory.CreateSequence( param ) );
+            RegistMoraleChange( entries[0].Attacker, entries.Select( entry => entry.SkillID ) );
+        }
+
+        /// <summary>
+        /// スキルの使用による士気の変動を、直前に登録したスキルの終了後に反映するよう登録します。変動の無いスキルの場合は何もしません
+        /// </summary>
+        /// <param name="user">スキルの使用者(連携の場合は参加者のいずれか。同じ陣営のため)</param>
+        /// <param name="skillIDs">使用するスキル(連携の場合は参加者全員分。変動値は合計して1度に反映する)</param>
+        private void RegistMoraleChange( Character user, IEnumerable<ActiveSkillID> skillIDs )
+        {
+            int amount = ActiveSkillsData.GetTotalMoraleChange( skillIDs );
+            if( 0 == amount ) { return; }
+
+            _handler.Regist( _hierarchyBld.InstantiateWithDiContainer<MoraleChangeSequence>( new object[] { user.GetStatusRef.characterTag, amount }, false ) );
         }
 
         /// <summary>

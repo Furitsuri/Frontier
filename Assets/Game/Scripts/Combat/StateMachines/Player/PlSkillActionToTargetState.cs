@@ -4,6 +4,7 @@ using Frontier.Sequences;
 using Frontier.Stage;
 using Frontier.UI;
 using System.Collections.Generic;
+using System.Linq;
 using Zenject;
 using static Constants;
 using static InputCode;
@@ -18,6 +19,7 @@ namespace Frontier.Battle
             USE_SKILL_OPTION  = 1,
             CONFIRM_KILL_RESERVED_TARGET = 2,
             CONFIRM_BLOCK_UNDO_MOVE = 3,
+            CONFIRM_CANCEL_RESERVATION = 4,
         }
 
         /// <summary>
@@ -40,7 +42,8 @@ namespace Frontier.Battle
         private bool _isWaitingForOptionResult;
         private bool _isWaitingForKillConfirmResult;
         private bool _isWaitingForBlockUndoConfirmResult;
-        private SkillUseAction _pendingSkillUseAction;      // 移動前の位置へ戻せなくなる旨の確認中に保留している使用方法
+        private bool _isWaitingForCancelReservationConfirmResult;
+        private SkillUseAction _pendingSkillUseAction;      // 移動前の位置へ戻せなくなる旨・連携予約が取り消される旨の確認中に保留している使用方法
         private bool _isSkillQueued;
         private bool _isCooperativeSkill;
         private PlSkillActionPhase _phase;
@@ -52,15 +55,17 @@ namespace Frontier.Battle
         private SkillTargetSelector _targetSelector             = null;
         private CooperativeBlinkController _blinkController     = null;
         private CooperativeCandidateFinder _candidateFinder     = null;
+        private MoraleCooperativeLimiter _cooperativeLimiter    = null;
 
-        [Inject] public PlSkillActionToTargetState( BattleRoutineController btlRtnCtrl, SequenceFacade sequenceFcd, SkillActionReservationQueue reservationQueue )
+        [Inject] public PlSkillActionToTargetState( BattleRoutineController btlRtnCtrl, SequenceFacade sequenceFcd, SkillActionReservationQueue reservationQueue, MoraleCooperativeLimiter cooperativeLimiter )
         {
             _btlRtnCtrl       = btlRtnCtrl;
             _sequenceFcd      = sequenceFcd;
             _reservationQueue = reservationQueue;
+            _cooperativeLimiter = cooperativeLimiter;
 
             _targetSelector   = new SkillTargetSelector();
-            _blinkController  = new CooperativeBlinkController( reservationQueue, btlRtnCtrl );
+            _blinkController  = new CooperativeBlinkController( reservationQueue, btlRtnCtrl, cooperativeLimiter );
             _candidateFinder  = new CooperativeCandidateFinder( reservationQueue, btlRtnCtrl );
         }
 
@@ -78,6 +83,7 @@ namespace Frontier.Battle
             _isWaitingForOptionResult      = false;
             _isWaitingForKillConfirmResult = false;
             _isWaitingForBlockUndoConfirmResult = false;
+            _isWaitingForCancelReservationConfirmResult = false;
             _isSkillQueued            = false;
             _isCooperativeSkill       = false;
 
@@ -237,21 +243,24 @@ namespace Frontier.Battle
                 var confirmState = GetChildren<PlConfirmBlockUndoMoveState>( ( int ) TransitTag.CONFIRM_BLOCK_UNDO_MOVE );
                 if( confirmState != null && confirmState.Confirmed )
                 {
+                    PerformSkillUseWithCancelConfirm( _pendingSkillUseAction );
+                }
+                else
+                {
+                    ReturnToTargetSelection();
+                }
+            }
+            else if( _isWaitingForCancelReservationConfirmResult )
+            {
+                _isWaitingForCancelReservationConfirmResult = false;
+                var confirmState = GetChildren<PlConfirmCancelReservationState>( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
+                if( confirmState != null && confirmState.Confirmed )
+                {
                     PerformSkillUse( _pendingSkillUseAction );
                 }
                 else
                 {
-                    // 連携攻撃の確認画面で表示していた合計ダメージ・上乗せ分のゲージを、自身の攻撃のみのものへ戻す
-                    RevertCooperativeTotalDamagePreview();
-                    _presenter.SetCooperativeSurchargePreview( null );
-
-                    // NOの場合は対象選択へ戻る。使用方法の選択(PlSkillUseOptionState)を経由していた場合は、
-                    // その際に消去したタイル描画を、選択をキャンセルされた場合と同様に戻す
-                    if( ActiveSkillsData.data[( int ) _useSkillID].IsCooperative )
-                    {
-                        _plOwner.BattleLogic.ActionRangeCtrl.ReDrawAttackableRange();
-                        _blinkController.Refresh( _targetSelector.AttackTargetCharaKeys, _useSkillID );
-                    }
+                    ReturnToTargetSelection();
                 }
             }
             else if( _isWaitingForKillConfirmResult )
@@ -329,9 +338,9 @@ namespace Frontier.Battle
                     ? new List<USE_SKILL_OPTION_TAG> { USE_SKILL_OPTION_TAG.COOPERATIVE, USE_SKILL_OPTION_TAG.EXECUTION, USE_SKILL_OPTION_TAG.QUEUE }
                     : new List<USE_SKILL_OPTION_TAG> { USE_SKILL_OPTION_TAG.EXECUTION,   USE_SKILL_OPTION_TAG.QUEUE };
 
-                // 上乗せ分のゲージが足りない場合、連携・連携予約は選択不可(グレー表示)とする
+                // 上乗せ分のゲージが足りない場合や、連携の人数が上限に達している場合、連携・連携予約は選択不可(グレー表示)とする
                 var disabledOptions = new List<USE_SKILL_OPTION_TAG>();
-                if( !_plOwner.CanAffordCooperativeSurcharge() )
+                if( !_plOwner.CanAffordCooperativeSurcharge() || !_cooperativeLimiter.CanJoin( _targetSelector.AttackTargetCharaKeys ) )
                 {
                     disabledOptions.Add( USE_SKILL_OPTION_TAG.COOPERATIVE );
                     disabledOptions.Add( USE_SKILL_OPTION_TAG.QUEUE );
@@ -474,6 +483,50 @@ namespace Frontier.Battle
                     _isWaitingForBlockUndoConfirmResult = true;
                     SetSendTransitionContext( blockedNames.ToArray() );
                     TransitState( ( int ) TransitTag.CONFIRM_BLOCK_UNDO_MOVE );
+                    return;
+                }
+            }
+
+            PerformSkillUseWithCancelConfirm( action );
+        }
+
+        /// <summary>
+        /// 確認ダイアログでNOが選ばれた場合に、対象の選択へ戻ります
+        /// </summary>
+        private void ReturnToTargetSelection()
+        {
+            // 連携攻撃の確認画面で表示していた合計ダメージ・上乗せ分のゲージを、自身の攻撃のみのものへ戻す
+            RevertCooperativeTotalDamagePreview();
+            _presenter.SetCooperativeSurchargePreview( null );
+
+            // 使用方法の選択(PlSkillUseOptionState)を経由していた場合は、その際に消去したタイル描画を、選択をキャンセルされた場合と同様に戻す
+            if( ActiveSkillsData.data[( int ) _useSkillID].IsCooperative )
+            {
+                _plOwner.BattleLogic.ActionRangeCtrl.ReDrawAttackableRange();
+                _blinkController.Refresh( _targetSelector.AttackTargetCharaKeys, _useSkillID );
+            }
+        }
+
+        /// <summary>
+        /// スキルの使用で士気が下がり、他のキャラクターの連携予約が取り消される場合は、確認ダイアログを挟んでからスキルを使用します。
+        /// 予約の場合は、その時点では士気を消費しないため確認の対象としません
+        /// </summary>
+        private void PerformSkillUseWithCancelConfirm( SkillUseAction action )
+        {
+            if( SkillUseAction.QUEUE != action )
+            {
+                var executing = ( SkillUseAction.COOPERATIVE == action )
+                    ? _candidateFinder.GetCooperativeReservations( _targetSelector.AttackTargetCharaKeys )
+                    : new List<SkillActionReservationData>();
+                var cancelled = _cooperativeLimiter.GetAttackersCancelledBySkillUse(
+                    executing.Select( data => data.UseSkillID ).Append( _useSkillID ),
+                    executing.Select( data => data.AttackerKey ).ToList() );
+                if( 0 < cancelled.Count )
+                {
+                    _pendingSkillUseAction                      = action;
+                    _isWaitingForCancelReservationConfirmResult = true;
+                    SetSendTransitionContext( cancelled.Select( chara => chara.GetStatusRef.Name ).ToArray() );
+                    TransitState( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
                     return;
                 }
             }
@@ -633,9 +686,11 @@ namespace Frontier.Battle
         /// </summary>
         private void OnUseSkillOptionCursorChanged( USE_SKILL_OPTION_TAG option )
         {
-            _presenter.SetCooperativeSurchargePreview( IsCooperativeOption( option ) ? _plOwner : null );
+            // 人数の上限により選べない場合は、実際には起こり得ない結果となるため表示しない
+            bool isCooperative = IsCooperativeOption( option ) && _cooperativeLimiter.CanJoin( _targetSelector.AttackTargetCharaKeys );
+            _presenter.SetCooperativeSurchargePreview( isCooperative ? _plOwner : null );
 
-            if( IsCooperativeOption( option ) ) { ApplyCooperativeTotalDamagePreview(); }
+            if( isCooperative ) { ApplyCooperativeTotalDamagePreview(); }
             else { RevertCooperativeTotalDamagePreview(); }
         }
 

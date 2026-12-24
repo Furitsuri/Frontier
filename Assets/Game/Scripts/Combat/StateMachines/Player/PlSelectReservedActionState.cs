@@ -5,6 +5,7 @@ using Frontier.Sequences;
 using Frontier.Stage;
 using Frontier.UI;
 using System.Collections.Generic;
+using System.Linq;
 using Zenject;
 using static Constants;
 
@@ -18,6 +19,11 @@ namespace Frontier.Battle
     /// </summary>
     public class PlSelectReservedActionState : PlPhaseStateBase, ICommandCursorProvider
     {
+        private enum TransitTag
+        {
+            CONFIRM_CANCEL_RESERVATION = 0,
+        }
+
         private enum Phase
         {
             SELECT_OPTION = 0,
@@ -26,7 +32,9 @@ namespace Frontier.Battle
         }
 
         [Inject] private SequenceFacade _sequenceFcd                   = null;
+        [Inject] private MoraleCooperativeLimiter _cooperativeLimiter  = null;
 
+        private bool _isWaitingForConfirmResult;
         private CommandList _commandList = new CommandList();
         private CommandList.CommandIndexedValue _cmdIdxVal;
         private Phase _phase;
@@ -38,6 +46,7 @@ namespace Frontier.Battle
 
             _phase  = Phase.SELECT_OPTION;
             _target = null;
+            _isWaitingForConfirmResult = false;
 
             _cmdIdxVal = new CommandList.CommandIndexedValue( 0, 0 );
 
@@ -77,6 +86,17 @@ namespace Frontier.Battle
             }
 
             return false;
+        }
+
+        protected override void OnActivated()
+        {
+            base.OnActivated();
+
+            if( !_isWaitingForConfirmResult ) { return; }
+
+            _isWaitingForConfirmResult = false;
+            var confirmState = GetChildren<PlConfirmCancelReservationState>( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
+            if( confirmState != null && confirmState.Confirmed ) { ExecuteReservedAction(); }
         }
 
         public override object ExitState()
@@ -143,9 +163,30 @@ namespace Frontier.Battle
             switch( option )
             {
                 case RESERVED_ACTION_OPTION_TAG.EXECUTE:
-                    ExecuteReservedAction();
+                    ExecuteReservedActionWithCancelConfirm();
                     break;
             }
+        }
+
+        /// <summary>
+        /// スキルの使用で士気が下がり、他のキャラクターの連携予約が取り消される場合は、確認ダイアログを挟んでから即時実行します
+        /// </summary>
+        private void ExecuteReservedActionWithCancelConfirm()
+        {
+            var ownerKey = _plOwner.GetCharacterKey();
+            if( _reservationQueue.TryPeekByAttackerKey( ownerKey, out var data ) )
+            {
+                var cancelled = _cooperativeLimiter.GetAttackersCancelledBySkillUse( new[] { data.UseSkillID }, new[] { ownerKey } );
+                if( 0 < cancelled.Count )
+                {
+                    _isWaitingForConfirmResult = true;
+                    SetSendTransitionContext( cancelled.Select( chara => chara.GetStatusRef.Name ).ToArray() );
+                    TransitState( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
+                    return;
+                }
+            }
+
+            ExecuteReservedAction();
         }
 
         /// <summary>

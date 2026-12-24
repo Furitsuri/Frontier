@@ -11,20 +11,22 @@ namespace Frontier.Battle
     public class CooperativeBlinkController
     {
         private readonly CooperativeCandidateFinder _candidateFinder;
+        private readonly MoraleCooperativeLimiter _cooperativeLimiter;
         private List<Character> _blinkingAttackers = new List<Character>();
 
-        public CooperativeBlinkController( SkillActionReservationQueue reservationQueue, BattleRoutineController btlRtnCtrl )
+        public CooperativeBlinkController( SkillActionReservationQueue reservationQueue, BattleRoutineController btlRtnCtrl, MoraleCooperativeLimiter cooperativeLimiter )
         {
+            _cooperativeLimiter = cooperativeLimiter;
             _candidateFinder = new CooperativeCandidateFinder( reservationQueue, btlRtnCtrl );
         }
 
         /// <summary>
         /// 現在の攻撃対象リストをもとに点滅状態を更新します。
-        /// IsCooperative でないスキルの場合は点滅を全停止します。
+        /// IsCooperative でないスキルの場合や、人数の上限により連携に加われない場合は点滅を全停止します。
         /// </summary>
         public void Refresh( List<CharacterKey> attackTargetCharaKeys, ActiveSkillID useSkillID )
         {
-            if( !ActiveSkillsData.data[( int ) useSkillID].IsCooperative )
+            if( !ActiveSkillsData.data[( int ) useSkillID].IsCooperative || !_cooperativeLimiter.CanJoin( attackTargetCharaKeys ) )
             {
                 StopAll();
                 return;

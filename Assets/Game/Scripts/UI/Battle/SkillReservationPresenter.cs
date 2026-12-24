@@ -12,7 +12,7 @@ namespace Frontier.UI
     /// <summary>
     /// 味方が予約したスキル攻撃(連携予約)を表示するPresenterです。
     /// 予約しているキャラクターにはモデルのふちを染めるリムライトを付加し、
-    /// 攻撃対象となっているキャラクターには頭上のHPゲージにマーカーを表示します(複数の予約の対象となっている場合は件数も表示します)。
+    /// 攻撃対象となっているキャラクターには頭上のHPゲージにマーカーを表示します(複数の予約の対象となっている場合は件数も表示し、連携の人数の上限に達した場合は専用のマーカーに変えます)。
     /// また、予約しているキャラクターから、その攻撃対象の各キャラクターへ、連携のテーマカラーの線(山なりの曲線)を結びます。
     /// 線(SkillReservationLine)は攻撃予告線と同じ山なりの曲線の計算(ArcLineBase)を共有しますが、画面が煩雑にならないよう、また攻撃予告線と区別できるよう、アニメーションは行わず静止させて表示します。
     /// 予約(SkillActionReservationQueue)は戦闘の確定時・連携攻撃の実行時・対象の撃破時等、シーケンス中にも変化するため、
@@ -21,6 +21,7 @@ namespace Frontier.UI
     public class SkillReservationPresenter : PhasePresenterBase
     {
         [Inject] private SkillActionReservationQueue _reservationQueue = null;
+        [Inject] private MoraleCooperativeLimiter _cooperativeLimiter = null;
         [Inject] private PrefabRegistry _prefabReg = null;
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
 
@@ -43,6 +44,7 @@ namespace Frontier.UI
         {
             _rimMaterial = CooperativeColorConfig.CreateThemedMaterial( _prefabReg.SkillReservationRimMaterial, RIM_COLOR_PROPERTY );
             _reservationQueue.OnChanged += Refresh;
+            _cooperativeLimiter.OnLimitChanged += Refresh;
         }
 
         /// <summary>
@@ -62,7 +64,7 @@ namespace Frontier.UI
                 if( _reservationQueue.TryPeekByAttackerKey( key, out _ ) ) { chara.AttachOverlayMaterial( rimMaterial ); }
                 else { chara.DetachOverlayMaterial( rimMaterial ); }
 
-                hpGauges.SetReservationTargetCount( chara, _reservationQueue.CountReservationsTargeting( key ) );
+                hpGauges.SetReservationTargetCount( chara, _reservationQueue.CountReservationsTargeting( key ), _cooperativeLimiter.IsReachedMax( key ) );
             }
 
             RefreshLines();

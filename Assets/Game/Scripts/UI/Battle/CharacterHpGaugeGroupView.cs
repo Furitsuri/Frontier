@@ -126,11 +126,11 @@ namespace Frontier.UI
         /// <summary>
         /// 指定キャラクターのHPゲージに、味方が予約したスキル攻撃のうち、そのキャラクターを攻撃対象としている件数を設定します
         /// </summary>
-        public void SetReservationTargetCount( Character chara, int count )
+        public void SetReservationTargetCount( Character chara, int count, bool isReachedMax )
         {
             if( _pool.TryGet( chara, out var ui ) )
             {
-                ui.SetReservationTargetCount( count );
+                ui.SetReservationTargetCount( count, isReachedMax );
             }
         }
 

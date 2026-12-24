@@ -40,6 +40,9 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     [SerializeField] private TMPro.TMP_Text _reservationTargetCountText;
     [Tooltip( "件数の表示形式({0}に件数が入ります)" )]
     [SerializeField] private string _reservationTargetCountFormat = "×{0}";
+    [Tooltip( "連携の予約が人数の上限に達した場合に、上記のマーカーの代わりに表示するマーカー(件数は表示しません)。" +
+              "HPゲージの子オブジェクトとして配置し、位置・大きさ・画像はオブジェクト側で設定します" )]
+    [SerializeField] private GameObject _reservationTargetMaxMarker;
 
     private CharacterFollowUiPlacer _placer;            // 戦闘UI上での位置・大きさを求める
     private RectTransform _selfRectTransform;
@@ -200,14 +203,18 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
 
     /// <summary>
     /// 味方が予約したスキル攻撃のうち、このキャラクターを攻撃対象としている件数を設定します。
-    /// 1件以上でマーカーを表示し、2件以上の場合は件数も表示します
+    /// 1件以上でマーカーを表示し、2件以上の場合は件数も表示します。連携の人数の上限に達している場合は、専用のマーカーを代わりに表示します
     /// </summary>
     /// <param name="count">攻撃対象としている予約の件数</param>
-    public void SetReservationTargetCount( int count )
+    /// <param name="isReachedMax">このキャラクターを攻撃対象とする連携の予約が、人数の上限に達しているか</param>
+    public void SetReservationTargetCount( int count, bool isReachedMax )
     {
         if( null == _reservationTargetMarker ) { return; }
 
-        bool isShown = 0 < count;
+        bool isMaxShown = 0 < count && isReachedMax && null != _reservationTargetMaxMarker;
+        if( null != _reservationTargetMaxMarker ) { _reservationTargetMaxMarker.SetActive( isMaxShown ); }
+
+        bool isShown = 0 < count && !isMaxShown;
         if( _reservationTargetMarker.activeSelf != isShown ) { _reservationTargetMarker.SetActive( isShown ); }
 
         if( null == _reservationTargetCountText ) { return; }

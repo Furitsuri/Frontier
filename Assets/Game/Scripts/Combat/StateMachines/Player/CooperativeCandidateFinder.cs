@@ -54,8 +54,16 @@ namespace Frontier.Battle
         /// </summary>
         public List<List<SkillActionReservationData>> GroupReservationsByCommonTargets()
         {
+            return GroupReservationsByCommonTargets( _reservationQueue.GetAll() );
+        }
+
+        /// <summary>
+        /// 指定の予約を、攻撃対象が重なるもの同士のグループに分けて返します(実際の予約の一部を取り除いた場合の判定等に用います)
+        /// </summary>
+        public static List<List<SkillActionReservationData>> GroupReservationsByCommonTargets( IEnumerable<SkillActionReservationData> reservations )
+        {
             var groups    = new List<List<SkillActionReservationData>>();
-            var remaining = _reservationQueue.GetAll().ToList();
+            var remaining = reservations.ToList();
             while( 0 < remaining.Count )
             {
                 var group = CollectConnectedReservations( remaining, remaining[0].AttackTargetCharaKeys );

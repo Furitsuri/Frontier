@@ -121,13 +121,15 @@ namespace Frontier.Battle
              *          ｜       ｜               ｜       ｜       ├─ [0] CharacterStatusViewState
              *          ｜       ｜               ｜       ｜       ├─ [1] PlSkillUseOptionState
              *          ｜       ｜               ｜       ｜       ├─ [2] PlConfirmKillReservedTargetState
-             *          ｜       ｜               ｜       ｜       └─ [3] PlConfirmBlockUndoMoveState (移動を伴うスキルの着地先に対する確認)
+             *          ｜       ｜               ｜       ｜       ├─ [3] PlConfirmBlockUndoMoveState (移動を伴うスキルの着地先に対する確認)
+             *          ｜       ｜               ｜       ｜       └─ [4] PlConfirmCancelReservationState (士気の低下で連携予約が取り消される旨の確認)
              *          ｜       ｜               ｜       └─ [1] PlGroundworkState (布石の使用)
              *          ｜       ｜               ├─ [2] PlWaitState
              *          ｜       ｜               └─ [3] NoticeState (スキルを装備していない旨の通知。汎用State)
              *          ｜       ｜
              *          ｜       ├─ [1] CharacterStatusViewState
              *          ｜       ├─ [2] PlSelectReservedActionState (予約に対する操作選択、実行まで行う)
+             *          ｜       ｜       └─ [0] PlConfirmCancelReservationState
              *          ｜       ├─ [3] PlSelectMenuState (OPT2から遷移するOption/Turn Endメニュー。Turn End選択時は確認画面を介さずターンを終了する)
              *          ｜       ├─ [4] PlSelectGroupMembersState (OPT1でのキャラクター登録時に自動遷移するグループ移動のメンバー選択。登録・解除はここでのみ可能)
              *          ｜       ｜       └─ [0] PlGroupMoveState (CONFIRMで遷移するグループ移動プレビュー・実行。カーソル移動のたびにプレビューを更新する)
@@ -155,6 +157,9 @@ namespace Frontier.Battle
             var groupMoveState              = _hierarchyBld.InstantiateWithDiContainer<PlGroupMoveState>( false );
             var confirmBlockUndoMoveState   = _hierarchyBld.InstantiateWithDiContainer<PlConfirmBlockUndoMoveState>( false );
 
+            var selectReservedActionState   = _hierarchyBld.InstantiateWithDiContainer<PlSelectReservedActionState>( false );
+            var confirmCancelReservationState = _hierarchyBld.InstantiateWithDiContainer<PlConfirmCancelReservationState>( false );
+
             RootNode = _hierarchyBld.InstantiateWithDiContainer<PlPhaseStateAnimation>( false );
             RootNode.AddChild( selectTileState );
             RootNode.AddChild( confirmReservedActionsState );
@@ -163,7 +168,7 @@ namespace Frontier.Battle
             // タイル選択
             selectTileState.AddChild( moveState );
             selectTileState.AddChild( characterStatusViewState );
-            selectTileState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlSelectReservedActionState>( false ) );
+            selectTileState.AddChild( selectReservedActionState );
             selectTileState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlSelectMenuState>( false ) );
             selectTileState.AddChild( selectGroupMembersState );
             selectTileState.AddChild( groupMoveState );
@@ -197,6 +202,10 @@ namespace Frontier.Battle
             skillActionToTargetState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlSkillUseOptionState>( false ) );
             skillActionToTargetState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlConfirmKillReservedTargetState>( false ) );
             skillActionToTargetState.AddChild( confirmBlockUndoMoveState );
+            skillActionToTargetState.AddChild( confirmCancelReservationState );
+
+            // 予約に対する操作
+            selectReservedActionState.AddChild( confirmCancelReservationState );
 
             // グループ移動
             selectGroupMembersState.AddChild( groupMoveState );

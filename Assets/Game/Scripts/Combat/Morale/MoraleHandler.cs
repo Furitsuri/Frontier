@@ -59,8 +59,15 @@ namespace Frontier.Battle
         /// <param name="tag">士気を持つ陣営(PLAYERまたはENEMY)</param>
         public int GetMoraleLevel( CHARACTER_TAG tag )
         {
-            int morale  = GetMorale( tag );
-            int level   = 0;
+            return GetLevelOfMorale( GetMorale( tag ) );
+        }
+
+        /// <summary>
+        /// 士気の値に対応する士気レベル(0～MORALE_LEVEL_MAX)を取得します
+        /// </summary>
+        public static int GetLevelOfMorale( int morale )
+        {
+            int level = 0;
             while( level < MORALE_LEVEL_MAX && MORALE_LEVEL_THRESHOLDS[level] <= morale ) { ++level; }
 
             return level;

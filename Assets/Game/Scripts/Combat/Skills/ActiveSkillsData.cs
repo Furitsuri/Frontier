@@ -15,6 +15,7 @@ namespace Frontier.Combat
         {
             public string Name;                     // スキル名
             public int Cost;                        // 使用コスト
+            public int MoraleChange;                // 使用後の、使用者の陣営の士気の変動値(正の値で上昇、負の値で下降)。シーケンスを伴わないスキル(防衛線等の布石・自己バフ)には未対応
             public SituationType SituationType;     // 使用出来る場面(自フェーズ・その他のフェーズ)
             public ActionType ActionType;           // スキルタイプ
             public SkillBitFlag Flags;              // スキルフラグ
@@ -54,6 +55,7 @@ namespace Frontier.Combat
         {
             public string Name;
             public int Cost;
+            public int MoraleChange;
             public int SituationType;
             public int ActionType;
             public int Flags;
@@ -182,6 +184,7 @@ namespace Frontier.Combat
             data.SituationType      = ( SituationType ) fdata.SituationType;
             data.ActionType          = ( ActionType ) fdata.ActionType;
             data.Flags               = ( SkillBitFlag ) fdata.Flags;
+            data.MoraleChange        = fdata.MoraleChange;
             data.Duration            = fdata.Duration;
             data.RangeShape          = ( RangeShape ) fdata.RangeShape;
             data.RangeValue          = fdata.RangeValue;
@@ -284,6 +287,17 @@ namespace Frontier.Combat
 
             var actType = data[( int ) skillID].ActionType;
             return actType == ActionType.HEAL || actType == ActionType.BUFF;
+        }
+
+        /// <summary>
+        /// 指定のスキルを使用した後の、使用者の陣営の士気の変動値の合計を取得します(連携の場合は参加者全員分のスキルを指定します)
+        /// </summary>
+        static public int GetTotalMoraleChange( IEnumerable<ActiveSkillID> skillIDs )
+        {
+            int total = 0;
+            foreach( var skillID in skillIDs ) { total += data[( int ) skillID].MoraleChange; }
+
+            return total;
         }
 
         /// <summary>

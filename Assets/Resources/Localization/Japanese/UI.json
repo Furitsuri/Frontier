@@ -43,6 +43,7 @@
     "UI_FACILITY_SHOP": "ショップ",
     "UI_BATTLE_GUIDE_SELECT_GROUP_MEMBERS": "一緒に移動させるキャラクターを選んでください",
     "UI_CONFIRM_BLOCK_UNDO_MOVE_MESSAGE": "{0}が移動前の位置に戻せなくなります。\nよろしいですか？",
+    "UI_CONFIRM_CANCEL_RESERVATION_MESSAGE": "このスキルを使うと士気が下がり、連携できる人数が減ります。\n{0}の連携予約は取り消され、行動終了となります。\nよろしいですか？",
     "UI_SKILL_EQUIP_WARNING_BECOME_UNUSABLE": "装備すると、スキルゲージが足りず次のスキルが使用できなくなります: {0}",
     "UI_SKILL_EQUIP_WARNING_UNUSABLE": "スキルゲージが足りないため、次のスキルは使用できません: {0}",
     "UI_NOTICE_NO_SKILL_EQUIPPED": "スキルを装備していません。"
