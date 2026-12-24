@@ -38,6 +38,10 @@ namespace Frontier.UI
             public Image LevelNumeral;
             [Tooltip( "枠の周囲のエフェクト。色はこのImageのColorで、激しさは士気レベルごとのマテリアルで設定します" )]
             public Image LevelEffect;
+
+            // 士気が最大でない間の、ゲージの色(プレハブで設定されている色)
+            [NonSerialized] public Color FillColor;
+            [NonSerialized] public Color ChangeFillColor;
         }
 
         /// <summary>
@@ -56,6 +60,9 @@ namespace Frontier.UI
         [SerializeField] private SideView _enemy;
         [Tooltip( "士気レベルごとの見た目。先頭からレベル0、1、2、3、4の順に設定します" )]
         [SerializeField] private LevelAppearance[] _levels;
+
+        [SerializeField, Tooltip( "士気が最大の場合のゲージの色(両陣営共通)。変動や予測で最大に達する場合の変動分にも使用します" )]
+        private Color _maxColor = new Color( 1f, 0.78f, 0.1f );
 
         [Header( "士気が変動した際の表示" )]
         [SerializeField, Tooltip( "上昇した場合の変動量の文字色" )] private Color _increaseColor = Color.green;
@@ -85,7 +92,16 @@ namespace Frontier.UI
         {
             base.Setup();
 
+            CacheGaugeColors( _player );
+            CacheGaugeColors( _enemy );
+
             gameObject.SetActive( true );
+        }
+
+        private static void CacheGaugeColors( SideView side )
+        {
+            side.FillColor          = side.Fill.color;
+            side.ChangeFillColor    = side.ChangeFill.color;
         }
 
         /// <summary>
@@ -98,8 +114,7 @@ namespace Frontier.UI
             var side = GetSide( tag );
             if( side == _predictingSide ) { ClearPrediction(); }
 
-            side.Fill.fillAmount        = ratio;
-            side.ChangeFill.fillAmount  = ratio;
+            ApplyGauge( side, ratio, ratio, IsMaxRatio( ratio ), IsMaxRatio( ratio ) );
         }
 
         /// <summary>
@@ -134,7 +149,8 @@ namespace Frontier.UI
 
         /// <summary>
         /// 指定した陣営の士気の予測変動量を表示します。ClearPredictionを呼ぶまで、数値を出しつつ変動分のゲージを点滅させ続けます
-        /// (HPゲージの予測ダメージと同じく、手前のゲージは少ない方の割合で静止させ、変動分のみを点滅させます)
+        /// (HPゲージの予測ダメージと同じく、手前のゲージは少ない方の割合で静止させ、変動分のみを点滅させます)。
+        /// 色は変動後の状態に合わせるため、最大に達する場合はゲージ全体を最大の場合の色にし、最大から下がる場合は通常の色に戻します
         /// </summary>
         /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
         /// <param name="from">現在の割合</param>
@@ -149,8 +165,7 @@ namespace Frontier.UI
             _predictingSide         = GetSide( tag );
             _predictionBaseRatio    = from;
 
-            _predictingSide.Fill.fillAmount         = Mathf.Min( from, to );
-            _predictingSide.ChangeFill.fillAmount   = Mathf.Max( from, to );
+            ApplyGauge( _predictingSide, Mathf.Min( from, to ), Mathf.Max( from, to ), IsMaxRatio( to ), IsMaxRatio( to ) );
 
             _predictingSide.PredictionText.text     = text;
             _predictingSide.PredictionText.color    = isIncrease ? _increaseColor : _decreaseColor;
@@ -166,8 +181,8 @@ namespace Frontier.UI
         {
             if( null == _predictingSide ) { return; }
 
-            _predictingSide.Fill.fillAmount         = _predictionBaseRatio;
-            _predictingSide.ChangeFill.fillAmount   = _predictionBaseRatio;
+            bool isMax = IsMaxRatio( _predictionBaseRatio );
+            ApplyGauge( _predictingSide, _predictionBaseRatio, _predictionBaseRatio, isMax, isMax );
             _predictingSide.ChangeFill.canvasRenderer.SetAlpha( 1f );
             _predictingSide.PredictionText.gameObject.SetActive( false );
             _predictingSide = null;
@@ -197,9 +212,29 @@ namespace Frontier.UI
         private void ApplyChange( float t )
         {
             float current = Mathf.Lerp( _changeFrom, _changeTo, t );
-            _changingSide.Fill.fillAmount       = Mathf.Min( current, _changeTo );
-            _changingSide.ChangeFill.fillAmount = Mathf.Max( current, _changeTo );
+            float fill    = Mathf.Min( current, _changeTo );
+            ApplyGauge( _changingSide, fill, Mathf.Max( current, _changeTo ), IsMaxRatio( fill ), IsMaxRatio( _changeTo ) );
         }
+
+        /// <summary>
+        /// 指定した陣営のゲージの割合と色を設定します
+        /// </summary>
+        /// <param name="fillRatio">手前のゲージの割合</param>
+        /// <param name="changeRatio">背後の変動分のゲージの割合</param>
+        /// <param name="isFillMax">手前のゲージを、士気が最大の場合の色にするか</param>
+        /// <param name="isChangeMax">変動分のゲージを、士気が最大の場合の色にするか</param>
+        private void ApplyGauge( SideView side, float fillRatio, float changeRatio, bool isFillMax, bool isChangeMax )
+        {
+            side.Fill.fillAmount        = fillRatio;
+            side.Fill.color             = isFillMax ? _maxColor : side.FillColor;
+            side.ChangeFill.fillAmount  = changeRatio;
+            side.ChangeFill.color       = isChangeMax ? _maxColor : side.ChangeFillColor;
+        }
+
+        /// <summary>
+        /// 士気が最大となる割合かを判定します(割合の加減算による誤差を許容します)
+        /// </summary>
+        private static bool IsMaxRatio( float ratio ) => 1f <= ratio || Mathf.Approximately( ratio, 1f );
 
         private void FinishChange()
         {

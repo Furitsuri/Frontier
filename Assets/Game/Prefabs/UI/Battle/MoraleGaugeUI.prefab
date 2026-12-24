@@ -576,6 +576,7 @@ MonoBehaviour:
     Effect: {fileID: 2100000, guid: 461c4fc9b46f35c48b3e06776b1c27d3, type: 2}
   - Numeral: {fileID: 21300000, guid: 74fe10f67f9a48388e082233998da2ed, type: 3}
     Effect: {fileID: 2100000, guid: 43a75556ab5f4145b390e3848ba2d516, type: 2}
+  _maxColor: {r: 1, g: 0.78, b: 0.1, a: 1}
   _increaseColor: {r: 0.45, g: 1, b: 0.45, a: 1}
   _decreaseColor: {r: 1, g: 0.42, b: 0.36, a: 1}
   _changeDelay: 0.4
