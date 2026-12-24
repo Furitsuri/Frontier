@@ -7,6 +7,7 @@ namespace Frontier.Entities
     /// SkillTargetSelector・PlAttackState等、対象リスト(attackTargetCharaKeys)が変化しうるタイミングで
     /// 呼び出してください。呼び出しの都度、全キャラクターの点滅表示を一旦クリアしてから現在の対象リストへ
     /// 改めて反映し直すため、対象の増減を個別に追跡する必要はありません。
+    /// 自陣営のHPを吸い取るスキルを使用する場合は、吸い取られる味方のゲージにも減少分を反映します。
     /// </summary>
     public static class TargetingPreviewHelper
     {
@@ -14,7 +15,8 @@ namespace Frontier.Entities
         {
             context.Presenter.ClearAllPredictedDamage();
 
-            if( attackTargetCharaKeys == null ) { return; }
+            // 攻撃対象が居ない間はスキルを使用出来ないため、吸い取られる味方の減少分も表示しない
+            if( attackTargetCharaKeys == null || attackTargetCharaKeys.Count <= 0 ) { return; }
 
             foreach( var key in attackTargetCharaKeys )
             {
@@ -23,6 +25,11 @@ namespace Frontier.Entities
 
                 var ( _, total ) = context.BtlRtnCtrl.BtlCharaCdr.CalculateExpectedHpChange( context.Owner, target );
                 context.Presenter.SetPredictedDamageOnCharacter( target, -total );
+            }
+
+            foreach( var drain in context.BtlRtnCtrl.BtlCharaCdr.ForecastAppliedLifeDrains( context.Owner ) )
+            {
+                context.Presenter.SetPredictedDamageOnCharacter( drain.Victim, drain.Amount );
             }
         }
     }

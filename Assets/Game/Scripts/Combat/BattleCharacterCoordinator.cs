@@ -720,14 +720,9 @@ namespace Frontier.Battle
         public AttackForecast ForecastAttack( Character attacker, Character target, ActiveSkillID useSkillID = ActiveSkillID.NONE )
         {
             int addAtk = 0;
-            for( int i = 0; i < Constants.EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
+            if( TryGetLifeDrainSkill( attacker, useSkillID, out var drainSkillID ) )
             {
-                var skillID = attacker.GetEquipSkillID( i );
-                if( !ActiveSkillsData.IsLifeDrainSkill( skillID ) ) { continue; }
-                if( skillID != useSkillID && !attacker.BattleParams.IsSkillApplied( skillID ) ) { continue; }
-
-                addAtk = LifeDrainForecaster.ConvertToAtk( ForecastLifeDrains( attacker, skillID ), skillID );
-                break;
+                addAtk = LifeDrainForecaster.ConvertToAtk( ForecastLifeDrains( attacker, drainSkillID ), drainSkillID );
             }
 
             return AttackForecaster.Forecast( attacker, target, useSkillID, addAtk );
@@ -739,6 +734,30 @@ namespace Frontier.Battle
         public List<LifeDrainForecaster.Drain> ForecastLifeDrains( Character user, ActiveSkillID skillID )
         {
             return LifeDrainForecaster.Forecast( user, _characterDict.GetCharacterList( user.GetStatusRef.characterTag ), skillID );
+        }
+
+        /// <summary>
+        /// 適用中(使用ON)のスキルによって吸い取られる相手と量を求めます。自陣営のHPを吸い取るスキルを適用していない場合は空を返します
+        /// </summary>
+        public List<LifeDrainForecaster.Drain> ForecastAppliedLifeDrains( Character user )
+        {
+            return TryGetLifeDrainSkill( user, ActiveSkillID.NONE, out var skillID ) ? ForecastLifeDrains( user, skillID ) : new List<LifeDrainForecaster.Drain>();
+        }
+
+        /// <summary>
+        /// 装備中のスキルのうち、適用中、またはこれから使用する(useSkillID)、自陣営のHPを吸い取るスキルを取得します
+        /// </summary>
+        private static bool TryGetLifeDrainSkill( Character user, ActiveSkillID useSkillID, out ActiveSkillID skillID )
+        {
+            for( int i = 0; i < Constants.EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
+            {
+                skillID = user.GetEquipSkillID( i );
+                if( !ActiveSkillsData.IsLifeDrainSkill( skillID ) ) { continue; }
+                if( skillID == useSkillID || user.BattleParams.IsSkillApplied( skillID ) ) { return true; }
+            }
+
+            skillID = ActiveSkillID.NONE;
+            return false;
         }
 
         /// <summary>
