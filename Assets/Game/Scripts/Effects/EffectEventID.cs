@@ -8,5 +8,6 @@
     public enum EffectEventID
     {
         APPLY_EFFECT,   // 効果の適用(回復量の反映・表示など)
+        TRANSIT_CAMERA, // カメラ演出を次の段階へ進める(攻撃の前に寄るなど)
     }
 }

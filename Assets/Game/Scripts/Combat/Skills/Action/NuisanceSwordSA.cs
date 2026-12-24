@@ -18,7 +18,7 @@ namespace Frontier.Combat
     /// 吸い取る相手ごとにエフェクト(PrefabRegistry.LifeDrainEffectPrefab)を再生し、
     /// エフェクト内の EffectEventID.APPLY_EFFECT のタイミングでHPを減らします。
     /// 攻撃は、使用者に生気が集まるエフェクト(PrefabRegistry.LifeDrainAbsorbEffectPrefab)内の、同じイベントのタイミングで始めます
-    /// (エフェクトの余韻の終了は待ちません)。吸い取る相手が居ない場合は、演出を省いて攻撃します。
+    /// (エフェクトの余韻の終了は待ちません)。カメラは、同じエフェクト内の EffectEventID.TRANSIT_CAMERA のタイミングで寄り始めます。吸い取る相手が居ない場合は、演出を省いて攻撃します。
     /// 使用後の士気の変動は、他のスキルと同様にスキルデータ(MoraleChange)に従って行われます(SequenceFacade参照)。
     /// </summary>
     public class NuisanceSwordSA : NormalAttackSkillSA
@@ -37,7 +37,7 @@ namespace Frontier.Combat
         }
 
         /// <summary>
-        /// 吸い取る相手の全員が収まる位置まで引き、攻撃の開始と同時に使用者と対象へ寄ります
+        /// 吸い取る相手の全員が収まる位置まで引き、攻撃が命中するまでに使用者と対象へ寄ります
         /// </summary>
         protected override void PrepareCameraProcess()
         {
@@ -70,7 +70,14 @@ namespace Frontier.Combat
                 foreach( var homing in effect.GetComponentsInChildren<ParticleHoming>( true ) ) { homing.SetDestination( _owner.transform ); }
             }
 
-            PlayTimelineEffect( _prefabReg.LifeDrainAbsorbEffectPrefab, _owner.transform, Vector3.zero, () => _isGathered = true );
+            var absorbEffect = PlayTimelineEffect( _prefabReg.LifeDrainAbsorbEffectPrefab, _owner.transform, Vector3.zero, () => _isGathered = true );
+            if( absorbEffect != null )
+            {
+                absorbEffect.OnEffectEvent += id =>
+                {
+                    if( id == EffectEventID.TRANSIT_CAMERA ) { _cameraProcess?.TransitNextPhase(); }
+                };
+            }
             _sePlayer.Play( _prefabReg.LifeDrainSe );
         }
 
@@ -78,6 +85,7 @@ namespace Frontier.Combat
         {
             if( 0 < _drains.Count && !_isGathered ) { return false; }
 
+            // 吸い取る演出を省いた場合等、まだ寄り始めていない場合はここで寄る(既に寄り始めている場合は何も起きない)
             _cameraProcess?.TransitNextPhase();
             return true;
         }
