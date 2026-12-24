@@ -173,8 +173,6 @@ static public class Constants
     public const float SELF_BUFF_EXE_TIME = 0.75f;
     // 回復系のスキルの演出の待ち時間(回復の適用タイミングはエフェクトのTimeline上のEffectEventMarkerで設定)
     public const float HEAL_SKILL_END_WAIT_TIME     = 0.2f;     // 回復エフェクトの再生完了後、スキルを終了するまで
-    // 自陣営のHPを吸い取り終えてから攻撃を始めるまでの待ち時間(秒。引いていたカメラが寄るのを待つ)
-    public const float LIFE_DRAIN_ATTACK_WAIT_TIME = 0.45f;
     // 攻撃時に向きを定める際の待ち時間
     public const float ATTACK_ROTATIION_TIME = 0.2f;
     // 攻撃時に相手に近接するまでの時間
