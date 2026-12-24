@@ -272,7 +272,7 @@ namespace Frontier.Battle
         private void RefreshSkillDamageExpect()
         {
             _btlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( _attackCharacter, _targetCharacter );
-            TargetingPreviewHelper.RefreshPredictedDamageGauges( _targetingContext, _attackOption.AttackTargetKeys );
+            TargetingPreviewHelper.RefreshPredictionGauges( _targetingContext, _attackOption.AttackTargetKeys );
         }
 
         /// <summary>

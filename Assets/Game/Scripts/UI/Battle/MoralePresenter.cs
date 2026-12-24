@@ -1,6 +1,8 @@
 ﻿using Frontier.Battle;
+using Frontier.Combat;
 using Frontier.Entities;
 using Frontier.StateMachine;
+using System.Collections.Generic;
 using Zenject;
 using static Constants;
 
@@ -29,13 +31,40 @@ namespace Frontier.UI
         public void PlayChange( CHARACTER_TAG tag, int amount )
         {
             float ratio = _moraleHdlr.GetMoraleRatio( tag );
-            _uiSystem.BattleUi.MoraleGauge.PlayChange( tag, ratio - ( float ) amount / MORALE_MAX, ratio, amount.ToString( "+0;-0" ), 0 < amount );
+            _uiSystem.BattleUi.MoraleGauge.PlayChange( tag, ratio - ( float ) amount / MORALE_MAX, ratio, ToChangeText( amount ), 0 < amount );
         }
 
         /// <summary>
         /// 士気の変動の表示中であるかを取得します
         /// </summary>
         public bool IsPlayingChange => _uiSystem.BattleUi.MoraleGauge.IsPlayingChange;
+
+        /// <summary>
+        /// スキルを使用した場合の士気の変動量を、使用前の予測として士気ゲージに点滅表示します。
+        /// 変動しない場合(変動の無いスキル、既に上限・下限に達している場合等)は、表示中の予測を解除します
+        /// </summary>
+        /// <param name="tag">スキルの使用者の陣営</param>
+        /// <param name="skillIDs">使用するスキル(連携の場合は参加者全員分)</param>
+        public void ShowPredictedChange( CHARACTER_TAG tag, IEnumerable<ActiveSkillID> skillIDs )
+        {
+            ClearPredictedChange();
+
+            int amount = _moraleHdlr.PredictChange( tag, ActiveSkillsData.GetTotalMoraleChange( skillIDs ) );
+            if( 0 == amount ) { return; }
+
+            float ratio = _moraleHdlr.GetMoraleRatio( tag );
+            _uiSystem.BattleUi.MoraleGauge.ShowPrediction( tag, ratio, ratio + ( float ) amount / MORALE_MAX, ToChangeText( amount ), 0 < amount );
+        }
+
+        /// <summary>
+        /// ShowPredictedChangeによる予測の表示を解除します
+        /// </summary>
+        public void ClearPredictedChange()
+        {
+            _uiSystem.BattleUi.MoraleGauge.ClearPrediction();
+        }
+
+        private static string ToChangeText( int amount ) => amount.ToString( "+0;-0" );
 
         /// <summary>
         /// ゲージの目盛りを、士気レベルが上がる士気の値の位置に合わせます。

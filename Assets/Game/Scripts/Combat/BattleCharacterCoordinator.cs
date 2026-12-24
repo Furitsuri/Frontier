@@ -763,7 +763,7 @@ namespace Frontier.Battle
         /// <summary>
         /// 指定のキャラクターが、対象選択に遷移するスキル(攻撃・回復・弱体化等)の使用をONにしているかを判定し、そのスキルを取得します
         /// </summary>
-        private static bool TryGetToggledTransitSkill( Character chara, out ActiveSkillID skillID )
+        public static bool TryGetToggledTransitSkill( Character chara, out ActiveSkillID skillID )
         {
             skillID = ActiveSkillID.NONE;
             if( null == chara || null == chara.BattleLogic ) { return false; }

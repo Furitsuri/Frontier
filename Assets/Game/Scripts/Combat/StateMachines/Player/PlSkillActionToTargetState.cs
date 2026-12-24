@@ -697,6 +697,7 @@ namespace Frontier.Battle
         /// <summary>
         /// 連携攻撃確定前に、参加する全攻撃(自分自身の現在の攻撃 + 各連携攻撃者の予約)を
         /// 対象キャラクターごとに合算し、確認画面でのパラメータ表示(TotalExpectedHpChange)と、頭上のHPゲージの予測ダメージ表示に反映します。
+        /// 士気の変動量も、参加者全員分のスキルの合計を士気ゲージに反映します。
         /// 予約データが対象キャラクターごとの予測値を保持しているため、フォーカス対象以外への予測値も正しく集計されます。
         /// </summary>
         private void ApplyCooperativeTotalDamagePreview()
@@ -713,9 +714,12 @@ namespace Frontier.Battle
                 totalDamageByTarget[targetKey] = total;
             }
 
+            var skillIDs = new List<ActiveSkillID> { _useSkillID };
+
             // 各連携攻撃者の予約分(対象キャラクターごとの予測値をそのまま合算できる)
             foreach( var reservation in _candidateFinder.GetCooperativeReservations( _targetSelector.AttackTargetCharaKeys ) )
             {
+                skillIDs.Add( reservation.UseSkillID );
                 foreach( var pair in reservation.TargetTotalExpectedHpChange )
                 {
                     totalDamageByTarget.TryGetValue( pair.Key, out int current );
@@ -732,6 +736,8 @@ namespace Frontier.Battle
                 target.BattleParams.TmpParam.SetExpectedHpChange( single, pair.Value );
                 _presenter.SetPredictedDamageOnCharacter( target, -pair.Value );
             }
+
+            _presenter.MoraleView.ShowPredictedChange( _plOwner.GetStatusRef.characterTag, skillIDs );
         }
 
         /// <summary>
@@ -748,7 +754,7 @@ namespace Frontier.Battle
             }
 
             _btlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( _plOwner, _targetSelector.TargetCharacter );
-            TargetingPreviewHelper.RefreshPredictedDamageGauges( BuildTargetingContext(), _targetSelector.AttackTargetCharaKeys );
+            TargetingPreviewHelper.RefreshPredictionGauges( BuildTargetingContext(), _targetSelector.AttackTargetCharaKeys );
         }
 
         private void ExecuteCooperativeSkill()

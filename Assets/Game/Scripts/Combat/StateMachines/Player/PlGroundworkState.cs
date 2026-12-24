@@ -39,6 +39,8 @@ namespace Frontier.Battle
             _placeableTileIndices   = _isSelectTile ? _groundworkRegistry.CollectPlaceableTiles( _plOwner, _useSkillID ) : null;
 
             _groundworkDisplay.ShowPreview( _plOwner, _useSkillID );
+            // 士気が変動するのは、スキルのシーケンスで使用する、タイルに付く布石(罠)のみ
+            if( _isSelectTile ) { _presenter.MoraleView.ShowPredictedChange( _plOwner.GetStatusRef.characterTag, new[] { _useSkillID } ); }
 
             _phase = Phase.SELECT;
         }
@@ -116,6 +118,7 @@ namespace Frontier.Battle
             if( _isSelectTile )
             {
                 _groundworkDisplay.ClearPreview();
+                _presenter.ClearAllPredictions();
                 _sequenceFcd.RegistSkillAction( _plOwner, null, _useSkillID, new List<CharacterKey>(), originTileIndex );
                 _phase = Phase.EXECUTE;
 

@@ -257,11 +257,12 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 表示中の全キャラクターのHPゲージから、予測ダメージ点滅表示を解除します。
+        /// 行動の実行前に表示する予測(表示中の全キャラクターのHPゲージの予測ダメージと、士気ゲージの予測変動量)の点滅表示を解除します。
         /// </summary>
-        public void ClearAllPredictedDamage()
+        public void ClearAllPredictions()
         {
             _uiSystem.BattleUi.HpGauges.ClearAllPredictedDamage();
+            _moralePresenter.ClearPredictedChange();
         }
 
         /// <summary>

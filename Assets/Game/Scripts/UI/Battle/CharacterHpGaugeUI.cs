@@ -183,7 +183,7 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
         rect.anchorMax = new Vector2( curRatio, 1f );
 
         var color = _fillImage.color;
-        color.a = Mathf.PingPong( Time.time * Constants.HP_GAUGE_PREDICTED_DAMAGE_BLINK_SPEED, 1f );
+        color.a = Mathf.PingPong( Time.time * Constants.GAUGE_PREDICTION_BLINK_SPEED, 1f );
         _predictedDamageImage.color = color;
 
         _predictedDamageImage.gameObject.SetActive( true );

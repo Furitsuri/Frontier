@@ -59,6 +59,11 @@ namespace Frontier.Battle
             _commandList.Init( ref commandIndices, CommandList.CommandDirection.VERTICAL, false, _cmdIdxVal );
 
             _presenter.InitReservedActionOptionView( this, options );
+
+            if( _reservationQueue.TryPeekByAttackerKey( _plOwner.GetCharacterKey(), out var data ) )
+            {
+                _presenter.MoraleView.ShowPredictedChange( _plOwner.GetStatusRef.characterTag, new[] { data.UseSkillID } );
+            }
         }
 
         public override bool Update()
@@ -102,6 +107,7 @@ namespace Frontier.Battle
         public override object ExitState()
         {
             _presenter.ExitReservedActionOptionView();
+            _presenter.ClearAllPredictions();
 
             // 実行フェーズまで進んでいた場合のみ、対象選択の後始末(カーソル復帰、カメラフォーカス等)を行う
             if( _phase != Phase.SELECT_OPTION )
@@ -200,6 +206,7 @@ namespace Frontier.Battle
                 return;
             }
 
+            _presenter.ClearAllPredictions();
             _target = ReservedSkillActionApplier.Apply( data, _plOwner, _stageCtrl, _btlRtnCtrl.BtlCharaCdr, isCooperative: false );
 
             var attackTargetKeys = new List<CharacterKey>( data.AttackTargetCharaKeys );

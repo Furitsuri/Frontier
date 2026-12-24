@@ -158,7 +158,7 @@ namespace Frontier.Battle
             List<CharacterKey> attackTargetCharaKeys = null;
             NormalAttackTargetingRange.RefreshFocusTarget( targetingContext, isMoving, ref attackTargetCharaKeys, ref _targetCharacter );
 
-            TargetingPreviewHelper.RefreshPredictedDamageGauges( targetingContext, attackTargetCharaKeys );
+            TargetingPreviewHelper.RefreshPredictionGauges( targetingContext, attackTargetCharaKeys );
         }
 
         private TargetingRangeContext BuildTargetingContext()

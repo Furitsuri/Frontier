@@ -29,6 +29,8 @@ namespace Frontier.UI
             public Image ChangeFill;
             [Tooltip( "士気が変動した際に表示する変動量。表示の動きは同じGameObjectのAnimationのクリップで設定し、クリップが終わると非表示になります" )]
             public TextMeshProUGUI ChangeText;
+            [Tooltip( "スキルの使用前に、士気の予測変動量を表示する文字。変動分を示すゲージ(ChangeFill)の点滅と合わせて表示されます" )]
+            public TextMeshProUGUI PredictionText;
             [Tooltip( "士気レベルが上がる位置を示す目盛り。先頭からレベル2、3の順に設定します(レベル1と最大のレベルはゲージの両端のため不要です)。" +
                       "Fillの子とし、位置は戦闘開始時に士気レベルの閾値に合わせられます" )]
             public RectTransform[] LevelTicks;
@@ -67,6 +69,9 @@ namespace Frontier.UI
         private float _changeTo;
         private float _changeElapsed;
 
+        private SideView _predictingSide;   // 予測変動量を表示中の陣営(表示中でない場合はnull)
+        private float _predictionBaseRatio; // 予測の表示を解除した際に戻す、現在の割合
+
         /// <summary>
         /// 士気の変動の表示中であるか
         /// </summary>
@@ -91,6 +96,8 @@ namespace Frontier.UI
         public void SetRatio( CHARACTER_TAG tag, float ratio )
         {
             var side = GetSide( tag );
+            if( side == _predictingSide ) { ClearPrediction(); }
+
             side.Fill.fillAmount        = ratio;
             side.ChangeFill.fillAmount  = ratio;
         }
@@ -106,6 +113,7 @@ namespace Frontier.UI
         public void PlayChange( CHARACTER_TAG tag, float from, float to, string text, bool isIncrease )
         {
             FinishChange();
+            ClearPrediction();
 
             _changingSide   = GetSide( tag );
             _changeFrom     = from;
@@ -124,8 +132,55 @@ namespace Frontier.UI
             ApplyChange( 0f );
         }
 
+        /// <summary>
+        /// 指定した陣営の士気の予測変動量を表示します。ClearPredictionを呼ぶまで、数値を出しつつ変動分のゲージを点滅させ続けます
+        /// (HPゲージの予測ダメージと同じく、手前のゲージは少ない方の割合で静止させ、変動分のみを点滅させます)
+        /// </summary>
+        /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
+        /// <param name="from">現在の割合</param>
+        /// <param name="to">変動後の割合</param>
+        /// <param name="text">変動量の表記</param>
+        /// <param name="isIncrease">上昇するか</param>
+        public void ShowPrediction( CHARACTER_TAG tag, float from, float to, string text, bool isIncrease )
+        {
+            FinishChange();
+            ClearPrediction();
+
+            _predictingSide         = GetSide( tag );
+            _predictionBaseRatio    = from;
+
+            _predictingSide.Fill.fillAmount         = Mathf.Min( from, to );
+            _predictingSide.ChangeFill.fillAmount   = Mathf.Max( from, to );
+
+            _predictingSide.PredictionText.text     = text;
+            _predictingSide.PredictionText.color    = isIncrease ? _increaseColor : _decreaseColor;
+            _predictingSide.PredictionText.gameObject.SetActive( true );
+
+            UpdatePredictionBlink();
+        }
+
+        /// <summary>
+        /// 予測変動量の表示を解除し、ゲージを現在の割合に戻します(表示中でない場合は何もしません)
+        /// </summary>
+        public void ClearPrediction()
+        {
+            if( null == _predictingSide ) { return; }
+
+            _predictingSide.Fill.fillAmount         = _predictionBaseRatio;
+            _predictingSide.ChangeFill.fillAmount   = _predictionBaseRatio;
+            _predictingSide.ChangeFill.canvasRenderer.SetAlpha( 1f );
+            _predictingSide.PredictionText.gameObject.SetActive( false );
+            _predictingSide = null;
+        }
+
+        private void UpdatePredictionBlink()
+        {
+            _predictingSide.ChangeFill.canvasRenderer.SetAlpha( Mathf.PingPong( Time.time * Constants.GAUGE_PREDICTION_BLINK_SPEED, 1f ) );
+        }
+
         private void Update()
         {
+            if( null != _predictingSide ) { UpdatePredictionBlink(); }
             if( !IsPlayingChange ) { return; }
 
             _changeElapsed += DeltaTimeProvider.DeltaTime;
@@ -188,6 +243,7 @@ namespace Frontier.UI
         {
             // 非表示の間は更新されず、表示の終了を待つ処理が止まってしまうため、ここで終わらせる
             FinishChange();
+            ClearPrediction();
             gameObject.SetActive( false );
         }
 

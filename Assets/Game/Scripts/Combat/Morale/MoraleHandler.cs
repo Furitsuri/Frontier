@@ -91,12 +91,25 @@ namespace Frontier.Battle
         /// <returns>実際に変化した量(上限・下限に達した分は含みません)</returns>
         public int AddMorale( CHARACTER_TAG tag, int amount )
         {
+            int changed = PredictChange( tag, amount );
+            if( changed != 0 ) { SetMorale( tag, GetMorale( tag ) + changed ); }
+
+            return changed;
+        }
+
+        /// <summary>
+        /// 指定の陣営の士気を増減させた場合に、実際に変化する量を求めます(士気は変化させません)。
+        /// 士気を持たない陣営(OTHER)を指定した場合は0を返します
+        /// </summary>
+        /// <param name="tag">対象の陣営</param>
+        /// <param name="amount">変化量(正の値で上昇、負の値で下降)</param>
+        /// <returns>実際に変化する量(上限・下限に達した分は含みません)</returns>
+        public int PredictChange( CHARACTER_TAG tag, int amount )
+        {
             if( !HasMorale( tag ) ) { return 0; }
 
-            int previous = GetMorale( tag );
-            SetMorale( tag, previous + amount );
-
-            return GetMorale( tag ) - previous;
+            int current = GetMorale( tag );
+            return Mathf.Clamp( current + amount, 0, MORALE_MAX ) - current;
         }
 
         /// <summary>

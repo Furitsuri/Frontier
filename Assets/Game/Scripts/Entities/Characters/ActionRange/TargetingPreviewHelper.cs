@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Frontier.Battle;
+using System.Collections.Generic;
 
 namespace Frontier.Entities
 {
@@ -7,15 +8,16 @@ namespace Frontier.Entities
     /// SkillTargetSelector・PlAttackState等、対象リスト(attackTargetCharaKeys)が変化しうるタイミングで
     /// 呼び出してください。呼び出しの都度、全キャラクターの点滅表示を一旦クリアしてから現在の対象リストへ
     /// 改めて反映し直すため、対象の増減を個別に追跡する必要はありません。
-    /// 自陣営のHPを吸い取るスキルを使用する場合は、吸い取られる味方のゲージにも減少分を反映します。
+    /// 自陣営のHPを吸い取るスキルを使用する場合は、吸い取られる味方のゲージにも減少分を反映し、
+    /// 士気が変動するスキルを使用する場合は、士気ゲージに変動分を反映します。
     /// </summary>
     public static class TargetingPreviewHelper
     {
-        public static void RefreshPredictedDamageGauges( TargetingRangeContext context, List<CharacterKey> attackTargetCharaKeys )
+        public static void RefreshPredictionGauges( TargetingRangeContext context, List<CharacterKey> attackTargetCharaKeys )
         {
-            context.Presenter.ClearAllPredictedDamage();
+            context.Presenter.ClearAllPredictions();
 
-            // 攻撃対象が居ない間はスキルを使用出来ないため、吸い取られる味方の減少分も表示しない
+            // 攻撃対象が居ない間はスキルを使用出来ないため、吸い取られる味方の減少分や士気の変動分も表示しない
             if( attackTargetCharaKeys == null || attackTargetCharaKeys.Count <= 0 ) { return; }
 
             foreach( var key in attackTargetCharaKeys )
@@ -30,6 +32,11 @@ namespace Frontier.Entities
             foreach( var drain in context.BtlRtnCtrl.BtlCharaCdr.ForecastAppliedLifeDrains( context.Owner ) )
             {
                 context.Presenter.SetPredictedDamageOnCharacter( drain.Victim, drain.Amount );
+            }
+
+            if( BattleCharacterCoordinator.TryGetToggledTransitSkill( context.Owner, out var skillID ) )
+            {
+                context.Presenter.MoraleView.ShowPredictedChange( context.Owner.GetStatusRef.characterTag, new[] { skillID } );
             }
         }
     }

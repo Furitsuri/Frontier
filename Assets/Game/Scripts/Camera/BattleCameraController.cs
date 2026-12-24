@@ -127,7 +127,7 @@ namespace Frontier
 
         /// <summary>
         /// 攻撃対象選択中(HPゲージへの予測ダメージ反映中)のカメラズームを切り替えます。
-        /// BattleRoutinePresenterのSetPredictedDamageOnCharacter/ClearAllPredictedDamageと連動して呼び出されます。
+        /// BattleRoutinePresenterのSetPredictedDamageOnCharacter/ClearAllPredictionsと連動して呼び出されます。
         /// </summary>
         public void SetTargetSelectZoomActive( bool isActive )
         {

@@ -57,7 +57,7 @@ namespace Frontier.Battle
             {
                 _presenter.SetActiveActionDirectionAndResultExpect( false, fromWinType );
             }
-            _presenter.ClearAllPredictedDamage();                                         // HPゲージの予測ダメージ点滅表示を解除
+            _presenter.ClearAllPredictions();                                         // HPゲージの予測ダメージと、士気ゲージの予測変動量の点滅表示を解除
             _btlRtnCtrl.GetBtlCameraCtrl.SetTargetSelectZoomActive( false );               // 対象選択中のカメラズームを解除
 
             // 予測ダメージと使用スキルコスト見積もりをリセット
@@ -134,7 +134,7 @@ namespace Frontier.Battle
             _stageCtrl.SetActiveGridCursor( false );                                   // 選択グリッドを一時非表示
             _stageCtrl.SetActiveTargetCursor( false );                                 // ターゲットカーソルを一時非表示
             _presenter.SetActiveActionDirectionAndResultExpect( false, fromWinType );  // アクション方向の矢印・ダメージ予測表示を非表示(実行中も対象のパラメータウィンドウは表示し続ける)
-            _presenter.ClearAllPredictedDamage();                                      // HPゲージの予測ダメージ点滅表示を解除
+            _presenter.ClearAllPredictions();                                      // HPゲージの予測ダメージと、士気ゲージの予測変動量の点滅表示を解除
 
             if( releaseCameraZoom )
             {
