@@ -702,13 +702,43 @@ namespace Frontier.Battle
                 }
             }
 
-            var forecast = AttackForecaster.Forecast( attacker, target );
+            var forecast = ForecastAttack( attacker, target );
 
 #if UNITY_EDITOR
             if( TryOverrideDamageForDebug( attacker, target, out var overridden ) ) { return overridden; }
 #endif // UNITY_EDITOR
 
             return ( -forecast.SingleDamage, -forecast.TotalDamage );
+        }
+
+        /// <summary>
+        /// attacker が target を攻撃した場合の結果を予測します。
+        /// 他のキャラクターの状態に左右される効果(自陣営から吸い取ったHPによる攻撃力の加算)も含めるため、
+        /// AttackForecasterを直接使用せず、こちらを使用してください
+        /// </summary>
+        /// <param name="useSkillID">攻撃時に使用するスキル。ActiveSkillID.NONEの場合は現在の状態(適用中のスキル)のまま予測します</param>
+        public AttackForecast ForecastAttack( Character attacker, Character target, ActiveSkillID useSkillID = ActiveSkillID.NONE )
+        {
+            int addAtk = 0;
+            for( int i = 0; i < Constants.EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
+            {
+                var skillID = attacker.GetEquipSkillID( i );
+                if( !ActiveSkillsData.IsLifeDrainSkill( skillID ) ) { continue; }
+                if( skillID != useSkillID && !attacker.BattleParams.IsSkillApplied( skillID ) ) { continue; }
+
+                addAtk = LifeDrainForecaster.ConvertToAtk( ForecastLifeDrains( attacker, skillID ), skillID );
+                break;
+            }
+
+            return AttackForecaster.Forecast( attacker, target, useSkillID, addAtk );
+        }
+
+        /// <summary>
+        /// 自陣営のHPを吸い取るスキルを使用した場合に、吸い取る相手と量を求めます
+        /// </summary>
+        public List<LifeDrainForecaster.Drain> ForecastLifeDrains( Character user, ActiveSkillID skillID )
+        {
+            return LifeDrainForecaster.Forecast( user, _characterDict.GetCharacterList( user.GetStatusRef.characterTag ), skillID );
         }
 
         /// <summary>

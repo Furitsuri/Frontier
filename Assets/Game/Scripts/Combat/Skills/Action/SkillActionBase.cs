@@ -5,8 +5,10 @@ using Frontier.Sequences;
 using Frontier.Sound;
 using Frontier.Stage;
 using Frontier.UI;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Zenject;
 
 namespace Frontier.Combat
 {
@@ -18,6 +20,8 @@ namespace Frontier.Combat
         private const float DEFAULT_CAMERA_DURATION    = 0.5f;
 
         protected const float DAMAGE_DISPLAY_TIME = 1f;     // スキルによるダメージの表示時間(秒)
+
+        [Inject] private HierarchyBuilderBase _hierarchyBld = null;
 
         protected Character              _owner        = null;
         protected BattleRoutinePresenter _presenter    = null;
@@ -47,6 +51,8 @@ namespace Frontier.Combat
         private readonly DeathAnimationWaiter _deathWaiter = new DeathAnimationWaiter();
         // スキル自体の処理(UpdateAction)を終え、倒した対象の死亡アニメーションの完了を待っているか
         private bool _isWaitingForDeaths = false;
+        // 再生したエフェクト(スキルの終了時に破棄する)
+        private readonly List<TimelineEffectPlayer> _effects = new List<TimelineEffectPlayer>();
         // 対象ごとの、1回の攻撃によるHPの変動量。
         // 対象側の予測変動量は連携攻撃で他の参加者と共有されるため、ダメージを与える際はこちらを用いる
         private readonly Dictionary<Character, int> _hpChanges = new Dictionary<Character, int>();
@@ -120,6 +126,12 @@ namespace Frontier.Combat
             if( _owner?.BattleLogic != null ) { _owner.BattleLogic.OnAttackTargetsHit -= CountDealtHits; }
 
             EndAction();
+
+            foreach( var effect in _effects )
+            {
+                if( effect != null ) { UnityEngine.Object.Destroy( effect.gameObject ); }
+            }
+            _effects.Clear();
 
             if( _cameraProcess != null ) { _btlCamCtrl?.EndSkillCameraProcess(); }
         }
@@ -264,6 +276,62 @@ namespace Frontier.Combat
         protected void WaitForDeathIfDefeated( Character target )
         {
             if( target.BattleLogic.IsDefeated ) { _deathWaiter.Track( target ); }
+        }
+
+        /// <summary>
+        /// エフェクト(TimelineEffectPlayerを持つプレハブ)を再生し、エフェクト内に設定された EffectEventID.APPLY_EFFECT のタイミングで効果を適用します
+        /// (タイミングはエフェクトのTimeline上のEffectEventMarkerで調整)。
+        /// プレハブが未設定、またはTimelineEffectPlayerを持たない場合は、演出無しで即座に効果を適用します
+        /// </summary>
+        /// <param name="prefab">エフェクトのプレハブ</param>
+        /// <param name="parent">エフェクトの親(nullの場合は親を持たない)</param>
+        /// <param name="position">エフェクトの位置(親がある場合は親からの相対位置)</param>
+        /// <param name="applyEffect">効果を適用する処理(適用する効果が無い、見た目のみのエフェクトの場合はnull)</param>
+        /// <returns>再生したエフェクト(再生しなかった場合はnull)</returns>
+        protected TimelineEffectPlayer PlayTimelineEffect( GameObject prefab, Transform parent, Vector3 position, Action applyEffect )
+        {
+            if( prefab == null )
+            {
+                applyEffect?.Invoke();
+                return null;
+            }
+
+            var effectObj = _hierarchyBld.CreateGameObject( prefab, true, prefab.name );
+            var player    = effectObj.GetComponent<TimelineEffectPlayer>();
+            if( player == null )
+            {
+                Debug.LogWarning( $"{prefab.name} に TimelineEffectPlayer が付いていないため、即座に効果を適用します。" );
+                UnityEngine.Object.Destroy( effectObj );
+                applyEffect?.Invoke();
+                return null;
+            }
+
+            if( parent != null )
+            {
+                effectObj.transform.SetParent( parent, false );
+                effectObj.transform.localPosition = position;
+            }
+            else
+            {
+                effectObj.transform.position = position;
+            }
+
+            player.OnEffectEvent += id =>
+            {
+                if( id == EffectEventID.APPLY_EFFECT ) { applyEffect?.Invoke(); }
+            };
+            player.Play();
+            _effects.Add( player );
+
+            return player;
+        }
+
+        /// <summary>
+        /// PlayTimelineEffectで再生したエフェクトが、全て再生を終えたかを返します
+        /// </summary>
+        protected bool IsAllTimelineEffectsFinished()
+        {
+            return _effects.TrueForAll( effect => effect == null || effect.IsFinished );
         }
 
         /// <summary>

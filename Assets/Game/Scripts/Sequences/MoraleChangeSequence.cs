@@ -5,13 +5,14 @@ using Zenject;
 namespace Frontier.Sequences
 {
     /// <summary>
-    /// スキルの使用による士気の変動を反映するシーケンスです。演出は行わず、直ちに終了します。
+    /// スキルの使用による士気の変動を反映し、変動量を士気ゲージに表示するシーケンスです。
     /// スキル本体のシーケンスの後に登録することで、スキルの処理が全て終わってから士気が変動するようにします
     /// (士気による攻撃力等の変化が、変動の原因となったスキル自身のダメージに影響しないようにするため)
     /// </summary>
     public class MoraleChangeSequence : ISequence
     {
-        [Inject] private MoraleHandler _moraleHdlr = null;
+        [Inject] private MoraleHandler _moraleHdlr          = null;
+        [Inject] private BattleRoutineController _btlRtnCtrl = null;
 
         private readonly CHARACTER_TAG _tag;
         private readonly int _amount;
@@ -24,13 +25,15 @@ namespace Frontier.Sequences
             _amount = amount;
         }
 
-        public void Start() { }
-
-        public bool Update() => true;
-
-        public void End()
+        public void Start()
         {
-            _moraleHdlr.AddMorale( _tag, _amount );
+            // 既に上限・下限に達している場合は、変動しないため表示も行わない
+            int changed = _moraleHdlr.AddMorale( _tag, _amount );
+            if( changed != 0 ) { _btlRtnCtrl.BtlPresenter.MoraleView.PlayChange( _tag, changed ); }
         }
+
+        public bool Update() => !_btlRtnCtrl.BtlPresenter.MoraleView.IsPlayingChange;
+
+        public void End() { }
     }
 }

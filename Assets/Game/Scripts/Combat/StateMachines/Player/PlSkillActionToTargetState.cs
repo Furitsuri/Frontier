@@ -809,7 +809,14 @@ namespace Frontier.Battle
 
         private TargetingRangeContext BuildTargetingContext()
         {
-            return new TargetingRangeContext { BtlRtnCtrl = _btlRtnCtrl, Presenter = _presenter, Owner = _plOwner, StageCtrl = _stageCtrl };
+            return new TargetingRangeContext
+            {
+                BtlRtnCtrl   = _btlRtnCtrl,
+                Presenter    = _presenter,
+                Owner        = _plOwner,
+                StageCtrl    = _stageCtrl,
+                DefenceScope = EmDefenceSkillSelectState.GetSkillAttackDefenceScope( _useSkillID ),
+            };
         }
     }
 }

@@ -86,7 +86,7 @@ namespace Frontier.Entities.Ai
                 var target = _btlRtnCtrl.BtlCharaCdr.GetCharacter( key );
                 if( target == null ) { continue; }
 
-                var forecast    = AttackForecaster.Forecast( _owner, target, option.SkillID );
+                var forecast    = _btlRtnCtrl.BtlCharaCdr.ForecastAttack( _owner, target, option.SkillID );
                 skillGaugeCost = forecast.SkillGaugeCost;
 
                 if( forecast.IsDefeat )

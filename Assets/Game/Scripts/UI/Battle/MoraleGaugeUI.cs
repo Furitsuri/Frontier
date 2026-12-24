@@ -1,5 +1,6 @@
 ﻿using Frontier.Entities;
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,6 +25,10 @@ namespace Frontier.UI
         {
             [Tooltip( "士気ゲージ。Fill Amountは戦闘開始時に士気の初期値で上書きされます" )]
             public Image Fill;
+            [Tooltip( "士気が変動した際に、変動分を示すゲージ。Fillの背後に置きます" )]
+            public Image ChangeFill;
+            [Tooltip( "士気が変動した際に表示する変動量。表示の動きは同じGameObjectのAnimationのクリップで設定し、クリップが終わると非表示になります" )]
+            public TextMeshProUGUI ChangeText;
             [Tooltip( "士気レベルが上がる位置を示す目盛り。先頭からレベル2、3の順に設定します(レベル1と最大のレベルはゲージの両端のため不要です)。" +
                       "Fillの子とし、位置は戦闘開始時に士気レベルの閾値に合わせられます" )]
             public RectTransform[] LevelTicks;
@@ -50,6 +55,23 @@ namespace Frontier.UI
         [Tooltip( "士気レベルごとの見た目。先頭からレベル0、1、2、3、4の順に設定します" )]
         [SerializeField] private LevelAppearance[] _levels;
 
+        [Header( "士気が変動した際の表示" )]
+        [SerializeField, Tooltip( "上昇した場合の変動量の文字色" )] private Color _increaseColor = Color.green;
+        [SerializeField, Tooltip( "下降した場合の変動量の文字色" )] private Color _decreaseColor = Color.red;
+        [SerializeField, Tooltip( "変動分を示してから、ゲージが伸び縮みし始めるまでの秒数" )] private float _changeDelay = 0.4f;
+        [SerializeField, Tooltip( "ゲージが伸び縮みする秒数" )] private float _changeDuration = 0.6f;
+
+        private SideView _changingSide;     // 変動を表示中の陣営(表示中でない場合はnull)
+        private Animation _changeAnimation; // 変動量の表示の動き
+        private float _changeFrom;
+        private float _changeTo;
+        private float _changeElapsed;
+
+        /// <summary>
+        /// 士気の変動の表示中であるか
+        /// </summary>
+        public bool IsPlayingChange => _changingSide != null;
+
         /// <summary>
         /// UiMonoBehaviour.Setup()の既定実装はgameObjectを非表示にするため、
         /// 常時表示とするこのUIではSetup完了時点で表示状態へ戻します。
@@ -68,7 +90,69 @@ namespace Frontier.UI
         /// <param name="ratio">最大値に対する割合(0で空、1で最大)</param>
         public void SetRatio( CHARACTER_TAG tag, float ratio )
         {
-            GetSide( tag ).Fill.fillAmount = ratio;
+            var side = GetSide( tag );
+            side.Fill.fillAmount        = ratio;
+            side.ChangeFill.fillAmount  = ratio;
+        }
+
+        /// <summary>
+        /// 指定した陣営の士気の変動を表示します。変動量の数値を出しつつ、変動分を別の色で示してからゲージを伸び縮みさせます
+        /// </summary>
+        /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
+        /// <param name="from">変動前の割合</param>
+        /// <param name="to">変動後の割合</param>
+        /// <param name="text">変動量の表記</param>
+        /// <param name="isIncrease">上昇したか</param>
+        public void PlayChange( CHARACTER_TAG tag, float from, float to, string text, bool isIncrease )
+        {
+            FinishChange();
+
+            _changingSide   = GetSide( tag );
+            _changeFrom     = from;
+            _changeTo       = to;
+            _changeElapsed  = 0f;
+
+            var changeText      = _changingSide.ChangeText;
+            changeText.text     = text;
+            changeText.color    = isIncrease ? _increaseColor : _decreaseColor;
+            changeText.gameObject.SetActive( true );
+
+            _changeAnimation = changeText.GetComponent<Animation>();
+            _changeAnimation.Stop();
+            _changeAnimation.Play();
+
+            ApplyChange( 0f );
+        }
+
+        private void Update()
+        {
+            if( !IsPlayingChange ) { return; }
+
+            _changeElapsed += DeltaTimeProvider.DeltaTime;
+            float t = Mathf.Clamp01( ( _changeElapsed - _changeDelay ) / _changeDuration );
+            ApplyChange( Mathf.SmoothStep( 0f, 1f, t ) );
+
+            if( 1f <= t && !_changeAnimation.isPlaying ) { FinishChange(); }
+        }
+
+        /// <summary>
+        /// 変動の表示の進み具合をゲージに反映します。
+        /// 手前のゲージは少ない方、背後の変動分のゲージは多い方の割合とし、上昇時は手前を伸ばし、下降時は背後を縮めます
+        /// </summary>
+        private void ApplyChange( float t )
+        {
+            float current = Mathf.Lerp( _changeFrom, _changeTo, t );
+            _changingSide.Fill.fillAmount       = Mathf.Min( current, _changeTo );
+            _changingSide.ChangeFill.fillAmount = Mathf.Max( current, _changeTo );
+        }
+
+        private void FinishChange()
+        {
+            if( !IsPlayingChange ) { return; }
+
+            ApplyChange( 1f );
+            _changingSide.ChangeText.gameObject.SetActive( false );
+            _changingSide = null;
         }
 
         /// <summary>
@@ -102,6 +186,8 @@ namespace Frontier.UI
         /// </summary>
         public void Hide()
         {
+            // 非表示の間は更新されず、表示の終了を待つ処理が止まってしまうため、ここで終わらせる
+            FinishChange();
             gameObject.SetActive( false );
         }
 

@@ -18,8 +18,9 @@ namespace Frontier.Combat
         /// <param name="attacker">攻撃キャラクター</param>
         /// <param name="target">標的キャラクター</param>
         /// <param name="useSkillID">攻撃時に使用するスキル。ActiveSkillID.NONEの場合は現在の状態のまま予測します</param>
+        /// <param name="addAtk">倍率等の補正とは別に、攻撃力へそのまま加算する値(吸い取ったHPを変換した攻撃力等)</param>
         /// <returns>攻撃結果の予測</returns>
-        static public AttackForecast Forecast( Character attacker, Character target, ActiveSkillID useSkillID = ActiveSkillID.NONE )
+        static public AttackForecast Forecast( Character attacker, Character target, ActiveSkillID useSkillID = ActiveSkillID.NONE, int addAtk = 0 )
         {
             var attackerParams      = attacker.BattleParams;
             var skillModified       = attackerParams.SkillModifiedParam;
@@ -38,7 +39,7 @@ namespace Frontier.Combat
             }
 
             int targetDef   = target.GetStatusRef.Def + target.BattleParams.ModifiedParam.Def;
-            int attackerAtk = attacker.GetStatusRef.Atk + modifiedAtk;
+            int attackerAtk = attacker.GetStatusRef.Atk + modifiedAtk + addAtk;
             int damage      = attackerAtk - targetDef;
 
             var forecast                = new AttackForecast();

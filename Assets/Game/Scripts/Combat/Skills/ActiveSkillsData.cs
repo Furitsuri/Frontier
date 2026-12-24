@@ -45,6 +45,16 @@ namespace Frontier.Combat
             /// 布石のスキル(ActionType.GROUNDWORK)の効果量(防衛線は加算する移動コスト、罠はダメージ)。汎用パラメータ1を用います
             /// </summary>
             public int GroundworkPower => ( int ) Param1;
+
+            /// <summary>
+            /// 自陣営のHPを吸い取るスキル(SkillBitFlag.LIFE_DRAIN)が、1人から吸い取る量(最大HPをこの値で割った量)。汎用パラメータ1を用います
+            /// </summary>
+            public int LifeDrainMaxHpDivisor => ( int ) Param1;
+
+            /// <summary>
+            /// 自陣営のHPを吸い取るスキル(SkillBitFlag.LIFE_DRAIN)が、攻撃力1に変換するために必要なHPの量。汎用パラメータ2を用います
+            /// </summary>
+            public int LifeDrainHpPerAtk => ( int ) Param2;
         }
 
         // JsonUtility.FromJson()によるJSONデシリアライズでのみ値が設定されるフィールドのため、
@@ -100,6 +110,7 @@ namespace Frontier.Combat
             {
                 { ActiveSkillID.DASH_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<DashSlashSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.JUMP_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<JumpSlashSA>( new object[] { owner, targets }, false ) },
+                { ActiveSkillID.NUISANCE_SWORD, ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<NuisanceSwordSA>( new object[] { owner, targets }, false ) },
             };
 
         // MEMO : TargetingMode.PART_OF_RANGEのスキルの実行処理です。生成する型をPartOfRangeSABase(の派生)に限定するため、別の表としています。
@@ -363,7 +374,8 @@ namespace Frontier.Combat
 
         /// <summary>
         /// 通常攻撃として実行するスキル(ダブルストライク等、通常攻撃の攻撃回数・倍率を変えるだけの攻撃スキル)であるかを判定します。
-        /// 対象の選び方が通常攻撃と同じ(TargetingMode.NORMAL_ATTACK)で、移動を伴わない攻撃スキルが該当します。
+        /// 対象の選び方が通常攻撃と同じ(TargetingMode.NORMAL_ATTACK)で、移動を伴わない攻撃スキルが該当します
+        /// (固有の手続きを持つスキル(_skillActionFactoryに登録したもの)は、その処理で実行するため除きます)。
         /// 該当するスキルは、スキルの効果を適用した上で、通常攻撃のシーケンスで実行します(SequenceFacade.RegistSkillAction参照)
         /// </summary>
         static public bool IsNormalAttackSkill( ActiveSkillID skillID )
@@ -371,7 +383,8 @@ namespace Frontier.Combat
             if( !IsValidSkill( skillID ) ) { return false; }
 
             var skillData = data[( int ) skillID];
-            return ActionType.ATTACK == skillData.ActionType && TargetingMode.NORMAL_ATTACK == skillData.TargetingMode && !skillData.IsMovingSkill;
+            return ActionType.ATTACK == skillData.ActionType && TargetingMode.NORMAL_ATTACK == skillData.TargetingMode && !skillData.IsMovingSkill &&
+                   !_skillActionFactory.ContainsKey( skillID );
         }
 
         /// <summary>
@@ -380,6 +393,14 @@ namespace Frontier.Combat
         static public bool IsPartOfRangeSkill( ActiveSkillID skillID )
         {
             return IsValidSkill( skillID ) && TargetingMode.PART_OF_RANGE == data[( int ) skillID].TargetingMode;
+        }
+
+        /// <summary>
+        /// 使用者以外の自陣営のHPを吸い取り、その合計を攻撃力に変換するスキルであるかを判定します
+        /// </summary>
+        static public bool IsLifeDrainSkill( ActiveSkillID skillID )
+        {
+            return IsValidSkill( skillID ) && Methods.HasAnyFlag( data[( int ) skillID].Flags, SkillBitFlag.LIFE_DRAIN );
         }
 
         /// <summary>

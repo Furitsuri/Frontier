@@ -17,6 +17,7 @@
         TAUNT,
         TRAP,
         FIRE_BALL,
+        NUISANCE_SWORD,
 
         NUM,
     }

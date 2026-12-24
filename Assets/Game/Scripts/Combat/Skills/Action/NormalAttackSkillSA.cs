@@ -13,17 +13,19 @@ namespace Frontier.Combat
     /// 連携攻撃は各エントリをスキルの処理(SkillActionBase)として並行して進めるため、こちらで実行します。
     /// 対象の方へ向き直った後、その場で通常攻撃と同じ攻撃モーションを再生し(複数回攻撃は攻撃回数分の連撃)、
     /// 攻撃アニメーションのイベントのタイミングでダメージを与えます。
+    /// 攻撃の前に固有の演出等を行うスキルは、このクラスを継承し、BeginPreAttack・UpdatePreAttackで定義します。
     /// パリィ・カウンター等の、通常攻撃のシーケンス中の反応は扱いません(スキルによる攻撃と同様)。
     /// </summary>
     public class NormalAttackSkillSA : SkillActionBase
     {
-        private enum Phase { ROTATE, ATTACK, DONE }
+        private enum Phase { ROTATE, PRE_ATTACK, ATTACK, DONE }
 
         private Phase      _phase;
         private float      _elapsedTime;
         private Quaternion _initialRotation;
         private Quaternion _destRotation;
-        private Character  _target;
+
+        protected Character _target;
 
         /// <summary>
         /// 対象1体につき、1回 + スキルの使用ONで加算された追加の攻撃回数だけダメージを与えます
@@ -69,7 +71,16 @@ namespace Frontier.Combat
                     float t = Mathf.SmoothStep( 0f, 1f, Mathf.Clamp01( _elapsedTime / Constants.ATTACK_ROTATIION_TIME ) );
                     _owner.SetRotation( Quaternion.Lerp( _initialRotation, _destRotation, t ) );
 
-                    if( 1f <= t ) { BeginAttack(); }
+                    if( 1f <= t )
+                    {
+                        _phase = Phase.PRE_ATTACK;
+                        BeginPreAttack();
+                        if( UpdatePreAttack() ) { BeginAttack(); }
+                    }
+                    break;
+
+                case Phase.PRE_ATTACK:
+                    if( UpdatePreAttack() ) { BeginAttack(); }
                     break;
 
                 case Phase.ATTACK:
@@ -84,6 +95,16 @@ namespace Frontier.Combat
         }
 
         protected override bool IsFinished() => _phase == Phase.DONE;
+
+        /// <summary>
+        /// 対象の方へ向き直った時点で1度だけ呼ばれます。攻撃の前に行う演出等を開始してください
+        /// </summary>
+        protected virtual void BeginPreAttack() { }
+
+        /// <summary>
+        /// 攻撃の前に行う演出等を毎フレーム更新します。trueを返した時点で攻撃を開始します
+        /// </summary>
+        protected virtual bool UpdatePreAttack() => true;
 
         /// <summary>
         /// 攻撃モーションを開始します。

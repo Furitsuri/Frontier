@@ -288,6 +288,30 @@
             "Param3": null,
             "Param4": null,
             "ExplainTextKey": "EXPL_SKILL_FIRE_BALL"
+        },
+        {
+            "Name": "NUISANCE_SWORD",
+            "Cost": 1,
+            "MoraleChange": -10,
+            "SituationType": 0,
+            "ActionType": 2,
+            "Flags": 4,
+            "Duration": 0,
+            "RangeShape": 0,
+            "RangeValue": 1,
+            "IsAdjustableRange": 0,
+            "TargetingMode": 0,
+            "TargetingRange": 1,
+            "IsMovingSkill": 0,
+            "IsCooperative": 0,
+            "AddAtkMag": 0.2,
+            "AddDefMag": 0,
+            "AddAtkNum": 0,
+            "Param1": 5,
+            "Param2": 2,
+            "Param3": null,
+            "Param4": null,
+            "ExplainTextKey": "EXPL_SKILL_NUISANCE_SWORD"
         }
     ]
 }

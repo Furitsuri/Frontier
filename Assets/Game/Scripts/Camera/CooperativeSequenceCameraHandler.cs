@@ -42,8 +42,6 @@ namespace Frontier
             public float FollowSmoothTime = 0.2f;
         }
 
-        // 収める位置は足元の座標で渡されるため、頭上までの高さを加えて収める
-        private const float ACTOR_HEIGHT = 1.5f;
         // 遷移先との差がこの値を下回れば、遷移を終えたとみなす(残りの差は、通常のカメラの追従が滑らかに埋める)
         private const float SETTLED_TOLERANCE = 0.1f;
 
@@ -226,44 +224,14 @@ namespace Frontier
             _goalDistance = Mathf.Max( _followingHandler.Distance * _settings.FollowDistanceRate, CalcRequiredDistance( _followPositions, _goalLookAt ) );
         }
 
-        /// <summary>
-        /// 指定の位置が画面上で均等に収まる注視点を返します(カメラの向きを基準とした、全ての位置を囲む範囲の中心)
-        /// </summary>
         private Vector3 CalcFrameCenter( IReadOnlyList<Vector3> positions )
         {
-            Quaternion toCamera = Quaternion.Inverse( _rotation );
-
-            var bounds = new Bounds( toCamera * positions[0], Vector3.zero );
-            foreach( var position in positions )
-            {
-                bounds.Encapsulate( toCamera * position );
-                bounds.Encapsulate( toCamera * ( position + Vector3.up * ACTOR_HEIGHT ) );
-            }
-
-            return _rotation * bounds.center;
+            return CameraFraming.CalcCenter( _rotation, positions );
         }
 
-        /// <summary>
-        /// 指定の注視点で、全ての位置を画面内に収めるために必要な、注視点からの距離を返します
-        /// </summary>
         private float CalcRequiredDistance( IReadOnlyList<Vector3> positions, in Vector3 lookAt )
         {
-            float tanVertical   = Mathf.Tan( _ctx.MainCamera.fieldOfView * 0.5f * Mathf.Deg2Rad ) * _settings.FrameRate;
-            float tanHorizontal = tanVertical * _ctx.MainCamera.aspect;
-
-            float required = 0f;
-            foreach( var position in positions )
-            {
-                required = Mathf.Max( required, CalcRequiredDistance( position, lookAt, tanHorizontal, tanVertical ) );
-                required = Mathf.Max( required, CalcRequiredDistance( position + Vector3.up * ACTOR_HEIGHT, lookAt, tanHorizontal, tanVertical ) );
-            }
-            return required;
-        }
-
-        private float CalcRequiredDistance( in Vector3 position, in Vector3 lookAt, float tanHorizontal, float tanVertical )
-        {
-            Vector3 local = Quaternion.Inverse( _rotation ) * ( position - lookAt );
-            return Mathf.Max( Mathf.Abs( local.x ) / tanHorizontal, Mathf.Abs( local.y ) / tanVertical ) - local.z;
+            return CameraFraming.CalcRequiredDistance( _ctx.MainCamera, _rotation, positions, lookAt, _settings.FrameRate );
         }
     }
 }

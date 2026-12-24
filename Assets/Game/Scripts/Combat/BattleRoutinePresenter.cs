@@ -34,6 +34,7 @@ namespace Frontier.Battle
         private SkillBoxLayoutAnimator _skillBoxLayoutAnimator = new SkillBoxLayoutAnimator();
         public CharacterParameterPresenter CharaParamView( ParameterWindowType winType ) => _parameterPresenters[( int ) winType];
         public TileHeightPresenter TileHeightView => _tileHeightPresenter;
+        public MoralePresenter MoraleView => _moralePresenter;
         public StageClearPresenter StageClearView => _stageClearPresenter;
         public PhaseAnimationPresenter PhaseAnimationView => _phaseAnimationPresenter;
 

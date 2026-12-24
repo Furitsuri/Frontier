@@ -62,12 +62,15 @@ MonoBehaviour:
   TauntEffectPrefab: {fileID: 6330397649096807631, guid: c0dd10091b6c0fa48ad413babbd0d3c7, type: 3}
   FireBallPrefab: {fileID: 3017245539195655991, guid: c5e2a844b1217ac4ba147ee4120f2ca9, type: 3}
   FireBallExplosionEffectPrefab: {fileID: 1732460477958620140, guid: 082ff5b12b68ef342915f61a0901d45c, type: 3}
+  LifeDrainEffectPrefab: {fileID: 7549639368301876041, guid: 10f870ff5f89fda4980b931b01a0c02c, type: 3}
+  LifeDrainAbsorbEffectPrefab: {fileID: 8127269676294834860, guid: 2a1bc3959f58609419dab3d3fe82b929, type: 3}
   _noDamageSe: {fileID: 11400000, guid: db4326ec6cd40af46850901ff072492b, type: 2}
   _healCastSe: {fileID: 11400000, guid: c59b7469533bac14ca6369aad8f5e369, type: 2}
   _healApplySe: {fileID: 11400000, guid: d0c99565bdc95ea4cba8671ace9642c4, type: 2}
   _fireBallLaunchSe: {fileID: 11400000, guid: 2cf8b88c378a6ee4491e29627e349996, type: 2}
   _fireBallExplosionSe: {fileID: 11400000, guid: ad730b0fb9a02c74593ae5849e14e7ec, type: 2}
   _tauntSe: {fileID: 11400000, guid: e2f010e187770e448ad266f0d5436d65, type: 2}
+  _lifeDrainSe: {fileID: 11400000, guid: d6af5a233c84a064bba1c1de100447db, type: 2}
   _buildUpSe: {fileID: 11400000, guid: 990c9fb9246891446890098d1c377a93, type: 2}
   _guardSe: {fileID: 11400000, guid: de0f395f4270c914095741b78d4bc81f, type: 2}
   _dashSlashDashSe: {fileID: 11400000, guid: bb846fb873328124f8731d4960e44f7d, type: 2}

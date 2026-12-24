@@ -14,4 +14,8 @@ public class TargetingRangeContext
         /// スキル固有のルールを持たない場合は SkillRangeRules.Default を設定してください。
         /// </summary>
         public SkillRangeRules Rules = SkillRangeRules.Default;
+        /// <summary>
+        /// 攻撃を受ける側が使用可能なスキルの範囲(省略時は通常攻撃を受ける場合)
+        /// </summary>
+        public UseableSkillScope DefenceScope = UseableSkillScope.COMBAT_MODIFIER;
     }

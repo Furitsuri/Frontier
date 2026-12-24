@@ -88,11 +88,15 @@ namespace Frontier.Battle
         /// </summary>
         /// <param name="tag">対象の陣営</param>
         /// <param name="amount">変化量(正の値で上昇、負の値で下降)</param>
-        public void AddMorale( CHARACTER_TAG tag, int amount )
+        /// <returns>実際に変化した量(上限・下限に達した分は含みません)</returns>
+        public int AddMorale( CHARACTER_TAG tag, int amount )
         {
-            if( !HasMorale( tag ) ) { return; }
+            if( !HasMorale( tag ) ) { return 0; }
 
-            SetMorale( tag, GetMorale( tag ) + amount );
+            int previous = GetMorale( tag );
+            SetMorale( tag, previous + amount );
+
+            return GetMorale( tag ) - previous;
         }
 
         /// <summary>

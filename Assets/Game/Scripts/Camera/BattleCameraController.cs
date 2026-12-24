@@ -288,6 +288,19 @@ namespace Frontier
         }
 
         /// <summary>
+        /// カメラの向きを保ったまま、フェーズごとに指定した位置の全てが収まるよう引き・寄りを行うカメラ処理を生成します(FramingCameraProcess参照)。
+        /// 寄る距離の下限は攻撃対象選択中のカメラ距離と同じとし、収める範囲の割合と引く距離の上限は、連携攻撃用のカメラと同じ設定を用います。
+        /// </summary>
+        /// <param name="phases">フェーズごとの、画面に収める位置</param>
+        public ISkillCameraProcess CreateFramingSkillCameraProcess( params IReadOnlyList<Vector3>[] phases )
+        {
+            float minDistance = _followingHandler.TargetSelectDistance;
+            float maxDistance = Mathf.Max( minDistance, _followingHandler.Distance * _cooperativeSettings.MaxZoomOutRate );
+
+            return new FramingCameraProcess( phases, minDistance, maxDistance, _cooperativeSettings.FrameRate, _npcSkillCameraDuration );
+        }
+
+        /// <summary>
         /// スキル固有のカメラ処理を終了します。連携などで続けて次のスキルのカメラ処理を開始する場合は、
         /// 同じフレーム内で StartSkillCameraProcess を呼べば、FOLLOWINGモードへ実際に戻ることなく
         /// 連続的に繋がります。
