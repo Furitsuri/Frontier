@@ -1,7 +1,7 @@
 ﻿namespace Frontier.Combat
 {
     /// <summary>
-    /// 常時効果の種類です。パッシブスキル・固有スキル・士気レベルの効果で共通です。効果量は強化段階ごとにPassiveEffect.GradeData.Valueで指定します。
+    /// 常時効果の種類です。パッシブスキル・固有スキル・士気レベルの効果で共通です。効果量は強化段階ごとにPassiveEffect.GradeData.Valueで指定します(士気レベルの効果はMoraleEffectsDataで指定します)。
     /// 各データのjson(PassiveSkillData.json等)にはint値で記載するため、途中に挿入せず末尾に追加してください。
     /// </summary>
     public enum PassiveEffectType : int

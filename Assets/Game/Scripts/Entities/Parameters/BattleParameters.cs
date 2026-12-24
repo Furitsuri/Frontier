@@ -114,8 +114,7 @@ namespace Frontier.Entities
         /// <param name="ownerStatus">所有キャラクターのステータス</param>
         public void SetMoraleLevel( int moraleLevel, in Status ownerStatus )
         {
-            if( _moraleLevel == moraleLevel ) { return; }
-
+            // Play中にInspectorで変更した効果量(MoraleEffectsData)も反映されるよう、レベルが同じ場合も算出し直す
             _moraleLevel = moraleLevel;
             RefreshModifiedParam( ownerStatus );
         }
