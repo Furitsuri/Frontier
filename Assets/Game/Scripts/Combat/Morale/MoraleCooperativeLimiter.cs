@@ -61,14 +61,14 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 指定のスキルを使用した場合に、士気の変動(ActiveSkillsData.Data.MoraleChange)で上限が下がり、予約が取り消されるキャラクターを取得します。
+        /// 指定のスキルを使用した場合に、士気の変動(連携による上昇を含む。MoraleGainData.CalcSkillUseChange)で上限が下がり、予約が取り消されるキャラクターを取得します。
         /// 士気が上がる場合は上限が下がらないため、取り消されるキャラクターは居ません
         /// </summary>
         /// <param name="skillIDs">使用するスキル(連携の場合は参加者全員分)</param>
         /// <param name="executingAttackers">同時に予約を実行するため、取り消しの対象とならないキャラクター</param>
         public List<Character> GetAttackersCancelledBySkillUse( IEnumerable<ActiveSkillID> skillIDs, ICollection<CharacterKey> executingAttackers )
         {
-            int morale    = _moraleHdlr.GetMorale( CHARACTER_TAG.PLAYER ) + ActiveSkillsData.GetTotalMoraleChange( skillIDs );
+            int morale    = _moraleHdlr.GetMorale( CHARACTER_TAG.PLAYER ) + MoraleGainData.CalcSkillUseChange( skillIDs );
             var remaining = _reservationQueue.GetAll().Where( data => !executingAttackers.Contains( data.AttackerKey ) );
 
             return CollectOverflowReservations( remaining, GetMaxParticipants( morale ) )

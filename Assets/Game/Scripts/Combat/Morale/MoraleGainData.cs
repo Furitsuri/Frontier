@@ -1,5 +1,9 @@
-﻿using System;
+﻿using Frontier.Combat;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
+using static Constants;
 
 namespace Frontier.Battle
 {
@@ -16,6 +20,8 @@ namespace Frontier.Battle
 
         // 他陣営のキャラクターを倒した場合の、上昇量の下限
         private const int DEFEAT_GAIN_MIN = 1;
+        // 連携が成立する最少の参加人数
+        private const int COOPERATIVE_PARTICIPANTS_MIN = 2;
 
         [Header( "他陣営のキャラクターを倒した場合" )]
         [Tooltip( "上昇量の基礎値。上昇量 = 基礎値 + (倒したキャラクターのレベル - 攻撃したキャラクターのレベル) × 係数 (最低1)" )]
@@ -24,6 +30,10 @@ namespace Frontier.Battle
         [SerializeField] private float _defeatLevelCoefficient = 2f;
         [Tooltip( "1度の攻撃(連携攻撃は全体で1度)で複数を倒した場合に、2体目以降の1体につき加算する値(2なら、2体で+2、3体で+4)" )]
         [SerializeField] private int _multiDefeatBonus = 2;
+
+        [Header( "連携を行った場合" )]
+        [Tooltip( "参加人数ごとの上昇量(1人あたりではなく、1回の連携で上昇する量)。Element 0が2人、Element 1が3人と続き、最後が連携可能な最大人数です" )]
+        [SerializeField] private int[] _cooperativeGains = new int[] { 2, 3, 4, 5 };
 
         private static readonly ResourceAsset<MoraleGainData> _asset = new ResourceAsset<MoraleGainData>( RESOURCE_PATH );
 
@@ -52,5 +62,46 @@ namespace Frontier.Battle
 
             return config._multiDefeatBonus * Mathf.Max( defeatedCount - 1, 0 );
         }
+
+        /// <summary>
+        /// スキルを使用した後の、使用者の陣営の士気の変動値を求めます(スキル自体の変動値の合計 + 連携による上昇量)。
+        /// 使用前の予測に用います(実際には、連携による上昇は攻撃を繋げる度に、スキル自体の変動は使用後に反映されます)
+        /// </summary>
+        /// <param name="skillIDs">使用するスキル(連携の場合は参加者全員分。2件以上であれば連携として扱う)</param>
+        public static int CalcSkillUseChange( IEnumerable<ActiveSkillID> skillIDs )
+        {
+            var useSkillIDs = skillIDs.ToList();
+            return ActiveSkillsData.GetTotalMoraleChange( useSkillIDs ) + CalcCooperativeGain( useSkillIDs.Count );
+        }
+
+        /// <summary>
+        /// 指定の人数までの攻撃を繋げた時点での、連携による上昇量の累計を求めます。連携でない(1人の)場合は0です。設定のある人数を超える場合は、最大人数の値とします
+        /// </summary>
+        public static int CalcCooperativeGain( int participantCount )
+        {
+            var config = _asset.Get();
+            if( config == null || config._cooperativeGains.Length <= 0 || participantCount < COOPERATIVE_PARTICIPANTS_MIN ) { return 0; }
+
+            int index = Mathf.Min( participantCount - COOPERATIVE_PARTICIPANTS_MIN, config._cooperativeGains.Length - 1 );
+            return config._cooperativeGains[index];
+        }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// 連携による上昇量の要素の数を、常に2人から連携可能な最大人数までの数に揃えます(増えた分は、直前の人数の値に1を加えた値とします)
+        /// </summary>
+        private void OnValidate()
+        {
+            int count       = _cooperativeGains.Length;
+            int validCount  = MORALE_COOPERATIVE_MAX_PARTICIPANTS.Max() - COOPERATIVE_PARTICIPANTS_MIN + 1;
+            if( count == validCount ) { return; }
+
+            Array.Resize( ref _cooperativeGains, validCount );
+            for( int i = count; i < validCount; ++i )
+            {
+                _cooperativeGains[i] = ( 0 < i ) ? _cooperativeGains[i - 1] + 1 : COOPERATIVE_PARTICIPANTS_MIN;
+            }
+        }
+#endif
     }
 }

@@ -194,6 +194,18 @@ namespace Frontier.Battle
         }
 
         /// <summary>
+        /// 指定の陣営の士気を増減させ、実際に変化した量を士気ゲージに表示します(表示の終了は待ちません)。
+        /// 既に上限・下限に達している場合は、変化しないため表示も行いません
+        /// </summary>
+        /// <param name="tag">対象の陣営</param>
+        /// <param name="amount">変化量(正の値で上昇、負の値で下降)</param>
+        public void ChangeMorale( CHARACTER_TAG tag, int amount )
+        {
+            int changed = _moraleHdlr.AddMorale( tag, amount );
+            if( changed != 0 ) { _presenter.MoraleView.PlayChange( tag, changed ); }
+        }
+
+        /// <summary>
         /// 士気の変化時に、士気レベルの効果を陣営の全キャラクターに反映し、表示中のパラメータも更新します
         /// </summary>
         private void OnMoraleChanged()
@@ -243,7 +255,7 @@ namespace Frontier.Battle
             } );
 
             // 保留していた、撃破による士気の上昇を反映し、士気ゲージに表示する(表示の終了は待たない)
-            _btlCharaCdr.DispensePendingDefeatMorale( _presenter.MoraleView.PlayChange );
+            _btlCharaCdr.DispensePendingDefeatMorale( ChangeMorale );
 
             // ステージクリア判定後、「STAGE CLEAR」演出の開始・終了・CONFIRM入力待ちを経てリザルト画面の
             // 表示・クローズまでは、専用ステートの更新のみを行う。シーン遷移(return true)は、

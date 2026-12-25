@@ -50,7 +50,7 @@ namespace Frontier.UI
         {
             ClearPredictedChange();
 
-            int amount = _moraleHdlr.PredictChange( tag, ActiveSkillsData.GetTotalMoraleChange( skillIDs ) );
+            int amount = _moraleHdlr.PredictChange( tag, MoraleGainData.CalcSkillUseChange( skillIDs ) );
             if( 0 == amount ) { return; }
 
             float ratio = _moraleHdlr.GetMoraleRatio( tag );

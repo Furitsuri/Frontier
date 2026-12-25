@@ -41,6 +41,7 @@ namespace Frontier.Battle
         // NotifyCharacterDied() で確定したが、まだ反映していない、撃破による士気の上昇量の合計と、倒した数(陣営ごと)。
         // アニマと同様、DispensePendingDefeatMorale() でシーケンス完全終了直後に反映する。
         private Dictionary<CHARACTER_TAG, ( int amount, int count )> _pendingDefeatMorale = new Dictionary<CHARACTER_TAG, ( int, int )>();
+        private bool _isHoldingMoraleEffects = false;   // 士気レベルの効果の反映を保留しているか(連携攻撃中)
         // 待ち構えている(思考タイプがINTERCEPTの)キャラクターの集団管理
         private InterceptGroupRegistry _interceptGroupReg = new InterceptGroupRegistry();
 
@@ -92,14 +93,27 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 戦闘に参加している全キャラクターに、所属陣営の現在の士気レベルの効果を反映します(士気の変化時に呼び出します)
+        /// 戦闘に参加している全キャラクターに、所属陣営の現在の士気レベルの効果を反映します(士気の変化時に呼び出します)。
+        /// 反映を保留している間(HoldMoraleEffects)は何もしません
         /// </summary>
         public void ApplyMoraleEffects()
         {
+            if( _isHoldingMoraleEffects ) { return; }
+
             foreach( var chara in _characterDict.GetAllCharacters() )
             {
                 ApplyMoraleEffect( chara );
             }
+        }
+
+        /// <summary>
+        /// 士気レベルの効果の反映を保留するか否かを設定します。保留を解除した際に、その時点の士気レベルの効果を反映します。
+        /// 連携攻撃中に上昇した士気によって、残りの参加者のダメージが使用前の予測から変わらないようにするために使用します
+        /// </summary>
+        public void HoldMoraleEffects( bool isHold )
+        {
+            _isHoldingMoraleEffects = isHold;
+            ApplyMoraleEffects();
         }
 
         /// <summary>
@@ -241,15 +255,14 @@ namespace Frontier.Battle
         /// DispensePendingAnimaRewards()と同様、シーケンス(攻撃・スキル等)が完全に終了したタイミングで呼び出すことを想定しています
         /// (上昇した士気による攻撃力等の変化が、倒した攻撃自身の残りのダメージに影響しないようにするため)。
         /// </summary>
-        /// <param name="onChanged">士気が変化した陣営毎に呼ばれるコールバック(陣営, 実際に変化した量)</param>
-        public void DispensePendingDefeatMorale( Action<CHARACTER_TAG, int> onChanged )
+        /// <param name="changeMorale">保留していた陣営毎に呼ばれる、士気を増減させるコールバック(陣営, 上昇量)</param>
+        public void DispensePendingDefeatMorale( Action<CHARACTER_TAG, int> changeMorale )
         {
             if( _pendingDefeatMorale.Count <= 0 ) { return; }
 
             foreach( var pair in _pendingDefeatMorale )
             {
-                int changed = _moraleHdlr.AddMorale( pair.Key, pair.Value.amount + MoraleGainData.CalcMultiDefeatBonus( pair.Value.count ) );
-                if( changed != 0 ) { onChanged( pair.Key, changed ); }
+                changeMorale( pair.Key, pair.Value.amount + MoraleGainData.CalcMultiDefeatBonus( pair.Value.count ) );
             }
             _pendingDefeatMorale.Clear();
         }

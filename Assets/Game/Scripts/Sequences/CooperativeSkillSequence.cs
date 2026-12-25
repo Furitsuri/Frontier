@@ -15,6 +15,7 @@ namespace Frontier.Sequences
     /// 組は、エントリの並び順に、直前のエントリたちと攻撃対象が重ならない限り同じ組へ加えて作ります(BuildWaves)。
     /// 次の組は、今の組の全エントリが最初の命中を与えた(最初のダメージが表示された)瞬間に発動します。多段攻撃であっても残りの命中は待たず、次の組の攻撃と並行して続きます
     /// (命中を与えないままスキルが終了した場合も、その時点で与えたものとみなします)。
+    /// 組を発動する度に、それまでに攻撃を繋げた人数に応じて士気を上昇させます(RaiseMorale)。上昇した士気による攻撃力等への効果は、終了時に反映します。
     /// カメラは、直前のCooperativeVortexIntroSequenceが開始した連携攻撃用のカメラを引き継いで使い続け、
     /// 各組の発動タイミングで、その組の使用者へ注目させます(BattleCameraController.FocusCooperativeAttackers)。全エントリの完了後、通常のカメラの位置へ戻り終えてから終了します。
     /// 複数のエントリ(使用者)から攻撃される対象については、その対象を攻撃する最後のエントリがスキルの処理を終えた時点で、受けた合計ダメージを表示します
@@ -73,6 +74,7 @@ namespace Frontier.Sequences
                 entry.SkillAction.OnBeforeNameDisplay();
             }
 
+            _btlRtnCtrl.BtlCharaCdr.HoldMoraleEffects( true );
             _btlRtnCtrl.BtlPresenter.SetActiveParameterWindows( false );
             FocusWave( 0 );
 
@@ -256,6 +258,8 @@ namespace Frontier.Sequences
 
             _btlRtnCtrl.GetBtlCameraCtrl.EndCooperativeCamera();
             _btlRtnCtrl.GetBtlCameraCtrl.EndCooperativeFocusTint();    // CooperativeVortexIntroSequenceで開始した、当事者以外を染める表示を戻す
+            _btlRtnCtrl.BtlCharaCdr.HoldMoraleEffects( false );
+            _btlRtnCtrl.BtlPresenter.RefreshParameterWindows();
             _btlRtnCtrl.BtlPresenter.SetActiveParameterWindows( true );
         }
 
@@ -342,6 +346,21 @@ namespace Frontier.Sequences
                 _entries[index].SkillAction.Start();
             }
             _nextWaveIndex = waveIndex + 1;
+
+            RaiseMorale( waveIndex );
+        }
+
+        /// <summary>
+        /// 指定の組が攻撃を繋げたことによる士気の上昇を反映します。
+        /// 上昇量は、その組の発動の前後での、攻撃を繋げた人数に応じた累計の差です(1人目のみの時点では0。同時に発動した人数分はまとめて上昇します)
+        /// </summary>
+        private void RaiseMorale( int waveIndex )
+        {
+            int before = _waves.Take( waveIndex ).Sum( wave => wave.Count );
+            int after  = before + _waves[waveIndex].Count;
+            int gain   = MoraleGainData.CalcCooperativeGain( after ) - MoraleGainData.CalcCooperativeGain( before );
+
+            _btlRtnCtrl.ChangeMorale( _entries[0].Attacker.GetStatusRef.characterTag, gain );
         }
 
         /// <summary>

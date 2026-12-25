@@ -11,7 +11,6 @@ namespace Frontier.Sequences
     /// </summary>
     public class MoraleChangeSequence : ISequence
     {
-        [Inject] private MoraleHandler _moraleHdlr          = null;
         [Inject] private BattleRoutineController _btlRtnCtrl = null;
 
         private readonly CHARACTER_TAG _tag;
@@ -27,9 +26,7 @@ namespace Frontier.Sequences
 
         public void Start()
         {
-            // 既に上限・下限に達している場合は、変動しないため表示も行わない
-            int changed = _moraleHdlr.AddMorale( _tag, _amount );
-            if( changed != 0 ) { _btlRtnCtrl.BtlPresenter.MoraleView.PlayChange( _tag, changed ); }
+            _btlRtnCtrl.ChangeMorale( _tag, _amount );
         }
 
         public bool Update() => !_btlRtnCtrl.BtlPresenter.MoraleView.IsPlayingChange;
