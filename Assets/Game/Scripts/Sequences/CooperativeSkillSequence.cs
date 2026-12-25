@@ -62,7 +62,7 @@ namespace Frontier.Sequences
 
             foreach( var entry in _entries ) { entry.SkillAction.IsCooperative = true; }
 
-            AssignRemainingCooperativeHits();
+            AssignCooperativeHits();
             CollectParticipants();
             CollectPendingTotals();
             BuildWaves();
@@ -82,10 +82,12 @@ namespace Frontier.Sequences
         /// <summary>
         /// 全エントリの攻撃対象を集計し、対象キャラクターごとに連携全体で予定されているヒット数を設定します。
         /// 最後のヒットまでは死亡判定を行わず被弾モーションを再生させるために使用します(BattleLogicBase.ReceiveAttackHit 参照)。
+        /// 併せて、対象を倒した場合の士気の上昇量の計算に用いる、対象を攻撃するキャラクターの平均レベルも設定します
         /// </summary>
-        private void AssignRemainingCooperativeHits()
+        private void AssignCooperativeHits()
         {
-            var hitCounts = new Dictionary<CharacterKey, int>();
+            var hitCounts       = new Dictionary<CharacterKey, int>();
+            var attackerLevels  = new Dictionary<CharacterKey, List<int>>();
             foreach( var entry in _entries )
             {
                 if( entry.AttackTargetCharaKeys == null ) { continue; }
@@ -94,13 +96,19 @@ namespace Frontier.Sequences
                 {
                     hitCounts.TryGetValue( targetKey, out int count );
                     hitCounts[targetKey] = count + entry.SkillAction.HitNumPerTarget;
+
+                    if( !attackerLevels.TryGetValue( targetKey, out var levels ) ) { attackerLevels[targetKey] = levels = new List<int>(); }
+                    levels.Add( entry.Attacker.GetStatusRef.Level );
                 }
             }
 
             foreach( var pair in hitCounts )
             {
                 var target = _btlRtnCtrl.BtlCharaCdr.GetCharacter( pair.Key );
-                target?.BattleParams.TmpParam.SetRemainingCooperativeHits( pair.Value );
+                if( target == null ) { continue; }
+
+                target.BattleParams.TmpParam.SetRemainingCooperativeHits( pair.Value );
+                target.BattleParams.TmpParam.SetCooperativeAttackerLevel( ( float ) attackerLevels[pair.Key].Average() );
             }
         }
 

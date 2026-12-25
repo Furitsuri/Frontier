@@ -38,9 +38,9 @@ namespace Frontier.Battle
         // 攻撃・スキルシーケンス実行中は加算せず、DispensePendingAnimaRewards() でシーケンス完全終了直後に
         // まとめて演出付きで放出する(実際の加算は演出がUIへ到達した時点で行われる)。
         private List<( Vector3 position, int amount )> _pendingAnimaRewards = new List<( Vector3, int )>();
-        // NotifyCharacterDied() で確定したが、まだ反映していない、撃破による士気の上昇量(陣営ごとの合計)。
+        // NotifyCharacterDied() で確定したが、まだ反映していない、撃破による士気の上昇量の合計と、倒した数(陣営ごと)。
         // アニマと同様、DispensePendingDefeatMorale() でシーケンス完全終了直後に反映する。
-        private Dictionary<CHARACTER_TAG, int> _pendingDefeatMorale = new Dictionary<CHARACTER_TAG, int>();
+        private Dictionary<CHARACTER_TAG, ( int amount, int count )> _pendingDefeatMorale = new Dictionary<CHARACTER_TAG, ( int, int )>();
         // 待ち構えている(思考タイプがINTERCEPTの)キャラクターの集団管理
         private InterceptGroupRegistry _interceptGroupReg = new InterceptGroupRegistry();
 
@@ -231,12 +231,13 @@ namespace Frontier.Battle
             var attacker = defeated.BattleLogic.LastAttacker;
             if( attacker.Tag == defeated.GetStatusRef.characterTag || !_moraleHdlr.HasMorale( attacker.Tag ) ) { return; }
 
-            _pendingDefeatMorale.TryGetValue( attacker.Tag, out int pending );
-            _pendingDefeatMorale[attacker.Tag] = pending + MoraleGainData.CalcDefeatGain( defeated.GetStatusRef.Level, attacker.Level );
+            _pendingDefeatMorale.TryGetValue( attacker.Tag, out var pending );
+            int gain = MoraleGainData.CalcDefeatGain( defeated.GetStatusRef.Level, attacker.Level );
+            _pendingDefeatMorale[attacker.Tag] = ( pending.amount + gain, pending.count + 1 );
         }
 
         /// <summary>
-        /// NotifyCharacterDied() で保留された、撃破による士気の上昇を反映します。複数体を同時に倒した場合は、合計をまとめて反映します。
+        /// NotifyCharacterDied() で保留された、撃破による士気の上昇を反映します。1度の攻撃で複数体を倒した場合は、合計にボーナスを加えてまとめて反映します。
         /// DispensePendingAnimaRewards()と同様、シーケンス(攻撃・スキル等)が完全に終了したタイミングで呼び出すことを想定しています
         /// (上昇した士気による攻撃力等の変化が、倒した攻撃自身の残りのダメージに影響しないようにするため)。
         /// </summary>
@@ -247,7 +248,7 @@ namespace Frontier.Battle
 
             foreach( var pair in _pendingDefeatMorale )
             {
-                int changed = _moraleHdlr.AddMorale( pair.Key, pair.Value );
+                int changed = _moraleHdlr.AddMorale( pair.Key, pair.Value.amount + MoraleGainData.CalcMultiDefeatBonus( pair.Value.count ) );
                 if( changed != 0 ) { onChanged( pair.Key, changed ); }
             }
             _pendingDefeatMorale.Clear();

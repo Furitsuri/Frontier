@@ -58,9 +58,10 @@ protected Character _opponent                                       = null;
         public Character GetOpponent() => _opponent;
         /// <summary>
         /// 最後にこのキャラクターへダメージを与えたキャラクターの陣営とレベル(倒れた場合は、倒した相手を表します)。
+        /// 連携攻撃の場合、レベルはこのキャラクターを攻撃対象として登録した全キャラクターの平均です。
         /// 罠のように、ダメージを与えた時点で相手が既に破棄されている場合があるため、キャラクターの参照では保持しません
         /// </summary>
-        public ( CHARACTER_TAG Tag, int Level ) LastAttacker { get; private set; } = ( CHARACTER_TAG.NONE, 0 );
+        public ( CHARACTER_TAG Tag, float Level ) LastAttacker { get; private set; } = ( CHARACTER_TAG.NONE, 0 );
         /// <summary>
         /// 倒れたことが確定しているか。連携攻撃の途中(後続のヒットが予定されている間)は、HPが0以下であっても確定しません
         /// </summary>
@@ -505,9 +506,9 @@ protected Character _opponent                                       = null;
 
             var owner = _readOnlyOwner.Value;
 
-            RecordAttacker( attacker.GetStatusRef.characterTag, attacker.GetStatusRef.Level );
             owner.GetStatusRef.CurHP += hpChange;
             bool isCooperativeHit = owner.BattleParams.TmpParam.RecordCooperativeHit( hpChange );
+            RecordAttacker( attacker.GetStatusRef.characterTag, isCooperativeHit ? owner.BattleParams.TmpParam.CooperativeAttackerLevel : attacker.GetStatusRef.Level );
 
             if( IsDefeated )
             {
@@ -530,8 +531,8 @@ protected Character _opponent                                       = null;
         /// ダメージを与えたキャラクターを記録します。攻撃以外(罠等)でダメージを与える場合に、HPを減らす前に呼び出してください
         /// </summary>
         /// <param name="tag">ダメージを与えたキャラクターの陣営</param>
-        /// <param name="level">ダメージを与えたキャラクターのレベル</param>
-        public void RecordAttacker( CHARACTER_TAG tag, int level )
+        /// <param name="level">ダメージを与えたキャラクターのレベル(連携攻撃の場合は平均)</param>
+        public void RecordAttacker( CHARACTER_TAG tag, float level )
         {
             LastAttacker = ( tag, level );
         }

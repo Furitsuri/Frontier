@@ -31,6 +31,8 @@ namespace Frontier.Entities
         // 連携攻撃において、このキャラクターが受けた命中の数と、それによるHPの変動量の合計(連携攻撃の終了時の合計ダメージの表示に使用)
         public int CooperativeHitsReceived;
         public int CooperativeHpChangeTotal;
+        // 連携攻撃において、このキャラクターを攻撃対象として登録した全キャラクターの平均レベル
+        public float CooperativeAttackerLevel;
 
         public void Setup()
         {
@@ -60,6 +62,7 @@ namespace Frontier.Entities
             IsSkillQueued = false;
             TotalExpectedHpChange = ExpectedHpChange = SkillGaugeConsumption = 0;
             RemainingCooperativeHits = 0;
+            CooperativeAttackerLevel = 0f;
             CooperativeHitsReceived = CooperativeHpChangeTotal = 0;
         }
 
@@ -146,11 +149,20 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 連携攻撃の残りヒット数と、受けた命中の数・HPの変動量の合計を0に戻します
+        /// 連携攻撃において、このキャラクターを攻撃対象として登録した全キャラクターの平均レベルを設定します
+        /// </summary>
+        public void SetCooperativeAttackerLevel( float averageLevel )
+        {
+            CooperativeAttackerLevel = averageLevel;
+        }
+
+        /// <summary>
+        /// 連携攻撃の残りヒット数と、受けた命中の数・HPの変動量の合計、攻撃した側の平均レベルを0に戻します
         /// </summary>
         public void ClearCooperativeHits()
         {
             RemainingCooperativeHits = CooperativeHitsReceived = CooperativeHpChangeTotal = 0;
+            CooperativeAttackerLevel = 0f;
         }
 
         /// <summary>
