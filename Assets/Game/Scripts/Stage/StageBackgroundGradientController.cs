@@ -40,6 +40,10 @@ namespace Frontier.Stage
             _skyboxMaterialInstance.SetColor( BottomColorId, bottomColor );
 
             RenderSettings.skybox = _skyboxMaterialInstance;
+
+            // 環境光は背景(Skybox)から計算されるが、実行中に背景を変えても自動では計算し直されない。
+            // 計算しないと環境光が0となり、移動・攻撃範囲のタイル等、環境光で色が見えるものが黒くなる
+            DynamicGI.UpdateEnvironment();
         }
 
         /// <summary>ステージデータが背景色に対応するまでの暫定処理として、固定の既定配色を適用します。</summary>
