@@ -41,25 +41,8 @@ Shader "Frontier/UI/MoraleAura"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #include "UnityCG.cginc"
+            #include "MoraleEffect.cginc"
 
-            struct appdata
-            {
-                float4 vertex : POSITION;
-                fixed4 color  : COLOR;
-                float2 uv     : TEXCOORD0;
-            };
-
-            struct v2f
-            {
-                float4 vertex    : SV_POSITION;
-                fixed4 color     : COLOR;
-                float2 uv        : TEXCOORD0;
-                float2 canvasPos : TEXCOORD1;   // 左右で同じ模様にならないよう、ノイズにはCanvas上の位置を使用する
-            };
-
-            float4 _Layout;
-            float _CenterBlend;
             float _Reach;
             float _Speed;
             float _NoiseScale;
@@ -68,37 +51,6 @@ Shader "Frontier/UI/MoraleAura"
             float _CoreHeat;
             float _Flicker;
             float _SparkAmount;
-
-            v2f vert(appdata v)
-            {
-                v2f o;
-                o.vertex    = UnityObjectToClipPos(v.vertex);
-                o.color     = v.color;
-                o.uv        = v.uv;
-                o.canvasPos = v.vertex.xy;
-                return o;
-            }
-
-            float hash(float2 p)
-            {
-                p = frac(p * float2(123.34, 456.21));
-                p += dot(p, p + 45.32);
-                return frac(p.x * p.y);
-            }
-
-            float noise(float2 p)
-            {
-                float2 i = floor(p);
-                float2 f = frac(p);
-                f = f * f * (3.0 - 2.0 * f);
-                return lerp(lerp(hash(i), hash(i + float2(1, 0)), f.x),
-                            lerp(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y);
-            }
-
-            float fbm(float2 p)
-            {
-                return noise(p) * 0.55 + noise(p * 2.03 + 17.1) * 0.3 + noise(p * 4.1 + 5.7) * 0.15;
-            }
 
             // 上昇しながら瞬く火の粉。升目ごとに1粒を置き、一部の升目のみ光らせる
             float sparks(float2 pos, float time)
@@ -140,7 +92,7 @@ Shader "Frontier/UI/MoraleAura"
                 float edge   = 1.0 - smoothstep(margin * 0.7, margin, dist);
                 float spark  = sparks(i.canvasPos, time) * edge * step(0.01, dist);
 
-                float centerFade = 1.0 - smoothstep(-_CenterBlend, _CenterBlend, pos.x - centerX);
+                float centerFade = calcCenterFade(pos.x);
                 float inner = lerp(0.6, 1.0, step(0.01, dist));     // 枠の内側は、ローマ数字が見やすいよう弱める
                 float mask  = edge * centerFade * inner * i.color.a;
                 float alpha = saturate(power + spark) * mask;

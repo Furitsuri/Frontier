@@ -36,6 +36,8 @@ namespace Frontier.UI
             public RectTransform[] LevelTicks;
             [Tooltip( "士気レベルのローマ数字。画像は士気レベルに応じて差し替えられます" )]
             public Image LevelNumeral;
+            [Tooltip( "枠のうち、この陣営の側の半分に重ねる画像。画像は士気レベルに応じて差し替えられます" )]
+            public Image LevelFrameOverlay;
             [Tooltip( "枠の周囲のエフェクト。色はこのImageのColorで、激しさは士気レベルごとのマテリアルで設定します" )]
             public Image LevelEffect;
             [Tooltip( "士気レベルによって生じている効果の一覧" )]
@@ -56,6 +58,8 @@ namespace Frontier.UI
             public Sprite Numeral;
             [Tooltip( "枠の周囲のエフェクトのマテリアル" )]
             public Material Effect;
+            [Tooltip( "枠に重ねる画像(左半分用。右半分には左右反転して使用します)。未設定の場合は枠をそのまま表示します" )]
+            public Sprite FrameOverlay;
         }
 
         [SerializeField] private SideView _player;
@@ -273,6 +277,9 @@ namespace Frontier.UI
             side.LevelNumeral.sprite    = appearance.Numeral;
             side.LevelNumeral.enabled   = appearance.Numeral != null;
             side.LevelEffect.material   = appearance.Effect;
+
+            side.LevelFrameOverlay.sprite   = appearance.FrameOverlay;
+            side.LevelFrameOverlay.enabled  = appearance.FrameOverlay != null;
         }
 
         /// <summary>
