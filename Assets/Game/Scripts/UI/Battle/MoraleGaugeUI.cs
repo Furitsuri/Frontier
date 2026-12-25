@@ -38,6 +38,8 @@ namespace Frontier.UI
             public Image LevelNumeral;
             [Tooltip( "枠の周囲のエフェクト。色はこのImageのColorで、激しさは士気レベルごとのマテリアルで設定します" )]
             public Image LevelEffect;
+            [Tooltip( "士気レベルによって生じている効果の一覧" )]
+            public MoraleEffectListUI EffectList;
 
             // 士気が最大でない間の、ゲージの色(プレハブで設定されている色)
             [NonSerialized] public Color FillColor;
@@ -64,9 +66,11 @@ namespace Frontier.UI
         [SerializeField, Tooltip( "士気が最大の場合のゲージの色(両陣営共通)。変動や予測で最大に達する場合の変動分にも使用します" )]
         private Color _maxColor = new Color( 1f, 0.78f, 0.1f );
 
+        [SerializeField, Tooltip( "士気レベルの効果のうち、増減ではない値(連携の人数)の文字色" )] private Color _neutralEffectColor = Color.white;
+
         [Header( "士気が変動した際の表示" )]
-        [SerializeField, Tooltip( "上昇した場合の変動量の文字色" )] private Color _increaseColor = Color.green;
-        [SerializeField, Tooltip( "下降した場合の変動量の文字色" )] private Color _decreaseColor = Color.red;
+        [SerializeField, Tooltip( "上昇した場合の変動量の文字色。能力が上がる効果の文字色にも使用します" )] private Color _increaseColor = Color.green;
+        [SerializeField, Tooltip( "下降した場合の変動量の文字色。能力が下がる効果の文字色にも使用します" )] private Color _decreaseColor = Color.red;
         [SerializeField, Tooltip( "変動分を示してから、ゲージが伸び縮みし始めるまでの秒数" )] private float _changeDelay = 0.4f;
         [SerializeField, Tooltip( "ゲージが伸び縮みする秒数" )] private float _changeDuration = 0.6f;
 
@@ -269,6 +273,33 @@ namespace Frontier.UI
             side.LevelNumeral.sprite    = appearance.Numeral;
             side.LevelNumeral.enabled   = appearance.Numeral != null;
             side.LevelEffect.material   = appearance.Effect;
+        }
+
+        /// <summary>
+        /// 指定した陣営の、士気レベルによる能力の増減の表示を設定します
+        /// </summary>
+        /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
+        /// <param name="type">効果の種類</param>
+        /// <param name="text">効果の値の表記</param>
+        /// <param name="change">変化量。正の値で上昇、負の値で下降の文字色とし、0の場合は表示しません</param>
+        public void SetEffect( CHARACTER_TAG tag, MoraleEffectRowType type, string text, float change )
+        {
+            var list = GetSide( tag ).EffectList;
+            if( Mathf.Approximately( change, 0f ) )
+            {
+                list.Hide( type );
+                return;
+            }
+
+            list.Show( type, text, 0f < change ? _increaseColor : _decreaseColor );
+        }
+
+        /// <summary>
+        /// 指定した陣営の、1回の連携に参加出来る人数を表示します
+        /// </summary>
+        public void SetCooperativeLimit( CHARACTER_TAG tag, int maxParticipants )
+        {
+            GetSide( tag ).EffectList.Show( MoraleEffectRowType.COOPERATIVE, maxParticipants.ToString(), _neutralEffectColor );
         }
 
         /// <summary>

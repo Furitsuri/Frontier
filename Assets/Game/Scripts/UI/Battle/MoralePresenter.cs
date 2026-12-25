@@ -14,7 +14,8 @@ namespace Frontier.UI
     /// </summary>
     public class MoralePresenter : PhasePresenterBase
     {
-        [Inject] private MoraleHandler _moraleHdlr = null;
+        [Inject] private MoraleHandler _moraleHdlr                      = null;
+        [Inject] private MoraleCooperativeLimiter _cooperativeLimiter   = null;
 
         public void Setup()
         {
@@ -80,12 +81,15 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// 両陣営の士気ゲージと士気レベルの表示を、現在の士気に合わせて更新します
+        /// 両陣営の士気ゲージ・士気レベルと、その効果の表示を、現在の士気に合わせて更新します
         /// </summary>
         private void Refresh()
         {
             RefreshSide( CHARACTER_TAG.PLAYER );
             RefreshSide( CHARACTER_TAG.ENEMY );
+
+            // 連携を行うのは味方のみのため、敵には表示しない
+            _uiSystem.BattleUi.MoraleGauge.SetCooperativeLimit( CHARACTER_TAG.PLAYER, _cooperativeLimiter.GetMaxParticipants() );
         }
 
         private void RefreshSide( CHARACTER_TAG tag )
@@ -93,6 +97,21 @@ namespace Frontier.UI
             var moraleGauge = _uiSystem.BattleUi.MoraleGauge;
             moraleGauge.SetRatio( tag, _moraleHdlr.GetMoraleRatio( tag ) );
             moraleGauge.SetLevel( tag, _moraleHdlr.GetMoraleLevel( tag ) );
+
+            RefreshMagnification( tag, MoraleEffectRowType.ATK, PassiveEffectType.ATK_MAGNIFICATION );
+            RefreshMagnification( tag, MoraleEffectRowType.DEF, PassiveEffectType.DEF_MAGNIFICATION );
+
+            float recovery = MoraleEffectsData.GetValue( PassiveEffectType.SKILL_GAUGE_RECOVERY, _moraleHdlr.GetMoraleLevel( tag ) );
+            moraleGauge.SetEffect( tag, MoraleEffectRowType.SKILL_GAUGE_RECOVERY, ToChangeText( ( int ) recovery ), recovery );
+        }
+
+        /// <summary>
+        /// 士気レベルによる能力の倍率の表示を更新します(例: 1.5倍であれば「x1.5」)
+        /// </summary>
+        private void RefreshMagnification( CHARACTER_TAG tag, MoraleEffectRowType rowType, PassiveEffectType effectType )
+        {
+            float change = MoraleEffectsData.GetValue( effectType, _moraleHdlr.GetMoraleLevel( tag ) );
+            _uiSystem.BattleUi.MoraleGauge.SetEffect( tag, rowType, $"x{1f + change:0.##}", change );
         }
     }
 }

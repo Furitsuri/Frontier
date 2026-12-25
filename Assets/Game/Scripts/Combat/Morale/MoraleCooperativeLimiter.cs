@@ -13,7 +13,8 @@ namespace Frontier.Battle
     /// 上限に関する判定と、士気の低下で上限を超えた予約の取り消しは全てこのクラスに集約しており、他のクラスは結果を参照するのみです。
     /// 予約の時点で上限を超えないようにし(CanJoin)、上限が下がった場合は超えた分を直ちに取り消すため、
     /// 攻撃対象の重なる予約のまとまり(1回の連携として実行される単位)が上限を超えた状態で残ることはありません。
-    /// MEMO : この仕様を廃止する場合は、GetMaxParticipants()が十分に大きな値を返すようにすれば、全ての制限・表示・確認が働かなくなります
+    /// MEMO : この仕様を廃止する場合は、GetMaxParticipants()が十分に大きな値を返すようにすれば、全ての制限・確認が働かなくなります
+    ///        (士気ゲージの横に表示する人数は、MoralePresenterのSetCooperativeLimitの呼び出しを除いてください)
     /// </summary>
     public class MoraleCooperativeLimiter
     {
@@ -33,10 +34,15 @@ namespace Frontier.Battle
         private void Construct()
         {
             _candidateFinder = new CooperativeCandidateFinder( _reservationQueue, _btlRtnCtrl );
-            _maxParticipants = GetMaxParticipants( _moraleHdlr.GetMorale( CHARACTER_TAG.PLAYER ) );
+            _maxParticipants = GetMaxParticipants();
 
             _moraleHdlr.OnChanged += OnMoraleChanged;
         }
+
+        /// <summary>
+        /// 現在の士気における、1回の連携に参加出来る最大人数を取得します
+        /// </summary>
+        public int GetMaxParticipants() => GetMaxParticipants( _moraleHdlr.GetMorale( CHARACTER_TAG.PLAYER ) );
 
         /// <summary>
         /// 指定の攻撃対象への攻撃を、連携または連携予約として加えられるか(加えても参加人数が上限を超えないか)を判定します
@@ -84,7 +90,7 @@ namespace Frontier.Battle
         /// </summary>
         private void OnMoraleChanged()
         {
-            int maxParticipants = GetMaxParticipants( _moraleHdlr.GetMorale( CHARACTER_TAG.PLAYER ) );
+            int maxParticipants = GetMaxParticipants();
             if( maxParticipants == _maxParticipants ) { return; }
 
             _maxParticipants = maxParticipants;
