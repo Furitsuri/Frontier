@@ -57,6 +57,11 @@ protected Character _opponent                                       = null;
 		public BaseAi GetAi() => _baseAi;                                           // AIの取得
         public Character GetOpponent() => _opponent;
         /// <summary>
+        /// 最後にこのキャラクターへダメージを与えたキャラクターの陣営とレベル(倒れた場合は、倒した相手を表します)。
+        /// 罠のように、ダメージを与えた時点で相手が既に破棄されている場合があるため、キャラクターの参照では保持しません
+        /// </summary>
+        public ( CHARACTER_TAG Tag, int Level ) LastAttacker { get; private set; } = ( CHARACTER_TAG.NONE, 0 );
+        /// <summary>
         /// 倒れたことが確定しているか。連携攻撃の途中(後続のヒットが予定されている間)は、HPが0以下であっても確定しません
         /// </summary>
         public bool IsDefeated => _readOnlyOwner.Value.GetStatusRef.IsDead() && _readOnlyOwner.Value.BattleParams.TmpParam.RemainingCooperativeHits <= 0;
@@ -476,7 +481,7 @@ protected Character _opponent                                       = null;
         {
             foreach( var target in _attackTargets )
             {
-                target.BattleLogic.ReceiveAttackHit( _getAttackHpChange( target ), _attackDamageDisplayTime, _readOnlyOwner.Value.AttackHitSe );
+                target.BattleLogic.ReceiveAttackHit( _readOnlyOwner.Value, _getAttackHpChange( target ), _attackDamageDisplayTime, _readOnlyOwner.Value.AttackHitSe );
             }
 
             if( 0 < _attackTargets.Count ) { OnAttackTargetsHit?.Invoke( _attackTargets.Count ); }
@@ -488,10 +493,11 @@ protected Character _opponent                                       = null;
         /// 1回分の攻撃を受けます。変動量をHPへ反映し、死亡・被弾モーションと命中の効果音の再生、ダメージの表示を行います。
         /// 通常攻撃・スキルを問わず、攻撃によるダメージは全てここで処理します
         /// </summary>
+        /// <param name="attacker">攻撃したキャラクター</param>
         /// <param name="hpChange">HPの変動量</param>
         /// <param name="damageDisplayTime">ダメージ表示の時間(秒)。負の値の場合は自動で非表示にしません</param>
         /// <param name="hitSe">命中の効果音(nullの場合は再生しません)。ダメージを与えられなかった場合は、代わりに攻撃を弾く共通の音を再生します</param>
-        public void ReceiveAttackHit( int hpChange, float damageDisplayTime, SoundEffectData hitSe )
+        public void ReceiveAttackHit( Character attacker, int hpChange, float damageDisplayTime, SoundEffectData hitSe )
         {
             // 既に倒れている場合は何もしない
             // MEMO : 倒れたキャラクターの実体は、シーケンスが完全に終了するまで破棄されない(BattleCharacterCoordinator.DisposePendingDeadCharacters参照)
@@ -499,6 +505,7 @@ protected Character _opponent                                       = null;
 
             var owner = _readOnlyOwner.Value;
 
+            RecordAttacker( attacker.GetStatusRef.characterTag, attacker.GetStatusRef.Level );
             owner.GetStatusRef.CurHP += hpChange;
             bool isCooperativeHit = owner.BattleParams.TmpParam.RecordCooperativeHit( hpChange );
 
@@ -517,6 +524,16 @@ protected Character _opponent                                       = null;
             // 連携攻撃の命中は、立て続けに当たる他の命中の表記と重ならないよう、連携攻撃用の表記で表示する
             if( isCooperativeHit )  { _presenter.ShowCooperativeDamageOnCharacter( owner, hpChange, damageDisplayTime ); }
             else                    { _presenter.ShowDamageOnCharacter( owner, hpChange, damageDisplayTime ); }
+        }
+
+        /// <summary>
+        /// ダメージを与えたキャラクターを記録します。攻撃以外(罠等)でダメージを与える場合に、HPを減らす前に呼び出してください
+        /// </summary>
+        /// <param name="tag">ダメージを与えたキャラクターの陣営</param>
+        /// <param name="level">ダメージを与えたキャラクターのレベル</param>
+        public void RecordAttacker( CHARACTER_TAG tag, int level )
+        {
+            LastAttacker = ( tag, level );
         }
 
         /// <summary>

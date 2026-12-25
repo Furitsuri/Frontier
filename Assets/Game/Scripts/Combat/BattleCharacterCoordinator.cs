@@ -38,6 +38,9 @@ namespace Frontier.Battle
         // 攻撃・スキルシーケンス実行中は加算せず、DispensePendingAnimaRewards() でシーケンス完全終了直後に
         // まとめて演出付きで放出する(実際の加算は演出がUIへ到達した時点で行われる)。
         private List<( Vector3 position, int amount )> _pendingAnimaRewards = new List<( Vector3, int )>();
+        // NotifyCharacterDied() で確定したが、まだ反映していない、撃破による士気の上昇量(陣営ごとの合計)。
+        // アニマと同様、DispensePendingDefeatMorale() でシーケンス完全終了直後に反映する。
+        private Dictionary<CHARACTER_TAG, int> _pendingDefeatMorale = new Dictionary<CHARACTER_TAG, int>();
         // 待ち構えている(思考タイプがINTERCEPTの)キャラクターの集団管理
         private InterceptGroupRegistry _interceptGroupReg = new InterceptGroupRegistry();
 
@@ -55,6 +58,7 @@ namespace Frontier.Battle
             _escortTargetCharacterKey   = new CharacterKey( CHARACTER_TAG.NONE, -1 );
             _pendingDisposalCharacters.Clear();
             _pendingAnimaRewards.Clear();
+            _pendingDefeatMorale.Clear();
             _interceptGroupReg.Init();
 
             LazyInject.GetOrCreate( ref _characterDict, () => new CharacterDictionary() );
@@ -168,6 +172,8 @@ namespace Frontier.Battle
                 }
             }
 
+            AddPendingDefeatMorale( chara );
+
             SetDiedCharacterKey( characterKey );
             // MEMO : ここでは戦闘からの退出処理(OnBattleExit)を行わず、DisposePendingDeadCharacters()まで遅らせる。
             //        PlayerはOnBattleExit()で戦闘ロジック(BattleLogic)を破棄・nullにするため、ここで呼ぶと
@@ -213,6 +219,38 @@ namespace Frontier.Battle
                 onEachReward( reward.position, reward.amount );
             }
             _pendingAnimaRewards.Clear();
+        }
+
+        /// <summary>
+        /// 撃破による士気の上昇量を、倒した側の陣営の分として保留します。
+        /// 同じ陣営のキャラクターを倒した場合と、倒した側が士気を持たない陣営(OTHER)の場合は、上昇しません
+        /// </summary>
+        /// <param name="defeated">倒されたキャラクター</param>
+        private void AddPendingDefeatMorale( Character defeated )
+        {
+            var attacker = defeated.BattleLogic.LastAttacker;
+            if( attacker.Tag == defeated.GetStatusRef.characterTag || !_moraleHdlr.HasMorale( attacker.Tag ) ) { return; }
+
+            _pendingDefeatMorale.TryGetValue( attacker.Tag, out int pending );
+            _pendingDefeatMorale[attacker.Tag] = pending + MoraleGainData.CalcDefeatGain( defeated.GetStatusRef.Level, attacker.Level );
+        }
+
+        /// <summary>
+        /// NotifyCharacterDied() で保留された、撃破による士気の上昇を反映します。複数体を同時に倒した場合は、合計をまとめて反映します。
+        /// DispensePendingAnimaRewards()と同様、シーケンス(攻撃・スキル等)が完全に終了したタイミングで呼び出すことを想定しています
+        /// (上昇した士気による攻撃力等の変化が、倒した攻撃自身の残りのダメージに影響しないようにするため)。
+        /// </summary>
+        /// <param name="onChanged">士気が変化した陣営毎に呼ばれるコールバック(陣営, 実際に変化した量)</param>
+        public void DispensePendingDefeatMorale( Action<CHARACTER_TAG, int> onChanged )
+        {
+            if( _pendingDefeatMorale.Count <= 0 ) { return; }
+
+            foreach( var pair in _pendingDefeatMorale )
+            {
+                int changed = _moraleHdlr.AddMorale( pair.Key, pair.Value );
+                if( changed != 0 ) { onChanged( pair.Key, changed ); }
+            }
+            _pendingDefeatMorale.Clear();
         }
 
         /// <summary>

@@ -35,10 +35,11 @@ namespace Frontier.Battle
         /// <returns>罠のダメージで倒れたか否か</returns>
         public bool TryTrigger( Character target, BattleRoutinePresenter presenter )
         {
-            if( IsDying || !_registry.TryTriggerTrap( target, out int damage ) ) { return false; }
+            if( IsDying || !_registry.TryTriggerTrap( target, out int damage, out var trap ) ) { return false; }
 
             presenter.ShowDamageOnCharacter( target, -damage, DAMAGE_DISPLAY_TIME );
 
+            target.BattleLogic.RecordAttacker( trap.OwnerKey.CharacterTag, trap.OwnerLevel );
             target.GetStatusRef.CurHP = Math.Max( target.GetStatusRef.CurHP - damage, 0 );
             if( 0 < target.GetStatusRef.CurHP ) { return false; }
 

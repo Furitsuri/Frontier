@@ -257,7 +257,7 @@ namespace Frontier.Combat
         /// </summary>
         protected void ApplyDamageToTarget( Character target )
         {
-            target.BattleLogic.ReceiveAttackHit( GetHpChange( target ), DAMAGE_DISPLAY_TIME, HitSe );
+            target.BattleLogic.ReceiveAttackHit( _owner, GetHpChange( target ), DAMAGE_DISPLAY_TIME, HitSe );
             CountDealtHits( 1 );
             WaitForDeathIfDefeated( target );
         }

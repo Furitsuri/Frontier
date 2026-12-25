@@ -96,7 +96,7 @@ namespace Frontier.Combat
         private void ApplyDrain( LifeDrainForecaster.Drain drain )
         {
             // 吸い取る音はエフェクトの開始時に1度だけ鳴らしているため、命中の音は鳴らさない
-            drain.Victim.BattleLogic.ReceiveAttackHit( -drain.Amount, DAMAGE_DISPLAY_TIME, null );
+            drain.Victim.BattleLogic.ReceiveAttackHit( _owner, -drain.Amount, DAMAGE_DISPLAY_TIME, null );
         }
     }
 }

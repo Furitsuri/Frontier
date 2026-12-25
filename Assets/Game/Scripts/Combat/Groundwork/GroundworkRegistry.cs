@@ -26,6 +26,7 @@ namespace Frontier.Battle
         {
             public Character Owner;             // 術者(撃破され破棄されている場合がある)
             public CharacterKey OwnerKey;       // 術者の識別キー
+            public int OwnerLevel;              // 術者のレベル
             public ActiveSkillID SkillID;       // 使用したスキル
             public int OriginTileIndex;         // 術者の位置(タイルに付く布石の場合は、仕掛けたタイル)
             public HashSet<int> TileIndices;    // 効果の範囲
@@ -61,6 +62,7 @@ namespace Frontier.Battle
             {
                 Owner           = owner,
                 OwnerKey        = ownerKey,
+                OwnerLevel      = owner.GetStatusRef.Level,
                 SkillID         = skillID,
                 OriginTileIndex = originTileIndex,
                 TileIndices     = CollectEffectTiles( skillID, originTileIndex ),
@@ -164,18 +166,21 @@ namespace Frontier.Battle
         /// <summary>
         /// 指定のキャラクターが現在のタイルで敵対する罠を踏んでいる場合、その罠を取り除いてダメージ量を返します
         /// </summary>
+        /// <param name="damage">罠のダメージ量</param>
+        /// <param name="trap">踏んだ罠(踏んでいない場合はnull)</param>
         /// <returns>罠を踏んだか否か</returns>
-        public bool TryTriggerTrap( Character target, out int damage )
+        public bool TryTriggerTrap( Character target, out int damage, out Entry trap )
         {
             damage          = 0;
             int tileIndex   = target.BattleParams.TmpParam.CurrentTileIndex;
             var tag         = target.GetCharacterKey().CharacterTag;
 
-            var trap = _entries.Find( entry => IsPlacedOnTile( entry.SkillID ) && IsOpponent( entry, tag ) && entry.TileIndices.Contains( tileIndex ) );
+            trap = _entries.Find( entry => IsPlacedOnTile( entry.SkillID ) && IsOpponent( entry, tag ) && entry.TileIndices.Contains( tileIndex ) );
             if( trap == null ) { return false; }
 
             damage = ActiveSkillsData.data[( int ) trap.SkillID].GroundworkPower;
-            RemoveEntries( entry => entry == trap );
+            _entries.Remove( trap );
+            OnChanged?.Invoke();
 
             return true;
         }

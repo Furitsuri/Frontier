@@ -36,8 +36,7 @@ namespace Frontier.Battle
         [Header( "士気レベルごとの効果(Element 0がレベル0、Element 4がレベル4)" )]
         [SerializeField] private LevelEffect[] _levels = Array.Empty<LevelEffect>();
 
-        private static MoraleEffectsData _instance  = null;
-        private static bool _isLoaded               = false;
+        private static readonly ResourceAsset<MoraleEffectsData> _asset = new ResourceAsset<MoraleEffectsData>( RESOURCE_PATH );
 
         /// <summary>
         /// 指定の士気レベルにおける、指定の種類の効果量(意味はPassiveEffectTypeを参照。倍率は1との差)を取得します。
@@ -47,7 +46,7 @@ namespace Frontier.Battle
         {
             if( moraleLevel == LEVEL_NONE ) { return 0f; }
 
-            var config = GetInstance();
+            var config = _asset.Get();
             if( config == null || config._levels.Length <= moraleLevel ) { return 0f; }
 
             var effect = config._levels[moraleLevel];
@@ -58,21 +57,6 @@ namespace Frontier.Battle
                 case PassiveEffectType.SKILL_GAUGE_RECOVERY:    return effect.SkillGaugeRecovery;
                 default:                                        return 0f;
             }
-        }
-
-        private static MoraleEffectsData GetInstance()
-        {
-            if( !_isLoaded )
-            {
-                _isLoaded = true;
-                _instance = Resources.Load<MoraleEffectsData>( RESOURCE_PATH );
-                if( _instance == null )
-                {
-                    Debug.LogError( $"[MoraleEffectsData] 士気の効果の設定が見つかりません: Resources/{RESOURCE_PATH}" );
-                }
-            }
-
-            return _instance;
         }
 
 #if UNITY_EDITOR
