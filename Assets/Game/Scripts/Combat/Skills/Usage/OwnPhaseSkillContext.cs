@@ -32,7 +32,7 @@ namespace Frontier.Combat
             var targetFaction   = SkillRangeRules.Get( SkillID, _stageCtrl, User ).TargetFaction;
             var isTargetTag     = BattleLogicBase.GetTargetFactionPredicate( targetFaction, User.GetCharacterTag() );
 
-            foreach( var chara in _btlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.ENEMY, CHARACTER_TAG.OTHER ) )
+            foreach( var chara in _btlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY, CHARACTER_TAG.ENEMY, CHARACTER_TAG.OTHER ) )
             {
                 if( isTargetTag( chara.GetCharacterTag() ) ) { yield return chara; }
             }

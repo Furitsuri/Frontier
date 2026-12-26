@@ -70,7 +70,7 @@ namespace Frontier.Combat
         private struct FileData
         {
             public string Name;
-            public string[] EquipablePlayers;   // 装備出来る味方の種別名(PLAYERS。"ALL"で全種別)
+            public string[] EquipableAllies;    // 装備出来る味方の種別名(ALLIES。"ALL"で全種別)
             public string[] EquipableEnemies;   // 装備出来る敵の種別名(ENEMIES。"ALL"で全種別)
             public int Cost;
             public int MoraleChange;
@@ -200,7 +200,7 @@ namespace Frontier.Combat
         static private void ApplyFileData( ref Data data, in FileData fdata )
         {
             data.Name               = fdata.Name;
-            data.EquipCondition     = new SkillEquipCondition( fdata.Name, fdata.EquipablePlayers, fdata.EquipableEnemies );
+            data.EquipCondition     = new SkillEquipCondition( fdata.Name, fdata.EquipableAllies, fdata.EquipableEnemies );
             data.Cost                = fdata.Cost;
             data.SituationType      = ( SituationType ) fdata.SituationType;
             data.ActionType          = ( ActionType ) fdata.ActionType;
@@ -299,9 +299,9 @@ namespace Frontier.Combat
         /// <summary>
         /// 味方のいずれかの種別が、指定スキルを装備出来るかを返します(falseの場合は敵専用のスキルです)
         /// </summary>
-        static public bool IsEquipableByAnyPlayer( ActiveSkillID skillID )
+        static public bool IsEquipableByAnyAlly( ActiveSkillID skillID )
         {
-            return IsValidSkill( skillID ) && data[( int ) skillID].EquipCondition.IsEquipableByAnyPlayer;
+            return IsValidSkill( skillID ) && data[( int ) skillID].EquipCondition.IsEquipableByAnyAlly;
         }
 
         /// <summary>
@@ -318,7 +318,7 @@ namespace Frontier.Combat
         /// <summary>
         /// 対象を選択して、自軍(使用者自身を含む)に効果を与えるスキル(回復・強化)であるかを判定します
         /// </summary>
-        static public bool IsAllyTargetSkill( ActiveSkillID skillID )
+        static public bool IsOwnSideTargetSkill( ActiveSkillID skillID )
         {
             if( !IsTransitionSkill( skillID ) ) { return false; }
 

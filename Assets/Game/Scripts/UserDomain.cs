@@ -42,7 +42,7 @@ public class UserDomain
 
     /// <summary>
     /// 味方を編成に加えます。
-    /// シーンをまたいで永続化するデータのため、Character(Player)ではなく値型のStatusとして保持します。
+    /// シーンをまたいで永続化するデータのため、Character(Ally)ではなく値型のStatusとして保持します。
     /// </summary>
     public void RecruitMember( Status status )
     {

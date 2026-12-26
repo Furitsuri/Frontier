@@ -6,7 +6,7 @@
     public enum CHARACTER_TAG
     {
         NONE = -1,
-        PLAYER,
+        ALLY,
         ENEMY,
         OTHER,
 

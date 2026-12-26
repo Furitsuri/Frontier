@@ -32,7 +32,7 @@ namespace Frontier.Combat
         {
             if( IsExecutableMoveCommand( character, stageCtrl ) ) { return true; }
 
-            return IsExecutableCommandBase( character ) && ( character is Player player ) && player.IsProvisionallyMoved();
+            return IsExecutableCommandBase( character ) && ( character is Ally ally ) && ally.IsProvisionallyMoved();
         }
 
         static public bool IsExecutableAttackCommand( Character character, StageController stageCtrl )

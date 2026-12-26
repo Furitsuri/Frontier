@@ -76,7 +76,7 @@ namespace Frontier.Entities.Ai
         /// <returns>評価値</returns>
         protected override float EvaluateAttackOption( in AttackOption option )
         {
-            if( ActiveSkillsData.IsAllyTargetSkill( option.SkillID ) ) { return EvaluateHealOption( in option ); }
+            if( ActiveSkillsData.IsOwnSideTargetSkill( option.SkillID ) ) { return EvaluateHealOption( in option ); }
 
             float evaluateValue = 0f;
             int skillGaugeCost = 0;
@@ -179,7 +179,7 @@ namespace Frontier.Entities.Ai
             var taunter = _statusEffectReg.FindTaunter( _owner );
             IEnumerable<Character> targets = ( taunter != null )
                 ? new Character[] { taunter }
-                : _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.OTHER );
+                : _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY, CHARACTER_TAG.OTHER );
 
             // 各対象が存在するグリッドの評価値を計算する
             foreach ( Character chara in targets )

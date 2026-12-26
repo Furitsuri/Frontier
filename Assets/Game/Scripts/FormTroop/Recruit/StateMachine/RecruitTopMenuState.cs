@@ -192,11 +192,11 @@ namespace Frontier.FormTroop
 
             for( int i = 0; i < EMPLOYABLE_CHARACTERS_NUM; ++i )
             {
-                Player player = CreateEmploymentCandidate( _userDomain.StageLevel, i );
+                Ally ally = CreateEmploymentCandidate( _userDomain.StageLevel, i );
 
                 // 配置候補キャラクターを生成・初期化してスナップショットと共にリストに追加
                 CharacterCandidate candidate = _hierarchyBld.InstantiateWithDiContainer<CharacterCandidate>( false );
-                candidate.Init( player, null );
+                candidate.Init( ally, null );
 
                 _employmentCandidates.Add( candidate );
             }
@@ -209,9 +209,9 @@ namespace Frontier.FormTroop
         {
             foreach( var candidate in _employmentCandidates )
             {
-                var player = candidate.Character as Player;
-                if( !player.RecruitLogic.IsEmployed ) { continue; }
-                _userDomain.RecruitMember( player.GetStatusRef );
+                var ally = candidate.Character as Ally;
+                if( !ally.RecruitLogic.IsEmployed ) { continue; }
+                _userDomain.RecruitMember( ally.GetStatusRef );
             }
         }
 
@@ -222,11 +222,11 @@ namespace Frontier.FormTroop
         {
             foreach( var candidate in _employmentCandidates )
             {
-                var player = candidate.Character as Player;
-                if( !player.RecruitLogic.IsEmployed ) { continue; }
+                var ally = candidate.Character as Ally;
+                if( !ally.RecruitLogic.IsEmployed ) { continue; }
 
-                _userDomain.AddAnima( player.RecruitLogic.Cost );
-                player.RecruitLogic.SetEmployed( false );
+                _userDomain.AddAnima( ally.RecruitLogic.Cost );
+                ally.RecruitLogic.SetEmployed( false );
             }
         }
 
@@ -237,16 +237,16 @@ namespace Frontier.FormTroop
         {
             for( int i = 0; i < _employmentCandidates.Count; ++i )
             {
-                Player player = _employmentCandidates[i].Character as Player;
-                player.RestoreMaterialsOriginalColor();
+                Ally ally = _employmentCandidates[i].Character as Ally;
+                ally.RestoreMaterialsOriginalColor();
 
-                if( player.RecruitLogic.IsEmployed )
+                if( ally.RecruitLogic.IsEmployed )
                 {
-                    player.OnRecruitExit();
+                    ally.OnRecruitExit();
                     continue;
                 }
 
-                player.Dispose();
+                ally.Dispose();
             }
         }
 
@@ -254,15 +254,15 @@ namespace Frontier.FormTroop
         /// 雇用候補キャラクターを生成します
         /// </summary>
         /// <returns></returns>
-        private Player CreateEmploymentCandidate( int level, int characterIndex )
+        private Ally CreateEmploymentCandidate( int level, int characterIndex )
         {
             ( int unitTypeIndex, int cost, CharacterDeployData deployData ) =
                 RecruitFormula.GenerateEmploymentCandidateData( level, characterIndex, _unitLevelStatsContainer, _employmentCandidates );
 
-            Player player = _characterFactory.CreateCharacter( CHARACTER_TAG.PLAYER, unitTypeIndex, deployData ) as Player;
-            player.OnRecruitEnter( cost );
+            Ally ally = _characterFactory.CreateCharacter( CHARACTER_TAG.ALLY, unitTypeIndex, deployData ) as Ally;
+            ally.OnRecruitEnter( cost );
 
-            return player;
+            return ally;
         }
     }
 }

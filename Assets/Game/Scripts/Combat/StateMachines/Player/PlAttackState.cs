@@ -33,7 +33,7 @@ namespace Frontier.Battle
 
         protected PlAttackPhase _phase = PlAttackPhase.PL_ATTACK_SELECT_GRID;
         protected int _curentGridIndex = -1;
-        protected string[] _playerSkillNames = null;
+        protected string[] _allySkillNames = null;
         protected Character _targetCharacter = null;
         protected Func<InputContext, bool>[] AccespuSubs;
         protected bool _isWaitingForKillConfirmResult;
@@ -51,7 +51,7 @@ namespace Frontier.Battle
         {
             base.Init( context);
 
-            _playerSkillNames   = _plOwner.GetStatusRef.GetEquipSkillNames();
+            _allySkillNames     = _plOwner.GetStatusRef.GetEquipSkillNames();
             _phase              = PlAttackPhase.PL_ATTACK_SELECT_GRID;
             _curentGridIndex    = _stageCtrl.GetCurrentGridIndex();
             _targetCharacter    = null;
@@ -112,7 +112,7 @@ namespace Frontier.Battle
                     break;
                 case PlAttackPhase.PL_ATTACK_END:
                     // 攻撃シーケンスが終了したため、攻撃対象のパラメータウィンドウを閉じる
-                    // (攻撃したプレイヤー側(左)は、続くコマンド選択でも表示するため閉じない)
+                    // (攻撃した味方側(左)は、続くコマンド選択でも表示するため閉じない)
                     CloseParameterWindow( ParameterWindowType.Right );
                     // 攻撃コマンドを実行完了として確定する（以前の状態には戻せなくなる）
                     _plOwner.FinalizeCommand( COMMAND_TAG.ATTACK );
@@ -146,10 +146,10 @@ namespace Frontier.Battle
                (GuideIcon.CONFIRM,      "CONFIRM", CanAcceptConfirm, new AcceptContextInput( AcceptConfirm ), 0.0f, hashCode),
                (GuideIcon.CANCEL,       "BACK", CanAcceptCancel, new AcceptContextInput( AcceptCancel ), 0.0f, hashCode),
                (GuideIcon.INFO,         "INFO", CanAcceptInfo, new AcceptContextInput( AcceptInfo ), 0.0f, hashCode),
-               (GuideIcon.SUB1,         _playerSkillNames[0], CanAcceptSub1, new AcceptContextInput( AcceptSub1 ), 0.0f, hashCode),
-               (GuideIcon.SUB2,         _playerSkillNames[1], CanAcceptSub2, new AcceptContextInput( AcceptSub2 ), 0.0f, hashCode),
-               (GuideIcon.SUB3,         _playerSkillNames[2], CanAcceptSub3, new AcceptContextInput( AcceptSub3 ), 0.0f, hashCode),
-               (GuideIcon.SUB4,         _playerSkillNames[3], CanAcceptSub4, new AcceptContextInput( AcceptSub4 ), 0.0f, hashCode)
+               (GuideIcon.SUB1,         _allySkillNames[0], CanAcceptSub1, new AcceptContextInput( AcceptSub1 ), 0.0f, hashCode),
+               (GuideIcon.SUB2,         _allySkillNames[1], CanAcceptSub2, new AcceptContextInput( AcceptSub2 ), 0.0f, hashCode),
+               (GuideIcon.SUB3,         _allySkillNames[2], CanAcceptSub3, new AcceptContextInput( AcceptSub3 ), 0.0f, hashCode),
+               (GuideIcon.SUB4,         _allySkillNames[3], CanAcceptSub4, new AcceptContextInput( AcceptSub4 ), 0.0f, hashCode)
             );
         }
 
@@ -173,13 +173,13 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 操作対象のプレイヤーを設定します
+        /// 操作対象の味方を設定します
         /// </summary>
-        protected override void AdaptSelectPlayer()
+        protected override void AdaptSelectAlly()
         {
-            // グリッドカーソルで選択中のプレイヤーを取得
+            // グリッドカーソルで選択中の味方を取得
             var selectCharacter = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetPlayer( selectCharacter.GetCharacterKey() );
+            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetAlly( selectCharacter.GetCharacterKey() );
             NullCheck.AssertNotNull( _plOwner, nameof( _plOwner ) );
         }
 
@@ -388,7 +388,7 @@ namespace Frontier.Battle
         private bool CanAcceptSub( int index )
         {
             if( !CanAcceptConfirm() )                   { return false; }
-            if( _playerSkillNames[index].Length <= 0 )  { return false; }
+            if( _allySkillNames[index].Length <= 0 )    { return false; }
 
             return _plOwner.BattleParams.TmpParam.IsUseableSkill[index];
         }

@@ -36,7 +36,7 @@ namespace Frontier.FormTroop
             string[] names = new string[] { "Joseph", "Micky", "Mark", "Tarner" };
             statusData.status.Name = names[Random.Range( 0, 4 )];
 
-            statusData.status.characterTag   = CHARACTER_TAG.PLAYER;
+            statusData.status.characterTag   = CHARACTER_TAG.ALLY;
             statusData.status.characterIndex = characterIndex;
             statusData.status.PrefabIndex    = unitTypeIndex;   // 生成に使用したプレハブのインデックスを保持しておく
 
@@ -90,7 +90,7 @@ namespace Frontier.FormTroop
         static private int SelectBalancedTypeIndex( List<CharacterCandidate> candidatedMercenaries )
         {
             // TODO : 仮で全種別から均等に選んでいるが、既存の雇用候補キャラクターリストを基に、バランスの取れたユニットタイプを選択するロジックを実装すること
-            return Random.Range( 0, ( int ) PLAYERS.NUM );
+            return Random.Range( 0, ( int ) ALLIES.NUM );
         }
     }
 }

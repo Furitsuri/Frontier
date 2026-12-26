@@ -9,12 +9,12 @@ namespace Frontier
 {
     /// <summary>
     /// 雇用を一切行わずに戦闘へ遷移したケースの保険として割り当てる、
-    /// デフォルトのプレイヤーキャラクターステータス定義です。
+    /// デフォルトの味方キャラクターステータス定義です。
     /// 値を調整したい場合はここを編集してください。装備スキルは持ちません。
     /// </summary>
     public static class DefaultCharacterStatus
     {
-        public const int Prefab      = 0;    // 先頭のプレイヤープレハブを使用
+        public const int Prefab      = 0;    // 先頭の味方プレハブを使用
         public const int Level       = 1;
         public const int MaxHP       = 30;
         public const int Atk         = 10;
@@ -27,15 +27,15 @@ namespace Frontier
         public const int SkillGaugeRecovery = 10;
 
         /// <summary>
-        /// デフォルトステータスを反映した PLAYER 用 Status を生成して返します。
+        /// デフォルトステータスを反映した ALLY 用 Status を生成して返します。
         /// 装備スキルはすべて ActiveSkillID.NONE（無し）です。
         /// </summary>
-        public static Status CreatePlayerStatus()
+        public static Status CreateAllyStatus()
         {
             var status = new Status();
             status.Setup();
 
-            status.characterTag        = CHARACTER_TAG.PLAYER;
+            status.characterTag        = CHARACTER_TAG.ALLY;
             status.characterIndex      = 0;                 // UserDomain.RecruitMember で正しい値へ上書きされる
             status.PrefabIndex         = Prefab;
             status.Name                = "Default";

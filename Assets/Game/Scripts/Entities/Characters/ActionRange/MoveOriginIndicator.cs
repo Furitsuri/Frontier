@@ -24,11 +24,11 @@ namespace Frontier.Entities
         private MoveDirectionArrowPlacer _arrowPlacer   = null;
         private TileOutlineMarker _tileOutline          = null;
         private GhostObject _afterimage                 = null;
-        private Player _afterimageSource                = null;     // 残像の生成元のキャラクター(同じキャラクターであれば残像を使い回す)
-        private Player _target                          = null;
+        private Ally _afterimageSource                  = null;     // 残像の生成元のキャラクター(同じキャラクターであれば残像を使い回す)
+        private Ally _target                            = null;
         private int _originTileIndex                    = -1;
 
-        public Player Target => _target;
+        public Ally Target => _target;
         public bool IsShowing => ( null != _target );
 
         /// <summary>
@@ -38,7 +38,7 @@ namespace Frontier.Entities
         /// </summary>
         /// <param name="target">対象のキャラクター</param>
         /// <param name="isAfterimageVisible">残像を表示するか(実体が移動前のタイルに立っている場合などはfalseを指定する)</param>
-        public void Show( Player target, bool isAfterimageVisible )
+        public void Show( Ally target, bool isAfterimageVisible )
         {
             LazyInject.GetOrCreate( ref _arrowPlacer, () => _hierarchyBld.InstantiateWithDiContainer<MoveDirectionArrowPlacer>( false ) );
 
@@ -133,7 +133,7 @@ namespace Frontier.Entities
         /// <summary>
         /// 指定キャラクターの現在の姿から残像を生成し直します
         /// </summary>
-        private void RecreateAfterimage( Player source )
+        private void RecreateAfterimage( Ally source )
         {
             CleanupAfterimage();
 

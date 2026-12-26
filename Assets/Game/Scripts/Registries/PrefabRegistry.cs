@@ -14,7 +14,8 @@ namespace Frontier.Registries
     public class PrefabRegistry : ScriptableObject
     {
         [Header( "味方キャラクター" )]
-        [SerializeField] private GameObject[] _playerGameObjects;
+        [FormerlySerializedAs( "_playerGameObjects" )]
+        [SerializeField] private GameObject[] _allyGameObjects;
 
         [Header( "敵キャラクター" )]
         [SerializeField] private GameObject[] _enemyGameObjects;
@@ -101,7 +102,7 @@ namespace Frontier.Registries
         [SerializeField] public GameObject ChoiceOptionItemPrefab;      // 選択肢形式のオプション項目プレハブ
 
         public GameObject[] StagePropPrefabs => _stagePropObjects;
-        public GameObject[] PlayerPrefabs => _playerGameObjects;
+        public GameObject[] AllyPrefabs => _allyGameObjects;
         public GameObject[] EnemyPrefabs => _enemyGameObjects;
         public GameObject[] OtherPrefabs => _otherGameObjects;
         public GameObject BattleFileLoaderPrefab => _battleFileLoaderObject;
@@ -159,7 +160,7 @@ namespace Frontier.Registries
 
         private void OnEnable()
         {
-            ValidateCharacterTypeNum( _playerGameObjects, ( int ) PLAYERS.NUM, nameof( PLAYERS ) );
+            ValidateCharacterTypeNum( _allyGameObjects, ( int ) ALLIES.NUM, nameof( ALLIES ) );
             ValidateCharacterTypeNum( _enemyGameObjects, ( int ) ENEMIES.NUM, nameof( ENEMIES ) );
         }
 

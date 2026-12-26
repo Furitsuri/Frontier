@@ -133,7 +133,7 @@ namespace Frontier.Battle
                     break;
                 case PlSkillActionPhase.PL_SKILL_ACTION_END:
                     // スキルのシーケンスが終了したため、攻撃対象のパラメータウィンドウを閉じる
-                    // (スキルを使用したプレイヤー側(左)は、続くコマンド選択でも表示するため閉じない)
+                    // (スキルを使用した味方側(左)は、続くコマンド選択でも表示するため閉じない)
                     CloseParameterWindow( ParameterWindowType.Right );
                     // 連携攻撃の場合、行動終了の確定は CooperativeSkillSequence.End() で参加キャラクター全員分まとめて行う
                     if( !_isCooperativeSkill ) { _plOwner.FinalizeCommand( COMMAND_TAG.SKILL ); }
@@ -479,7 +479,7 @@ namespace Frontier.Battle
             int landingTileIndex = GetMovingSkillLandingTileIndex();
             if( 0 <= landingTileIndex )
             {
-                var blockedNames = CollectUndoBlockedCharacterNames( new int[] { landingTileIndex }, new Player[] { _plOwner } );
+                var blockedNames = CollectUndoBlockedCharacterNames( new int[] { landingTileIndex }, new Ally[] { _plOwner } );
                 if( 0 < blockedNames.Count )
                 {
                     _pendingSkillUseAction              = action;

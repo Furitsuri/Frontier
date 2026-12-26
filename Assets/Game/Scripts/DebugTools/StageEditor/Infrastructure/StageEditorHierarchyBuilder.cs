@@ -64,7 +64,7 @@ public class StageEditorHierarchyBuilder : HierarchyBuilderBase
             "Stage" => original switch
             {
                 Tile => _stageObjGrp._tileObj,
-                Player => _stageObjGrp._gimickObj,
+                Ally => _stageObjGrp._gimickObj,
                 _ => this.gameObject
             },
             _ => this.gameObject

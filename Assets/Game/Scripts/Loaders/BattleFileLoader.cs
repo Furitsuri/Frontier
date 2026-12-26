@@ -4,6 +4,7 @@ using Frontier.Combat.Skill;
 using Frontier.Entities;
 using Frontier.Registries;
 using UnityEngine;
+using UnityEngine.Serialization;
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -15,7 +16,8 @@ namespace Frontier.Loaders
     public class BattleFileLoader : MonoBehaviour
     {
         [Header( "各味方キャラクターのパラメータ参照先" )]
-        [SerializeField] public string[] PlayerParamFilePath;
+        [FormerlySerializedAs( "PlayerParamFilePath" )]
+        [SerializeField] public string[] AllyParamFilePath;
 
         [Header( "近接攻撃時のカメラパラメータの参照先" )]
         [SerializeField] public string CloseAtkCameraParamFilePath;
@@ -44,7 +46,7 @@ namespace Frontier.Loaders
         }
 
         [System.Serializable]
-        public class PlayerParamContainer
+        public class AllyParamContainer
         {
             public CharacterDeployData[] CharacterStatus;
         }
@@ -69,13 +71,13 @@ namespace Frontier.Loaders
         {
             List<string>[] ParamFilePaths = new List<string>[]
             {
-                new List<string>(PlayerParamFilePath),
+                new List<string>(AllyParamFilePath),
                 new List<string> { _filePathReg.GetEnemyParamFilePath( stageName ) },
                 new List<string> { _filePathReg.GetOtherParamFilePath( stageName ) },
             };
 
-            // プレイヤーは既に生成されているためスキップ
-            for( int i = ( int ) CHARACTER_TAG.PLAYER + 1; i < ( int ) CHARACTER_TAG.NUM; ++i )
+            // 味方は既に生成されているためスキップ
+            for( int i = ( int ) CHARACTER_TAG.ALLY + 1; i < ( int ) CHARACTER_TAG.NUM; ++i )
             {
                 if( ParamFilePaths[i].Count <= 0 ) continue;
                 // そのステージに該当陣営のキャラクターが配置されていない場合はスキップ
@@ -162,15 +164,15 @@ namespace Frontier.Loaders
         /// </summary>
         public void DebugBattleLoadUnit( int prefabIndex, ref Status param )
         {
-            if( param.characterTag == CHARACTER_TAG.PLAYER )
+            if( param.characterTag == CHARACTER_TAG.ALLY )
             {
-                Player player = _characterFactory.CreateCharacter( CHARACTER_TAG.PLAYER, prefabIndex ) as Player;
-                if( player == null ) { return; }
+                Ally ally = _characterFactory.CreateCharacter( CHARACTER_TAG.ALLY, prefabIndex ) as Ally;
+                if( ally == null ) { return; }
 
-                player.Init();
-                player.GetStatusRef = param;
+                ally.Init();
+                ally.GetStatusRef = param;
 
-                _btlRtnCtrl.BtlCharaCdr.AddCharacterToList( player, 0, Direction.NONE );
+                _btlRtnCtrl.BtlCharaCdr.AddCharacterToList( ally, 0, Direction.NONE );
             }
             else
             {

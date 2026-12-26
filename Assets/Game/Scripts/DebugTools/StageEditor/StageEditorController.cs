@@ -232,7 +232,7 @@ namespace Frontier.DebugTools.StageEditor
             {
                 if( prefabReg == null ) { return null; }
 
-                return EditingCharacterTag == CHARACTER_TAG.PLAYER ? prefabReg.PlayerPrefabs : prefabReg.EnemyPrefabs;
+                return EditingCharacterTag == CHARACTER_TAG.ALLY ? prefabReg.AllyPrefabs : prefabReg.EnemyPrefabs;
             }
 
             /// <summary>
@@ -346,14 +346,14 @@ namespace Frontier.DebugTools.StageEditor
 
             /// <summary>
             /// パラメータの表示用文字列を返します。
-            /// Prefab は PLAYERS・ENEMIES(編集中の陣営の種別) の enum 名、InitDir は Direction の enum 名、Skill1~4 は ActiveSkillID の enum 名で返します。
+            /// Prefab は ALLIES・ENEMIES(編集中の陣営の種別) の enum 名、InitDir は Direction の enum 名、Skill1~4 は ActiveSkillID の enum 名で返します。
             /// 現在の設定では無効なパラメータ(IsCharacterParamEnabled 参照)は "-" を返します。
             /// </summary>
             public string GetCharacterParamDisplayString( int index )
             {
                 if ( !IsCharacterParamEnabled( index ) ) return "-";
                 if ( index == ( int ) EditorCharacterParamTag.INTERCEPT_TYPE ) return ( ( InterceptType ) CharacterInterceptType ).ToString();
-                if ( index == ( int ) EditorCharacterParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.PLAYER ? ( ( PLAYERS ) CharacterPrefab ).ToString() : ( ( ENEMIES ) CharacterPrefab ).ToString();
+                if ( index == ( int ) EditorCharacterParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.ALLY ? ( ( ALLIES ) CharacterPrefab ).ToString() : ( ( ENEMIES ) CharacterPrefab ).ToString();
                 if ( index == ( int ) EditorCharacterParamTag.THINK_TYPE  ) return ( ( ThinkingType ) CharacterThinkType ).ToString();
                 if ( index == ( int ) EditorCharacterParamTag.INIT_DIR    ) return ( ( Direction ) CharacterInitDir ).ToString();
                 if ( index == ( int ) EditorCharacterParamTag.SKILL_1  ) return ( ( ActiveSkillID ) CharacterSkill1 ).ToString();

@@ -35,7 +35,7 @@ namespace Frontier.DebugTools.Battle
 
             RegisterDisplayItems();
             RegisterRuleOverrideItems();
-            RegisterMoraleItems( CHARACTER_TAG.PLAYER );
+            RegisterMoraleItems( CHARACTER_TAG.ALLY );
             RegisterMoraleItems( CHARACTER_TAG.ENEMY );
             RegisterSelectedCharacterItems();
         }
@@ -63,8 +63,8 @@ namespace Frontier.DebugTools.Battle
         {
             var page = BattleDebugMenuPages.RULE_OVERRIDE;
 
-            _registry.Register( this, new DebugToggleItem( page, "PLAYER ONE HIT KILL", () => _settings.PlayerOneHitKill, v => _settings.PlayerOneHitKill = v ) );
-            _registry.Register( this, new DebugToggleItem( page, "PLAYER NO DAMAGE",    () => _settings.PlayerNoDamage,   v => _settings.PlayerNoDamage   = v ) );
+            _registry.Register( this, new DebugToggleItem( page, "ALLY ONE HIT KILL",   () => _settings.AllyOneHitKill,   v => _settings.AllyOneHitKill   = v ) );
+            _registry.Register( this, new DebugToggleItem( page, "ALLY NO DAMAGE",      () => _settings.AllyNoDamage,     v => _settings.AllyNoDamage     = v ) );
         }
 
         /// <summary>
@@ -146,7 +146,7 @@ namespace Frontier.DebugTools.Battle
         {
             if( _btlCharaCdr == null ) { return new List<Character>(); }
 
-            return _btlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.ENEMY, CHARACTER_TAG.OTHER ).ToList();
+            return _btlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY, CHARACTER_TAG.ENEMY, CHARACTER_TAG.OTHER ).ToList();
         }
     }
 }

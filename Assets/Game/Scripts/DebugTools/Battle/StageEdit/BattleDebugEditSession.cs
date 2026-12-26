@@ -158,7 +158,7 @@ namespace Frontier.DebugTools.Battle
         /// </summary>
         private void SetActiveBattleModels( bool isActive )
         {
-            foreach( var chara in _battle.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.ENEMY ).ToList() )
+            foreach( var chara in _battle.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY, CHARACTER_TAG.ENEMY ).ToList() )
             {
                 chara.gameObject.SetActive( isActive );
             }

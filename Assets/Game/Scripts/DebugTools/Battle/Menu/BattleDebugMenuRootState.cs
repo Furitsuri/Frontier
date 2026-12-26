@@ -138,7 +138,7 @@ namespace Frontier.DebugTools.Battle
         /// </summary>
         private bool CanStartBattle()
         {
-            return 0 < _setupSource.PlayerCount && 0 < _setupSource.EnemyCount;
+            return 0 < _setupSource.AllyCount && 0 < _setupSource.EnemyCount;
         }
 
         /// <summary>

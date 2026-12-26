@@ -15,7 +15,7 @@ namespace Frontier.DebugTools.Battle
     public class BattleDebugCharacterEditState : BattleDebugEditStateBase
     {
         private static readonly StageEditMode[] CharacterEditModes = { StageEditMode.EDIT_ENEMY };
-        private static readonly CHARACTER_TAG[] EditTags            = { CHARACTER_TAG.PLAYER, CHARACTER_TAG.ENEMY };
+        private static readonly CHARACTER_TAG[] EditTags            = { CHARACTER_TAG.ALLY, CHARACTER_TAG.ENEMY };
         private static readonly string[] EditTagNames               = EditTags.Select( tag => tag.ToString() ).ToArray();
 
         private const string SelectTagTitle                         = "NEW CHARACTER";
@@ -28,7 +28,7 @@ namespace Frontier.DebugTools.Battle
             base.Init( context );
 
             _session.RefParams.SelectableCharacterTags  = EditTags;
-            _session.RefParams.EditingCharacterTag      = CHARACTER_TAG.PLAYER;
+            _session.RefParams.EditingCharacterTag      = CHARACTER_TAG.ALLY;
         }
 
         public override bool Update()

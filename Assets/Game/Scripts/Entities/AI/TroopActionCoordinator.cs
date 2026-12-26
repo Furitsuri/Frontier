@@ -72,7 +72,7 @@ namespace Frontier.Entities.Ai
             foreach( var chara in _candidates )
             {
                 _potentialStandTiles[chara] = CollectPotentialStandTiles( chara );
-                if( _collector.HasAnyAllyTargetOption( chara ) ) { _healers.Add( chara ); }
+                if( _collector.HasAnyOwnSideTargetOption( chara ) ) { _healers.Add( chara ); }
             }
             double collectMs = stopwatch.Elapsed.TotalMilliseconds;
 

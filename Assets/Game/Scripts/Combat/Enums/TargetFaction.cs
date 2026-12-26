@@ -6,6 +6,6 @@
     public enum TargetFaction
     {
         OPPONENT,   // 敵対勢力(攻撃系のスキル)
-        ALLY,       // 自軍(使用者自身を含む。回復・サポート系のスキル)
+        OWN_SIDE,   // 自軍(使用者自身を含む。回復・サポート系のスキル)
     }
 }

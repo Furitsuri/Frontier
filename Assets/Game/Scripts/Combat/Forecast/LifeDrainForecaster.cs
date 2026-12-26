@@ -30,20 +30,20 @@ namespace Frontier.Combat
         /// 吸い取った結果HPが1を下回らない量までとし、吸い取れない(既にHPが1の)相手は含みません
         /// </summary>
         /// <param name="user">スキルの使用者(自身からは吸い取らない)</param>
-        /// <param name="allies">使用者と同じ陣営のキャラクター(使用者を含んでいてもよい)</param>
+        /// <param name="ownSideCharas">使用者と同じ陣営のキャラクター(使用者を含んでいてもよい)</param>
         /// <param name="skillID">使用するスキル</param>
-        static public List<Drain> Forecast( Character user, IEnumerable<Character> allies, ActiveSkillID skillID )
+        static public List<Drain> Forecast( Character user, IEnumerable<Character> ownSideCharas, ActiveSkillID skillID )
         {
             var drains = new List<Drain>();
             if( !ActiveSkillsData.IsLifeDrainSkill( skillID ) ) { return drains; }
 
             int divisor = ActiveSkillsData.data[( int ) skillID].LifeDrainMaxHpDivisor;
-            foreach( var ally in allies )
+            foreach( var chara in ownSideCharas )
             {
-                if( ally == user ) { continue; }
+                if( chara == user ) { continue; }
 
-                int amount = Mathf.Min( ally.GetStatusRef.MaxHP / divisor, ally.GetStatusRef.CurHP - 1 );
-                if( 0 < amount ) { drains.Add( new Drain( ally, amount ) ); }
+                int amount = Mathf.Min( chara.GetStatusRef.MaxHP / divisor, chara.GetStatusRef.CurHP - 1 );
+                if( 0 < amount ) { drains.Add( new Drain( chara, amount ) ); }
             }
 
             return drains;

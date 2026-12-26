@@ -26,7 +26,7 @@ namespace Frontier.Battle
         [Inject] private EnemyDefenceSkillPlanner    _defencePlanner   = null;
 
         private ExecutionPhase  _execPhase;
-        private Player          _lastExecutedAttacker;     // 単独で実行した攻撃の使用者(連携攻撃の場合は、シーケンス側で行動終了を確定するためnull)
+        private Ally            _lastExecutedAttacker;     // 単独で実行した攻撃の使用者(連携攻撃の場合は、シーケンス側で行動終了を確定するためnull)
         private CooperativeCandidateFinder _candidateFinderCache = null;
         private CooperativeCandidateFinder _candidateFinder => _candidateFinderCache ??= new CooperativeCandidateFinder( _reservationQueue, _btlRtnCtrl );
 
@@ -59,7 +59,7 @@ namespace Frontier.Battle
                 }
                 else
                 {
-                    _btlRtnCtrl.BtlCharaCdr.ApplyAllArmyEndAction( CHARACTER_TAG.PLAYER );
+                    _btlRtnCtrl.BtlCharaCdr.ApplyAllArmyEndAction( CHARACTER_TAG.ALLY );
                     Back();
                 }
 
@@ -99,14 +99,14 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 予約を実行するプレイヤー全員の、着地先のゴーストを非表示にします。
+        /// 予約を実行する味方全員の、着地先のゴーストを非表示にします。
         /// MEMO : 全キャラクターを対象にしてはならない(敵が予兆として予約した着地先のゴーストまで消えてしまうため)
         /// </summary>
         private void HideQueuedAttackersGhosts()
         {
             foreach( var data in _reservationQueue.GetAll() )
             {
-                _btlRtnCtrl.BtlCharaCdr.GetPlayer( data.AttackerKey )?.SetGhostActive( false );
+                _btlRtnCtrl.BtlCharaCdr.GetAlly( data.AttackerKey )?.SetGhostActive( false );
             }
         }
 
@@ -119,12 +119,12 @@ namespace Frontier.Battle
         {
             var group = _candidateFinder.GroupReservationsByCommonTargets()[0];
 
-            var reservations = new List<( SkillActionReservationData data, Player attacker )>( group.Count );
+            var reservations = new List<( SkillActionReservationData data, Ally attacker )>( group.Count );
             foreach( var reserved in group )
             {
                 if( !_reservationQueue.TryDequeueByAttackerKey( reserved.AttackerKey, out var data ) ) { continue; }
 
-                var attacker = _btlRtnCtrl.BtlCharaCdr.GetPlayer( data.AttackerKey );
+                var attacker = _btlRtnCtrl.BtlCharaCdr.GetAlly( data.AttackerKey );
                 if( attacker != null ) { reservations.Add( ( data, attacker ) ); }
             }
             if( reservations.Count <= 0 ) { return; }
@@ -138,7 +138,7 @@ namespace Frontier.Battle
         /// <summary>
         /// 予約を単独のスキル攻撃として実行します
         /// </summary>
-        private void ExecuteSingle( SkillActionReservationData data, Player attacker )
+        private void ExecuteSingle( SkillActionReservationData data, Ally attacker )
         {
             _lastExecutedAttacker = attacker;
 
@@ -155,7 +155,7 @@ namespace Frontier.Battle
         /// <summary>
         /// 複数の予約を、予約の古い順に発動する連携攻撃として実行します
         /// </summary>
-        private void ExecuteCooperative( List<( SkillActionReservationData data, Player attacker )> reservations )
+        private void ExecuteCooperative( List<( SkillActionReservationData data, Ally attacker )> reservations )
         {
             // 参加キャラクター全員の行動終了は、連携攻撃が完全に終わった時点で CooperativeSkillSequence.End() がまとめて確定する
             _lastExecutedAttacker = null;

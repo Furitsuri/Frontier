@@ -71,9 +71,9 @@ namespace Frontier.Battle
              *                  ｜
              *                  ├─ [0] EmMoveState   (COMMAND_TAG.MOVE)
              *                  ├─ [1] EmAttackState (COMMAND_TAG.ATTACK)
-             *                  │       └─ [0] EmDefenceSkillSelectState (攻撃対象のプレイヤーが防御スキルを選択)
+             *                  │       └─ [0] EmDefenceSkillSelectState (攻撃対象の味方が防御スキルを選択)
              *                  ├─ [2] EmSkillState  (COMMAND_TAG.SKILL)
-             *                  │       └─ [0] EmDefenceSkillSelectState (攻撃対象のプレイヤーが防御スキルを選択)
+             *                  │       └─ [0] EmDefenceSkillSelectState (攻撃対象の味方が防御スキルを選択)
              *                  └─ [3] EmWaitState   (COMMAND_TAG.WAIT)
              *
              */

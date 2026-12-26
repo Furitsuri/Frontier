@@ -32,7 +32,7 @@ namespace Frontier.DebugTools.Battle
         /// <summary>
         /// 現在のデータに配置されている味方の数
         /// </summary>
-        public int PlayerCount => _data.Players.Count;
+        public int AllyCount => _data.Allies.Count;
 
         /// <summary>
         /// 現在のデータに配置されている敵の数
@@ -40,7 +40,7 @@ namespace Frontier.DebugTools.Battle
         public int EnemyCount => _data.Enemies.Count;
 
         // 味方の配置もデータで決めているため、配置フェーズは行わない
-        public bool PlacesPlayers => true;
+        public bool PlacesAllies => true;
 
         /// <summary>
         /// 戦闘の組み立てに使うデータを設定します
@@ -99,7 +99,7 @@ namespace Frontier.DebugTools.Battle
         /// </summary>
         private List<CharacterDeployData> GetCharacters( BattleDebugData data, CHARACTER_TAG tag )
         {
-            return tag == CHARACTER_TAG.PLAYER ? data.Players : data.Enemies;
+            return tag == CHARACTER_TAG.ALLY ? data.Allies : data.Enemies;
         }
 
         /// <summary>
@@ -109,7 +109,7 @@ namespace Frontier.DebugTools.Battle
         {
             var data = _data.Clone();
 
-            return data.Players.Concat( data.Enemies ).ToList();
+            return data.Allies.Concat( data.Enemies ).ToList();
         }
 
         /// <summary>
@@ -118,7 +118,7 @@ namespace Frontier.DebugTools.Battle
         /// <param name="characters">編集後の全キャラクター(陣営は各データの characterTag で判別します)</param>
         public void ApplyCharacterEdit( IEnumerable<CharacterDeployData> characters )
         {
-            _data.Players.Clear();
+            _data.Allies.Clear();
             _data.Enemies.Clear();
             foreach( var character in characters )
             {
@@ -157,7 +157,7 @@ namespace Frontier.DebugTools.Battle
         public void LoadCharacters( BattleFileLoader btlFileLoader )
         {
             var data = _data.Clone();
-            btlFileLoader.PlaceCharacters( CHARACTER_TAG.PLAYER, AssignCharacterIndices( data.Players, CHARACTER_TAG.PLAYER ) );
+            btlFileLoader.PlaceCharacters( CHARACTER_TAG.ALLY,   AssignCharacterIndices( data.Allies, CHARACTER_TAG.ALLY ) );
             btlFileLoader.PlaceCharacters( CHARACTER_TAG.ENEMY,  AssignCharacterIndices( data.Enemies, CHARACTER_TAG.ENEMY ) );
         }
 

@@ -42,7 +42,7 @@ namespace Frontier.Battle
         {
             _parameterPresenters = new CharacterParameterPresenter[( int ) ParameterWindowType.NUM]
             {
-                _hierarchyBld.InstantiateWithDiContainer<CharacterParameterPresenter>( new object[] { _uiSystem.BattleUi.ParameterView.PlayerParameter, true }, false ),
+                _hierarchyBld.InstantiateWithDiContainer<CharacterParameterPresenter>( new object[] { _uiSystem.BattleUi.ParameterView.AllyParameter, true }, false ),
                 _hierarchyBld.InstantiateWithDiContainer<CharacterParameterPresenter>( new object[] { _uiSystem.BattleUi.ParameterView.EnemyParameter, true }, false ),
             };
 
@@ -57,7 +57,7 @@ namespace Frontier.Battle
             _moralePresenter            = _hierarchyBld.InstantiateWithDiContainer<MoralePresenter>( false );
             _moralePresenter.Setup();
 
-            // グラデーション用マテリアルを設定済みのPlayerParameter/EnemyParameterにのみ、勢力に応じた背景色決定処理を差し込む
+            // グラデーション用マテリアルを設定済みのAllyParameter/EnemyParameterにのみ、勢力に応じた背景色決定処理を差し込む
             foreach( var parameterPresenter in _parameterPresenters )
             {
                 parameterPresenter.SetBackgroundColorResolver( c => GetParameterBackgroundColor( c.GetStatusRef.characterTag ) );
@@ -72,7 +72,7 @@ namespace Frontier.Battle
 
             _layerMaskIndecies = new int[]
             {
-                LAYER_MASK_INDEX_PLAYER,
+                LAYER_MASK_INDEX_ALLY,
                 LAYER_MASK_INDEX_ENEMY
             };
 
@@ -561,7 +561,7 @@ namespace Frontier.Battle
 
             switch( characterTag )
             {
-                case CHARACTER_TAG.PLAYER:
+                case CHARACTER_TAG.ALLY:
                     return new Color( 0.20f, 0.40f, 0.85f, alpha );
                 case CHARACTER_TAG.ENEMY:
                     return new Color( 0.80f, 0.20f, 0.20f, alpha );

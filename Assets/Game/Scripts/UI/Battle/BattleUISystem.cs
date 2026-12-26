@@ -129,7 +129,7 @@ namespace Frontier.UI
 
         public void SetActiveLeftParameterWindow( bool isActive )
         {
-            ParameterView.PlayerParameter.gameObject.SetActive( isActive );
+            ParameterView.AllyParameter.gameObject.SetActive( isActive );
         }
 
         public void SetActiveRightParameterWindow( bool isActive )
@@ -164,7 +164,7 @@ namespace Frontier.UI
 
         public void SetActiveActionResultExpect( bool isActive )
         {
-            ParameterView.PlayerParameter.TMPDiffHPValue.gameObject.SetActive( isActive );
+            ParameterView.AllyParameter.TMPDiffHPValue.gameObject.SetActive( isActive );
             ParameterView.EnemyParameter.TMPDiffHPValue.gameObject.SetActive( isActive );
         }
 

@@ -49,7 +49,7 @@ namespace Frontier.Battle
 
             // OPT1アイコンの文字列を更新(カーソル上のキャラクターが登録済みかどうかで切り替え)
             Character cursorChara = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            if( null != cursorChara && cursorChara.GetCharacterTag() == CHARACTER_TAG.PLAYER )
+            if( null != cursorChara && cursorChara.GetCharacterTag() == CHARACTER_TAG.ALLY )
             {
                 _inputOpt1StrWrapper.Explanation = _groupMoveRegistrationList.Contains( cursorChara ) ? _inputOpt1Strings[1] : _inputOpt1Strings[0];
             }
@@ -197,7 +197,7 @@ namespace Frontier.Battle
             {
                 if( _drawnRangeKeys.Contains( key ) ) { continue; }
 
-                Player character = _btlRtnCtrl.BtlCharaCdr.GetPlayer( key );
+                Ally character = _btlRtnCtrl.BtlCharaCdr.GetAlly( key );
                 if( null == character ) { continue; }
 
                 int dprtIdx         = character.BattleParams.TmpParam.CurrentTileIndex;
@@ -228,7 +228,7 @@ namespace Frontier.Battle
 
         private void ClearMoveRange( CharacterKey key )
         {
-            _btlRtnCtrl.BtlCharaCdr.GetPlayer( key )?.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.MOVEABLE );
+            _btlRtnCtrl.BtlCharaCdr.GetAlly( key )?.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.MOVEABLE );
         }
 
     }

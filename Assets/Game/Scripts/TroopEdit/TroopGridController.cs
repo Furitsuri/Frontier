@@ -360,7 +360,7 @@ namespace Frontier.TroopEdit
 
             for ( int i = 0; i < members.Count; ++i )
             {
-                var chara = _characterFactory.CreateCharacter( CHARACTER_TAG.PLAYER, members[i] );
+                var chara = _characterFactory.CreateCharacter( CHARACTER_TAG.ALLY, members[i] );
 
                 var reservePos = new Vector3( CHARACTER_SELECTION_SPACING_X * i, CHARACTER_SELECTION_OFFSET_Y, reserveOffsetZ );
                 chara.SetPosition( reservePos );

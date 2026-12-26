@@ -15,7 +15,7 @@ namespace Frontier.Battle
     /// 敵がスキルによる攻撃(回復等も含む)を行うステートです。
     /// 使用するスキル・向き・攻撃対象などは、AIが選択した攻撃(AttackOption)に従います。
     /// 実行前の流れはNpcActionStateBaseで共通化しています。
-    /// 攻撃を受けるプレイヤーが防御スキル(スキルによる攻撃に効果を持つもの)を使用出来る場合は、該当するプレイヤー1人ずつに防御スキルを選択させた後に実行し、
+    /// 攻撃を受ける味方が防御スキル(スキルによる攻撃に効果を持つもの)を使用出来る場合は、該当する味方1人ずつに防御スキルを選択させた後に実行し、
     /// 介入する手立てが無い場合は、パラメータウィンドウを表示せず、確認の入力も待たずに実行します。
     /// 予兆を伴うスキルは、予兆を示した範囲に攻撃対象がいなくなっても実行するため、主となる攻撃対象(_targetCharacter)がnullの場合があります
     /// </summary>
@@ -42,8 +42,8 @@ namespace Frontier.Battle
         private Character _targetCharacter  = null;
         private AttackOption _attackOption;
         private TargetingRangeContext _targetingContext = null;
-        // 防御スキルを選択させるプレイヤー(介入の手立てがあるプレイヤー)と、次に選択させるプレイヤーの番号
-        private List<Player> _interveningPlayers        = new List<Player>();
+        // 防御スキルを選択させる味方(介入の手立てがある味方)と、次に選択させる味方の番号
+        private List<Ally> _interveningAllies           = new List<Ally>();
         private int _nextInterveningIndex               = 0;
         private bool _isWaitingForDefenceSkillSelect    = false;
 
@@ -77,7 +77,7 @@ namespace Frontier.Battle
 
             if( TargetingMode.DIRECTIONAL == skillData.TargetingMode )
             {
-                // 選択した向きへ回転させた上で、プレイヤーの対象選択と同じ処理で対象範囲・着地先(ゴースト)を表示する
+                // 選択した向きへ回転させた上で、味方の対象選択と同じ処理で対象範囲・着地先(ゴースト)を表示する
                 // (NPCは射程を調整せず、常に最大の射程で使用する。ただし移動を伴うスキルは、予兆で示した着地先までの距離を射程とする)
                 _attackCharacter.OrderRotate( _attackOption.Direction );
                 int range = ( skillData.IsMovingSkill && 0 <= _attackOption.LandingTileIndex )
@@ -114,7 +114,7 @@ namespace Frontier.Battle
             // 攻撃を受ける側のスキルの使用可否を、その他のフェーズ(防御時)の場面(スキルによる攻撃に効果を持つ種類のみ)で更新する
             // (プレイヤーフェーズ終了時の更新結果のままだと、防御時に使用出来ないスキルまで使用可能な表示になるため。通常攻撃(EmAttackState)と揃える)。
             // 回復等の自軍を対象とするスキルは攻撃ではないため、防御スキルの選択の対象としない
-            _interveningPlayers.Clear();
+            _interveningAllies.Clear();
             _nextInterveningIndex           = 0;
             _isWaitingForDefenceSkillSelect = false;
             if( ActionType.ATTACK == skillData.ActionType )
@@ -122,18 +122,18 @@ namespace Frontier.Battle
                 foreach( var target in GetTargets() )
                 {
                     EmDefenceSkillSelectState.RefreshDefenceUseableSkillFlags( target, EmDefenceSkillSelectState.GetSkillAttackDefenceScope( _attackOption.SkillID ) );
-                    target.BattleLogic.SelectUseSkills( SituationType.OTHER_PHASE );   // プレイヤー以外はAIが選択する(プレイヤーは防御スキル選択ステートで選択する)
+                    target.BattleLogic.SelectUseSkills( SituationType.OTHER_PHASE );   // 味方以外はAIが選択する(味方は防御スキル選択ステートで選択する)
                 }
-                _interveningPlayers.AddRange( CollectInterveningPlayers( GetTargets() ) );
+                _interveningAllies.AddRange( CollectInterveningAllies( GetTargets() ) );
             }
 
             // 予測ダメージを適応し、攻撃対象全員のHPゲージに予測ダメージ分の点滅を反映する
             _targetingContext = new TargetingRangeContext { BtlRtnCtrl = _btlRtnCtrl, Presenter = _presenter, Owner = _attackCharacter, StageCtrl = _stageCtrl };
             RefreshSkillDamageExpect();
 
-            // 防御スキルを選択させるプレイヤーがいる場合のみ、主となる攻撃対象をパラメータビュー(左)に表示する
+            // 防御スキルを選択させる味方がいる場合のみ、主となる攻撃対象をパラメータビュー(左)に表示する
             // (攻撃対象がいない場合は、左のパラメータビュー・ダメージ予測を表示しない)
-            BeginActionConfirm( 0 < _interveningPlayers.Count, _targetCharacter );
+            BeginActionConfirm( 0 < _interveningAllies.Count, _targetCharacter );
 
             _phase = EmSkillPhase.EM_SKILL_CONFIRM;
         }
@@ -145,13 +145,13 @@ namespace Frontier.Battle
                 case EmSkillPhase.EM_SKILL_CONFIRM:
                     if( _isWaitingForDefenceSkillSelect ) { break; }
 
-                    // 対象への向き直りが終わった時点で、介入の手立てがあるプレイヤーには防御スキルを選択させ、
+                    // 対象への向き直りが終わった時点で、介入の手立てがある味方には防御スキルを選択させ、
                     // 無い場合はそのまま実行する
                     switch( UpdateActionConfirm( !_attackCharacter.IsRotationOrdered() ) )
                     {
                         case ActionConfirmResult.REQUEST_INTERVENTION:
-                            // 防御スキルの選択を、対象のプレイヤー1人ずつ順に行い、全員が終えた時点で実行する
-                            if( _nextInterveningIndex < _interveningPlayers.Count ) { TransitToDefenceSkillSelect( _interveningPlayers[_nextInterveningIndex++] ); }
+                            // 防御スキルの選択を、対象の味方1人ずつ順に行い、全員が終えた時点で実行する
+                            if( _nextInterveningIndex < _interveningAllies.Count ) { TransitToDefenceSkillSelect( _interveningAllies[_nextInterveningIndex++] ); }
                             else { ExecuteSkill(); }
                             break;
                         case ActionConfirmResult.EXECUTE:
@@ -200,7 +200,7 @@ namespace Frontier.Battle
             if( _isWaitingForDefenceSkillSelect )
             {
                 _isWaitingForDefenceSkillSelect = false;
-                if( _interveningPlayers.Count <= _nextInterveningIndex && _targetCharacter != null ) { ShowParameterWindow( ParameterWindowType.Left, _targetCharacter ); }
+                if( _interveningAllies.Count <= _nextInterveningIndex && _targetCharacter != null ) { ShowParameterWindow( ParameterWindowType.Left, _targetCharacter ); }
             }
         }
 
@@ -229,9 +229,9 @@ namespace Frontier.Battle
         {
             // キャラクターのスキルゲージを消費
             _attackCharacter.BattleLogic.ConsumeSkillGaugeForSkill();
-            // 防御スキルを選択したプレイヤーは、使用分のゲージを消費し、使用ONのスキルを使用済みへ移す(通常攻撃(EmAttackState)と同様)
-            foreach( var defender in _interveningPlayers ) { defender.BattleLogic.ConsumeSkillGaugeForSkill(); }
-            if( _targetCharacter != null && !( _targetCharacter is Player mainDefender && _interveningPlayers.Contains( mainDefender ) ) )
+            // 防御スキルを選択した味方は、使用分のゲージを消費し、使用ONのスキルを使用済みへ移す(通常攻撃(EmAttackState)と同様)
+            foreach( var defender in _interveningAllies ) { defender.BattleLogic.ConsumeSkillGaugeForSkill(); }
+            if( _targetCharacter != null && !( _targetCharacter is Ally mainDefender && _interveningAllies.Contains( mainDefender ) ) )
             {
                 _targetCharacter.BattleLogic.ConsumeSkillGauge();
             }
@@ -240,7 +240,7 @@ namespace Frontier.Battle
             _attackCharacter.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.ATTACKABLE | TileMapType.TARGETABLE | TileMapType.QUEUED );
 
             // 防御側が自己バフスキル(GUARD等)を使用している場合はバフシーケンスを登録する(必ずスキルのシーケンスより先に登録する)
-            foreach( var defender in _interveningPlayers ) { defender.BattleLogic.RegistSelfBuffSequences(); }
+            foreach( var defender in _interveningAllies ) { defender.BattleLogic.RegistSelfBuffSequences(); }
 
             _sequenceFcd.RegistSkillAction( _attackCharacter, _targetCharacter, _attackOption.SkillID, _attackOption.AttackTargetKeys ?? new List<CharacterKey>(), _attackOption.CenterTileIndex );    // スキルのシーケンス処理に移行
 
@@ -248,9 +248,9 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 指定のプレイヤーに防御スキルを選択させます(選択中はパラメータウィンドウ(左)にそのプレイヤーを表示します)
+        /// 指定の味方に防御スキルを選択させます(選択中はパラメータウィンドウ(左)にその味方を表示します)
         /// </summary>
-        private void TransitToDefenceSkillSelect( Player defender )
+        private void TransitToDefenceSkillSelect( Ally defender )
         {
             ShowParameterWindow( ParameterWindowType.Left, defender );
 

@@ -24,7 +24,7 @@ namespace Frontier.Battle
             _stageCtrl.UnbindGridCursor();                          // 念のためバインドを解除
             _stageCtrl.ApplyGridCursor2CharacterTile( _plOwner );  // グリッドカーソル位置を元に戻す
 
-            _playerSkillNames   = _plOwner.GetStatusRef.GetEquipSkillNames();
+            _allySkillNames     = _plOwner.GetStatusRef.GetEquipSkillNames();
             _phase              = PlAttackPhase.PL_ATTACK_SELECT_GRID;
             _curentGridIndex    = _plOwner.BattleParams.TmpParam.CurrentTileIndex;
             _targetCharacter    = null;
@@ -60,12 +60,12 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 操作対象のプレイヤーを設定します
+        /// 操作対象の味方を設定します
         /// </summary>
-        protected override void AdaptSelectPlayer()
+        protected override void AdaptSelectAlly()
         {
             var selectCharacter = _stageCtrl.GetBindCharacterFromGridCursor();
-            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetPlayer( selectCharacter.GetCharacterKey() );
+            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetAlly( selectCharacter.GetCharacterKey() );
             NullCheck.AssertNotNull( _plOwner, nameof( _plOwner ) );
         }
     }

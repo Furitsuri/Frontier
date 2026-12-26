@@ -29,7 +29,7 @@ namespace Frontier.Battle
         [Inject] private GroundworkDisplay _groundworkDisplay = null;
 
         private ActiveSkillID _transitTargetSelectSkillID = ActiveSkillID.NONE;
-        private string[] _playerSkillNames          = null;
+        private string[] _allySkillNames            = null;
         private PlSelectSkillPhase _phase = PlSelectSkillPhase.PL_SELECT_SKILL;
 
         private CommandList _commandList = new CommandList();
@@ -40,13 +40,13 @@ namespace Frontier.Battle
             base.Init( context);
 
             _transitTargetSelectSkillID     = ActiveSkillID.NONE;
-            _playerSkillNames               = _plOwner.GetStatusRef.GetEquipSkillNames();
+            _allySkillNames                 = _plOwner.GetStatusRef.GetEquipSkillNames();
 
             // 装備されているスキルの枠のみをカーソル移動対象にする
             var equippedIndices = new List<int>();
             for( int i = 0; i < EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
             {
-                if( 0 < _playerSkillNames[i].Length ) { equippedIndices.Add( i ); }
+                if( 0 < _allySkillNames[i].Length ) { equippedIndices.Add( i ); }
             }
 
             _cmdIdxVal = new CommandList.CommandIndexedValue( 0, 0 );
@@ -132,11 +132,11 @@ namespace Frontier.Battle
             );
         }
 
-        protected override void AdaptSelectPlayer()
+        protected override void AdaptSelectAlly()
         {
-            // グリッドカーソルで選択中のプレイヤーを取得
+            // グリッドカーソルで選択中の味方を取得
             var selectCharacter = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetPlayer( selectCharacter.GetCharacterKey() );
+            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetAlly( selectCharacter.GetCharacterKey() );
             NullCheck.AssertNotNull( _plOwner, nameof( _plOwner ) );
         }
 

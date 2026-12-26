@@ -18,7 +18,7 @@ namespace Frontier.DebugTools.Battle
     {
         public StageData Stage                                              = null;     // 地形・背景色(タイルは保存用データとして持つ)
         public List<StagePropDataSerializer.StagePropStatusData> StageProps = new List<StagePropDataSerializer.StagePropStatusData>();
-        public List<CharacterDeployData> Players                           = new List<CharacterDeployData>();
+        public List<CharacterDeployData> Allies                            = new List<CharacterDeployData>();
         public List<CharacterDeployData> Enemies                           = new List<CharacterDeployData>();
 
         /// <summary>
@@ -37,10 +37,10 @@ namespace Frontier.DebugTools.Battle
         public void Normalize()
         {
             StageProps ??= new List<StagePropDataSerializer.StagePropStatusData>();
-            Players    ??= new List<CharacterDeployData>();
+            Allies     ??= new List<CharacterDeployData>();
             Enemies    ??= new List<CharacterDeployData>();
 
-            NormalizeCharacters( Players );
+            NormalizeCharacters( Allies );
             NormalizeCharacters( Enemies );
         }
 

@@ -31,7 +31,7 @@ namespace Frontier.Entities
         protected ReadOnlyReference<Character> _readOnlyOwner               = null;
 protected Character _opponent                                       = null;
         protected ActionRangeController _actionRangeCtrl                    = null;                 // 行動範囲管理クラス
-        protected BaseAi _baseAi                                            = null;                 // PlayerもAIに行動を任せる場合があるため、Characterに持たせる
+        protected BaseAi _baseAi                                            = null;                 // AllyもAIに行動を任せる場合があるため、Characterに持たせる
         protected Dictionary<ActiveSkillID, SkillNotifierBase> _reactiveNotifiers = new Dictionary<ActiveSkillID, SkillNotifierBase>();  // リアクション型スキルの通知(装備しているスキルのうち該当するものだけ格納)
         protected ThinkingType _thikType                                    = ThinkingType.BASE;    // 思考タイプ
         protected PARRY_PHASE _parryPhase                                   = PARRY_PHASE.NONE;
@@ -101,15 +101,15 @@ protected Character _opponent                                       = null;
         // 各勢力における敵対勢力(攻撃可能)キャラクタータグ
         static public Func<CHARACTER_TAG, bool>[] IsOpponentFaction = new Func<CHARACTER_TAG, bool>[( int ) CHARACTER_TAG.NUM]
         {
-            tag => (tag == CHARACTER_TAG.ENEMY || tag == CHARACTER_TAG.OTHER),  // PLAYERにおける攻撃可能勢力
-            tag => (tag == CHARACTER_TAG.PLAYER || tag == CHARACTER_TAG.OTHER),  // ENEMYにおける攻撃可能勢力
-            tag => (tag == CHARACTER_TAG.PLAYER || tag == CHARACTER_TAG.ENEMY),  // OTHERにおける攻撃可能勢力
+            tag => (tag == CHARACTER_TAG.ENEMY || tag == CHARACTER_TAG.OTHER),  // ALLYにおける攻撃可能勢力
+            tag => (tag == CHARACTER_TAG.ALLY || tag == CHARACTER_TAG.OTHER),   // ENEMYにおける攻撃可能勢力
+            tag => (tag == CHARACTER_TAG.ALLY || tag == CHARACTER_TAG.ENEMY),   // OTHERにおける攻撃可能勢力
         };
 
         // 各勢力における自軍(回復・サポート等の対象となる)キャラクタータグ
-        static public Func<CHARACTER_TAG, bool>[] IsAllyFaction = new Func<CHARACTER_TAG, bool>[( int ) CHARACTER_TAG.NUM]
+        static public Func<CHARACTER_TAG, bool>[] IsOwnSideFaction = new Func<CHARACTER_TAG, bool>[( int ) CHARACTER_TAG.NUM]
         {
-            tag => (tag == CHARACTER_TAG.PLAYER),   // PLAYERにおける自軍
+            tag => (tag == CHARACTER_TAG.ALLY),     // ALLYにおける自軍
             tag => (tag == CHARACTER_TAG.ENEMY),    // ENEMYにおける自軍
             tag => (tag == CHARACTER_TAG.OTHER),    // OTHERにおける自軍
         };
@@ -122,7 +122,7 @@ protected Character _opponent                                       = null;
         /// <param name="ownerTag">判定の基準となるキャラクターの勢力</param>
         static public Func<CHARACTER_TAG, bool> GetTargetFactionPredicate( TargetFaction targetFaction, CHARACTER_TAG ownerTag )
         {
-            return ( TargetFaction.ALLY == targetFaction ) ? IsAllyFaction[( int ) ownerTag] : IsOpponentFaction[( int ) ownerTag];
+            return ( TargetFaction.OWN_SIDE == targetFaction ) ? IsOwnSideFaction[( int ) ownerTag] : IsOpponentFaction[( int ) ownerTag];
         }
 
         /// <summary>
@@ -162,7 +162,7 @@ protected Character _opponent                                       = null;
         public bool IsWalkArrived => _actionRangeCtrl.MovePathHdlr.IsEndPathTrace();
 
         /// <summary>
-        /// 歩行を更新します。プレイヤーは移動操作(PlayerMoveOperation)による歩行を行うため、PlayerBattleLogicでoverrideしています。
+        /// 歩行を更新します。味方は移動操作(PlayerMoveOperation)による歩行を行うため、AllyBattleLogicでoverrideしています。
         /// </summary>
         virtual protected void UpdateWalk()
         {
@@ -173,7 +173,7 @@ protected Character _opponent                                       = null;
         /// 行動終了判定を更新します。
         /// 敵・その他キャラクターはAIが「攻撃対象なし」等の理由でATTACK/SKILLを移動前に済み扱いにすることがあるため、
         /// 既定では移動(MOVE)も完了して初めて行動終了とみなします。
-        /// プレイヤーは移動の有無を問わず攻撃・スキル実行時点で行動終了とみなすため、PlayerBattleLogicでoverrideしています。
+        /// 味方は移動の有無を問わず攻撃・スキル実行時点で行動終了とみなすため、AllyBattleLogicでoverrideしています。
         /// </summary>
         protected virtual void UpdateActionEndState()
         {
@@ -687,7 +687,7 @@ protected Character _opponent                                       = null;
         virtual public void SelectUseSkills( SituationType type ) { }
 
         /// <summary>
-        /// 攻撃を受ける際に使用する防御スキルを選択し、使用ONにします(プレイヤーは操作で選択するため何もしません)
+        /// 攻撃を受ける際に使用する防御スキルを選択し、使用ONにします(味方は操作で選択するため何もしません)
         /// </summary>
         /// <param name="context">攻撃を受ける状況</param>
         /// <param name="useableScope">その攻撃に対して使用可能なスキルの範囲</param>

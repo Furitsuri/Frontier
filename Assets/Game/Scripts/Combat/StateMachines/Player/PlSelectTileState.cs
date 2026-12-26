@@ -44,18 +44,18 @@ namespace Frontier.Battle
             // Confirmアイコンの文字列を設定
             _inputConfirmStrings = new string[( int ) CHARACTER_TAG.NUM]
             {
-                "SELECT",           // PLAYER(移動の操作へ入る)
+                "SELECT",           // ALLY(移動の操作へ入る)
                 "RANGE",            // ENEMY
                 "RANGE",            // OTHER
             };
-            // 移動出来ない(移動が確定している)プレイヤーキャラクターの場合は、コマンド選択を直接開く
+            // 移動出来ない(移動が確定している)味方キャラクターの場合は、コマンド選択を直接開く
             _inputConfirmCommandString = "COMMAND";
 
             _inputConfirmStrWrapper = new InputCodeStringWrapper( _inputConfirmStrings[0] );
 
-            foreach( Player player in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER ) )
+            foreach( Ally ally in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY ) )
             {
-                player.RefreshUseableSkillFlags( Combat.SituationType.NONE );
+                ally.RefreshUseableSkillFlags( Combat.SituationType.NONE );
             }
             foreach( Enemy enemy in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ENEMY ) )
             {
@@ -72,7 +72,7 @@ namespace Frontier.Battle
 
             // 全てのキャラクターが待機済みになっていれば終了
             // (通常は行動した側のステートから直接フェーズが終了するため、ここは保険としての判定となる)
-            if( _btlRtnCtrl.BtlCharaCdr.IsEndAllArmyWaitCommand( CHARACTER_TAG.PLAYER ) )
+            if( _btlRtnCtrl.BtlCharaCdr.IsEndAllArmyWaitCommand( CHARACTER_TAG.ALLY ) )
             {
                 // 戦闘終了条件(全滅等)に達している場合は、ここでEnemyフェーズ等へ遷移させず、
                 // BattleRoutineController側の勝敗判定・ステージクリア処理が開始されるのを待つ
@@ -90,7 +90,7 @@ namespace Frontier.Battle
                 _inputConfirmStrWrapper.Explanation = _inputConfirmStrings[( int ) tileData.CharaKey.CharacterTag];
 
                 Character confirmTarget = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-                if( null != confirmTarget && CHARACTER_TAG.PLAYER == confirmTarget.GetCharacterTag() && !Command.IsSelectableMoveCommand( confirmTarget, _stageCtrl ) )
+                if( null != confirmTarget && CHARACTER_TAG.ALLY == confirmTarget.GetCharacterTag() && !Command.IsSelectableMoveCommand( confirmTarget, _stageCtrl ) )
                 {
                     _inputConfirmStrWrapper.Explanation = _inputConfirmCommandString;
                 }
@@ -127,7 +127,7 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 決定入力(プレイヤーキャラクターの移動の操作・コマンド選択への遷移、敵等の攻撃範囲表示の切り替え)が可能かを判定します
+        /// 決定入力(味方キャラクターの移動の操作・コマンド選択への遷移、敵等の攻撃範囲表示の切り替え)が可能かを判定します
         /// </summary>
         /// <returns>決定入力が可能か</returns>
         protected override bool CanAcceptConfirm()
@@ -140,8 +140,8 @@ namespace Frontier.Battle
             Character character = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
             if( null == character ) { return false; }
 
-            // プレイヤーキャラクターの場合、行動終了状態でなければコマンド選択可能
-            if( character.GetStatusRef.characterTag == CHARACTER_TAG.PLAYER )
+            // 味方キャラクターの場合、行動終了状態でなければコマンド選択可能
+            if( character.GetStatusRef.characterTag == CHARACTER_TAG.ALLY )
             {
                 // スキル予約済みの場合は、行動終了状態でも予約実行のために選択可能とする
                 if( character.BattleParams.TmpParam.IsSkillQueued )
@@ -199,8 +199,8 @@ namespace Frontier.Battle
             Character character = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
             if( null == character ) { return false; }
 
-            // プレイヤーキャラクターの場合、行動終了状態でなければ操作可能
-            if( character.GetStatusRef.characterTag == CHARACTER_TAG.PLAYER )
+            // 味方キャラクターの場合、行動終了状態でなければ操作可能
+            if( character.GetStatusRef.characterTag == CHARACTER_TAG.ALLY )
             {
                 // スキル予約済みの場合は、予約に対する操作(即時実行等)の選択画面へ遷移する
                 if( character.BattleParams.TmpParam.IsSkillQueued )
@@ -217,7 +217,7 @@ namespace Frontier.Battle
                     // (通常の移動か移動先の変更かに応じた保存内容の違いは、移動操作側で判断される)
                     // MEMO : PlMoveStateのInitで保存すると、『移動ステート中に敵を直接攻撃→攻撃をキャンセルして移動に戻る』とした場合に、
                     //        移動ステートに戻った時点で保存し直されてしまうため、移動の操作を開始するこの時点で処理する
-                    ( ( Player ) character ).MoveOperation.Prepare();
+                    ( ( Ally ) character ).MoveOperation.Prepare();
 
                     TransitStateWithExit( ( int ) TransitTag.CHARACTER_MOVE );
                 }
@@ -304,12 +304,12 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// OPT1入力を受け付けるかどうかを判定します(カーソル上がプレイヤーかつ移動コマンド実行可能な場合のみ)
+        /// OPT1入力を受け付けるかどうかを判定します(カーソル上が味方かつ移動コマンド実行可能な場合のみ)
         /// </summary>
         protected virtual bool CanAcceptOpt1()
         {
             Character character = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            if( null == character || character.GetCharacterTag() != CHARACTER_TAG.PLAYER ) { return false; }
+            if( null == character || character.GetCharacterTag() != CHARACTER_TAG.ALLY ) { return false; }
 
             return Command.IsExecutableMoveCommand( character, _stageCtrl );
         }
@@ -364,12 +364,12 @@ namespace Frontier.Battle
         {
             if( !CanAcceptDefault() || 0 <= TransitIndex ) { return false; }
 
-            Player player = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter() as Player;
-            if( null == player || !player.IsProvisionallyMoved() ) { return false; }
+            Ally ally = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter() as Ally;
+            if( null == ally || !ally.IsProvisionallyMoved() ) { return false; }
 
-            int originTileIndex = player.PrevMoveInformaiton.tmpParam.CurrentTileIndex;
+            int originTileIndex = ally.PrevMoveInformaiton.tmpParam.CurrentTileIndex;
 
-            return _stageCtrl.TileDataHdlr().GetTileDatas( originTileIndex ).Item2.IsStandableBy( player.GetCharacterKey() );
+            return _stageCtrl.TileDataHdlr().GetTileDatas( originTileIndex ).Item2.IsStandableBy( ally.GetCharacterKey() );
         }
 
         /// <summary>
@@ -381,11 +381,11 @@ namespace Frontier.Battle
         {
             if( !AcceptCancelCore( context ) ) { return false; }
 
-            Player player = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter() as Player;
-            if( null == player ) { return false; }
+            Ally ally = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter() as Ally;
+            if( null == ally ) { return false; }
 
             // 移動前の位置・移動コマンドの使用可否を戻し、グリッドカーソルも移動前のタイルへ追従させる
-            RevertCommandHistory( player );
+            RevertCommandHistory( ally );
 
             // 位置が変わったため、カーソル上のキャラクターに関する各表示を更新し直す
             // (ホバー範囲表示は同一キャラクターだと更新されないため、一度消去してから表示し直す)
@@ -401,35 +401,35 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 移動可能な(行動済みでない)プレイヤーキャラクターが1人以上いる場合のみ、一括登録を受け付けます
+        /// 移動可能な(行動済みでない)味方キャラクターが1人以上いる場合のみ、一括登録を受け付けます
         /// </summary>
         protected override bool CanAcceptSub3()
         {
             if( !CanAcceptDefault() || 0 <= TransitIndex ) { return false; }
 
-            foreach( Player player in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER ) )
+            foreach( Ally ally in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY ) )
             {
-                if( Command.IsExecutableMoveCommand( player, _stageCtrl ) ) { return true; }
+                if( Command.IsExecutableMoveCommand( ally, _stageCtrl ) ) { return true; }
             }
 
             return false;
         }
 
         /// <summary>
-        /// SUB3入力を受けた際、移動可能な(行動済みでない)プレイヤーキャラクターを全てグループ移動に登録し、
+        /// SUB3入力を受けた際、移動可能な(行動済みでない)味方キャラクターを全てグループ移動に登録し、
         /// メンバー選択を経由せず、グループ移動のプレビュー・実行ステートへ直接遷移します
         /// </summary>
         protected override bool AcceptSub3( InputContext context )
         {
             if( !base.AcceptSub3( context ) ) { return false; }
 
-            foreach( Player player in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER ) )
+            foreach( Ally ally in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY ) )
             {
-                if( !Command.IsExecutableMoveCommand( player, _stageCtrl ) ) { continue; }
-                if( _groupMoveRegistrationList.Contains( player ) ) { continue; }
+                if( !Command.IsExecutableMoveCommand( ally, _stageCtrl ) ) { continue; }
+                if( _groupMoveRegistrationList.Contains( ally ) ) { continue; }
 
-                _groupMoveRegistrationList.Add( player );
-                player.SetMaterialsSemiTransparent();
+                _groupMoveRegistrationList.Add( ally );
+                ally.SetMaterialsSemiTransparent();
             }
 
             if( _groupMoveRegistrationList.IsEmpty ) { return false; }
@@ -448,7 +448,7 @@ namespace Frontier.Battle
         {
             foreach( var key in _groupMoveRegistrationList.GetAll() )
             {
-                _btlRtnCtrl.BtlCharaCdr.GetPlayer( key )?.RestoreMaterialsOriginalColor();
+                _btlRtnCtrl.BtlCharaCdr.GetAlly( key )?.RestoreMaterialsOriginalColor();
             }
 
             _groupMoveRegistrationList.Clear();
@@ -465,7 +465,7 @@ namespace Frontier.Battle
             for( int i = registeredKeys.Count - 1; 0 <= i; --i )
             {
                 CharacterKey key    = registeredKeys[i];
-                Player character    = _btlRtnCtrl.BtlCharaCdr.GetPlayer( key );
+                Ally character      = _btlRtnCtrl.BtlCharaCdr.GetAlly( key );
 
                 if( null != character && Command.IsExecutableMoveCommand( character, _stageCtrl ) ) { continue; }
 
@@ -594,12 +594,12 @@ namespace Frontier.Battle
         {
             var gridSelectChara         = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
             bool isActiveParamView      = ( gridSelectChara != null );
-            bool isActiveLeftParamUI    = isActiveParamView && ( gridSelectChara.GetCharacterTag() == CHARACTER_TAG.PLAYER );
-            bool isActiveRightParamUI   = isActiveParamView && ( gridSelectChara.GetCharacterTag() != CHARACTER_TAG.PLAYER );
+            bool isActiveLeftParamUI    = isActiveParamView && ( gridSelectChara.GetCharacterTag() == CHARACTER_TAG.ALLY );
+            bool isActiveRightParamUI   = isActiveParamView && ( gridSelectChara.GetCharacterTag() != CHARACTER_TAG.ALLY );
 
             if( isActiveParamView )
             {
-                ParameterWindowType windowType = ( gridSelectChara.GetCharacterTag() == CHARACTER_TAG.PLAYER )
+                ParameterWindowType windowType = ( gridSelectChara.GetCharacterTag() == CHARACTER_TAG.ALLY )
                     ? ParameterWindowType.Left : ParameterWindowType.Right;
 
                 var layerMaskIndex = BattleRoutinePresenter.GetLayerMaskIndexFromWinType( windowType );

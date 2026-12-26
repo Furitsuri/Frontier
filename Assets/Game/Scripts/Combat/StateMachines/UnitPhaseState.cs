@@ -30,7 +30,7 @@ namespace Frontier.Battle
         ///        (BattleAnimationEventReceiver.DieOnAnimEvent → BattleCharacterCoordinator.NotifyCharacterDied)、
         ///        ここでは行いません。
         /// </summary>
-        /// <param name="fromWinType">行動側キャラクターを表示しているパラメータウィンドウ(プレイヤーはLeft、敵はRight)</param>
+        /// <param name="fromWinType">行動側キャラクターを表示しているパラメータウィンドウ(味方はLeft、敵はRight)</param>
         /// <param name="hideTargetWindow">攻撃対象側のパラメータウィンドウを非表示にするか</param>
         /// <param name="focusOwner">
         /// オーナーのタイルにグリッドカーソルとカメラを戻すか。

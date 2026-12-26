@@ -199,7 +199,7 @@ namespace Frontier.Entities
 
             // 自軍を対象とするスキル(回復等)は使用者自身も対象とするため、出発タイル(使用者自身が立っているタイル)も範囲に含める
             // (範囲の計算では出発タイルは登録されないため、ここで加える)
-            if( TargetFaction.ALLY == rules.TargetFaction )
+            if( TargetFaction.OWN_SIDE == rules.TargetFaction )
             {
                 AddOriginTileAsTarget( dprtTileIdx, targetTileData );
             }

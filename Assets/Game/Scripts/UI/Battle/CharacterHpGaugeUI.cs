@@ -108,7 +108,7 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     {
         if( null == _provisionalMoveIcon ) { return; }
 
-        bool isShown = _isProvisionalMoveIconVisible && ( TargetCharacter is Player player ) && player.IsProvisionallyMoved();
+        bool isShown = _isProvisionalMoveIconVisible && ( TargetCharacter is Ally ally ) && ally.IsProvisionallyMoved();
         if( _provisionalMoveIcon.activeSelf != isShown )
         {
             _provisionalMoveIcon.SetActive( isShown );
@@ -407,7 +407,7 @@ public class CharacterHpGaugeUI : UiMonoBehaviour
     {
         switch( tag )
         {
-            case CHARACTER_TAG.PLAYER: return Constants.HP_GAUGE_COLOR_PLAYER;
+            case CHARACTER_TAG.ALLY:   return Constants.HP_GAUGE_COLOR_ALLY;
             case CHARACTER_TAG.ENEMY:  return Constants.HP_GAUGE_COLOR_ENEMY;
             case CHARACTER_TAG.OTHER:  return Constants.HP_GAUGE_COLOR_OTHER;
             default:                   return Color.white;

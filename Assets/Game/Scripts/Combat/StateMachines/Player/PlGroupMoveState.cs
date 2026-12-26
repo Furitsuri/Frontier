@@ -147,7 +147,7 @@ namespace Frontier.Battle
                 case Phase.END:
                     foreach( var moveOperation in _moveOperations )
                     {
-                        Player character = moveOperation.Owner;
+                        Ally character = moveOperation.Owner;
 
                         // 現在の位置で移動操作を終える。実際に移動したキャラクターのみ移動の完了として扱われ、
                         // 留まったキャラクターは個別に移動可能なままとなる(移動操作側で判断される)
@@ -242,7 +242,7 @@ namespace Frontier.Battle
 
             // 移動先のいずれかが、暫定移動中の他キャラクターの移動前の位置である場合は、そのキャラクターが戻せなくなる旨を確認する
             var destinationTileIndices = new HashSet<int>();
-            var movers                 = new HashSet<Player>();
+            var movers                 = new HashSet<Ally>();
             foreach( var moveOperation in _moveOperations )
             {
                 if( moveOperation.DestinationTileIndex == moveOperation.OriginTileIndex ) { continue; }
@@ -306,7 +306,7 @@ namespace Frontier.Battle
         {
             foreach( var key in _groupMoveRegistrationList.GetAll() )
             {
-                Player character = _btlRtnCtrl.BtlCharaCdr.GetPlayer( key );
+                Ally character = _btlRtnCtrl.BtlCharaCdr.GetAlly( key );
                 if( null == character || !Command.IsExecutableMoveCommand( character, _stageCtrl ) ) { continue; }
 
                 // 登録中を示す半透明表示は解除し、歩く実体を通常の見た目にする(移動前の位置に残る残像と区別するため)
@@ -331,7 +331,7 @@ namespace Frontier.Battle
         {
             foreach( var moveOperation in _moveOperations )
             {
-                Player character = moveOperation.Owner;
+                Ally character = moveOperation.Owner;
 
                 moveOperation.Cancel();
                 character.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.MOVEABLE );
@@ -362,7 +362,7 @@ namespace Frontier.Battle
 
             foreach( var moveOperation in sortedOperations )
             {
-                Player character = moveOperation.Owner;
+                Ally character = moveOperation.Owner;
 
                 int bestIdx   = moveOperation.OriginTileIndex;
                 int bestRange = int.MaxValue;

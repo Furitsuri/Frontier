@@ -139,7 +139,7 @@ namespace Frontier.Battle
             _statusEffectReg.Clear();                   // 前の戦闘の状態異常が残らないようにする
             _moraleHdlr.Reset();                        // 戦闘開始時に両陣営の士気を初期値に戻す
 
-            // FileReaderManagerからjsonファイルを読込み、各プレイヤー、敵に設定する ※デバッグシーンは除外
+            // FileReaderManagerからjsonファイルを読込み、各味方、敵に設定する ※デバッグシーンは除外
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             if( !Methods.IsDebugScene() )
 #endif
@@ -391,12 +391,12 @@ namespace Frontier.Battle
 
         /// <summary>
         /// 配置フェーズのハンドラを作成します。
-        /// 組み立て元のデータがプレイヤーの配置まで決めている場合は、ユーザーによる配置を行わず、すぐに終わる配置フェーズにします
+        /// 組み立て元のデータが味方の配置まで決めている場合は、ユーザーによる配置を行わず、すぐに終わる配置フェーズにします
         /// (配置フェーズの終了に伴う処理(戦闘用UIの表示、敵の予兆を伴うスキルの予約等)は、通常の配置フェーズと同様に行われる)
         /// </summary>
         private PhaseHandlerBase CreateDeploymentPhaseHandler()
         {
-            if( _setupSource.PlacesPlayers )
+            if( _setupSource.PlacesAllies )
             {
                 return _hierarchyBld.InstantiateWithDiContainer<PresetDeploymentPhaseHandler>( false );
             }

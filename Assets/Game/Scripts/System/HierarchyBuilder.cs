@@ -1,6 +1,7 @@
 ﻿using Frontier.Entities;
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Zenject;
 
 namespace Frontier
@@ -9,8 +10,9 @@ namespace Frontier
     public class CharacterGroup
     {
         [SerializeField]
-        [Header("プレイヤー")]
-        public GameObject _playerObj;
+        [Header("味方")]
+        [FormerlySerializedAs( "_playerObj" )]
+        public GameObject _allyObj;
 
         [SerializeField]
         [Header("エネミー")]
@@ -63,7 +65,7 @@ namespace Frontier
 
             Debug.Assert(
                 _cameraObj != null ||
-                _characterObjGrp._playerObj != null ||
+                _characterObjGrp._allyObj != null ||
                 _characterObjGrp._enemyObj != null ||
                 _stageAssetGrp._propObj != null ||
                 _controllerObj != null ||
@@ -95,7 +97,7 @@ namespace Frontier
                 "Entities" => original switch
                 {
                     Other => _characterObjGrp._otherObj,
-                    Player => _characterObjGrp._playerObj,
+                    Ally => _characterObjGrp._allyObj,
                     Enemy => _characterObjGrp._enemyObj,
                     StageProp => _stageAssetGrp._propObj,
                     _ => this.gameObject
@@ -110,11 +112,11 @@ namespace Frontier
         /// 
         /// </summary>
         /// <returns></returns>
-        private object HandlePlayer()
+        private object HandleAlly()
         {
-            // Player型に対する処理
-            Debug.Log("Handling Player type");
-            return "Player-specific value";
+            // Ally型に対する処理
+            Debug.Log("Handling Ally type");
+            return "Ally-specific value";
         }
 
         /// <summary>

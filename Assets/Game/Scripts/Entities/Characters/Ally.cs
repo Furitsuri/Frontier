@@ -6,10 +6,10 @@ using UnityEngine;
 
 namespace Frontier.Entities
 {
-    public class Player : Character
+    public class Ally : Character
     {
         /// <summary>
-        /// プレイヤーキャラクターが移動を開始する前の情報です
+        /// 味方キャラクターが移動を開始する前の情報です
         /// 移動後に状態を巻き戻す際に使用します
         /// </summary>
         public struct PrevMoveInfo
@@ -33,16 +33,16 @@ namespace Frontier.Entities
         private RecruitLogic _recruitLogic;
 
         public RecruitLogic RecruitLogic => _recruitLogic;
-        public ref PrevMoveInfo PrevMoveInformaiton => ref ( ( PlayerBattleLogic )_battleLogic ).PrevMoveInformaiton;
+        public ref PrevMoveInfo PrevMoveInformaiton => ref ( ( AllyBattleLogic )_battleLogic ).PrevMoveInformaiton;
         /// <summary>このキャラクターの移動操作(単体移動・グループ移動の各ステートから使用します)</summary>
-        public PlayerMoveOperation MoveOperation => ( ( PlayerBattleLogic ) _battleLogic ).MoveOperation;
+        public PlayerMoveOperation MoveOperation => ( ( AllyBattleLogic ) _battleLogic ).MoveOperation;
 
         /// <summary>
         /// 現在の移動前情報を適応します
         /// </summary>
         public void HoldBeforeMoveInfo()
         {
-            ( ( PlayerBattleLogic ) _battleLogic ).HoldBeforeMoveInfo();
+            ( ( AllyBattleLogic ) _battleLogic ).HoldBeforeMoveInfo();
         }
 
         /// <summary>
@@ -71,12 +71,12 @@ namespace Frontier.Entities
 
         public void PushCommandHistory( COMMAND_TAG commandTag )
         {
-            ( ( PlayerBattleLogic ) _battleLogic ).PushCommandHistory( commandTag );
+            ( ( AllyBattleLogic ) _battleLogic ).PushCommandHistory( commandTag );
         }
 
         public COMMAND_TAG PopCommandHistory()
         {
-            var prevExecCommandTag = ( ( PlayerBattleLogic ) _battleLogic ).PopCommandHistory();
+            var prevExecCommandTag = ( ( AllyBattleLogic ) _battleLogic ).PopCommandHistory();
             if( prevExecCommandTag == COMMAND_TAG.NONE ) { return COMMAND_TAG.NONE; }
 
             // コマンド履歴から直前のコマンドを取得して、コマンドの状態を巻き戻す(ただし攻撃、待機を行っている場合は不可)
@@ -87,7 +87,7 @@ namespace Frontier.Entities
 
         public void ClearCommandHistory()
         {
-            ( ( PlayerBattleLogic ) _battleLogic ).ClearCommandHistory();
+            ( ( AllyBattleLogic ) _battleLogic ).ClearCommandHistory();
         }
 
         /// <summary>
@@ -99,7 +99,7 @@ namespace Frontier.Entities
             // 攻撃した敵の反撃で倒れた場合は、既に戦闘から退出しているため、確定するものがない
             if( _battleLogic == null ) { return; }
 
-            ( ( PlayerBattleLogic ) _battleLogic ).FinalizeCommand( commandTag );
+            ( ( AllyBattleLogic ) _battleLogic ).FinalizeCommand( commandTag );
         }
 
         /// <summary>
@@ -107,7 +107,7 @@ namespace Frontier.Entities
         /// </summary>
         public void RevertBeforeMoving()
         {
-            ( ( PlayerBattleLogic ) _battleLogic ).RevertBeforeMoving();
+            ( ( AllyBattleLogic ) _battleLogic ).RevertBeforeMoving();
         }
 
         public void OnRecruitEnter( int cost )
@@ -128,16 +128,16 @@ namespace Frontier.Entities
         /// <returns>直前のコマンドに戻れるか否か</returns>
         public bool IsEnableRevertState()
         {
-            var playerBattleLogic = ( PlayerBattleLogic ) _battleLogic;
+            var allyBattleLogic = ( AllyBattleLogic ) _battleLogic;
 
             // コマンド履歴が存在しない場合は巻き戻せない
-            if( playerBattleLogic.GetCommandHistoryCount() <= 0 ) { return false; }
+            if( allyBattleLogic.GetCommandHistoryCount() <= 0 ) { return false; }
             // 攻撃コマンドが履歴に存在する場合は巻き戻せない
-            if( playerBattleLogic.IsContainsCommandHistory( COMMAND_TAG.ATTACK ) ) { return false; }
+            if( allyBattleLogic.IsContainsCommandHistory( COMMAND_TAG.ATTACK ) ) { return false; }
             // スキルコマンドが履歴に存在する場合は巻き戻せない
-            if( playerBattleLogic.IsContainsCommandHistory( COMMAND_TAG.SKILL ) ) { return false; }
+            if( allyBattleLogic.IsContainsCommandHistory( COMMAND_TAG.SKILL ) ) { return false; }
             // 待機コマンドが履歴に存在する場合は巻き戻せない
-            if( playerBattleLogic.IsContainsCommandHistory( COMMAND_TAG.WAIT ) ) { return false; }
+            if( allyBattleLogic.IsContainsCommandHistory( COMMAND_TAG.WAIT ) ) { return false; }
 
             return true;
         }
@@ -147,7 +147,7 @@ namespace Frontier.Entities
         /// </summary>
         public void MarkMoveProvisional()
         {
-            ( ( PlayerBattleLogic ) _battleLogic ).MarkMoveProvisional();
+            ( ( AllyBattleLogic ) _battleLogic ).MarkMoveProvisional();
         }
 
         /// <summary>
@@ -158,11 +158,11 @@ namespace Frontier.Entities
         {
             if( null == _battleLogic ) { return false; }
 
-            var playerBattleLogic = ( PlayerBattleLogic ) _battleLogic;
+            var allyBattleLogic = ( AllyBattleLogic ) _battleLogic;
 
-            return playerBattleLogic.IsMoveProvisional
+            return allyBattleLogic.IsMoveProvisional
                 && IsEnableRevertState()
-                && playerBattleLogic.IsContainsCommandHistory( COMMAND_TAG.MOVE );
+                && allyBattleLogic.IsContainsCommandHistory( COMMAND_TAG.MOVE );
         }
 
         /// <summary>
@@ -184,7 +184,7 @@ namespace Frontier.Entities
         public override void OnFieldEnter()
         {
             base.OnFieldEnter();
-            LazyInject.GetOrCreate( ref _fieldLogic, () => _hierarchyBld.CreateComponentNestedParentWithDiContainer<PlayerFieldLogic>( gameObject, true, false, "FieldLogic" ) );
+            LazyInject.GetOrCreate( ref _fieldLogic, () => _hierarchyBld.CreateComponentNestedParentWithDiContainer<AllyFieldLogic>( gameObject, true, false, "FieldLogic" ) );
             _fieldLogic.Setup();
             _fieldLogic.Regist( this );
             _fieldLogic.Init();
@@ -192,7 +192,7 @@ namespace Frontier.Entities
 
         public override void OnBattleEnter( BattleCameraController btlCamCtrl )
         {
-            LazyInject.GetOrCreate( ref _battleLogic, () => _hierarchyBld.CreateComponentNestedParentWithDiContainer<PlayerBattleLogic>( gameObject, true, false, "BattleLogic" ) );
+            LazyInject.GetOrCreate( ref _battleLogic, () => _hierarchyBld.CreateComponentNestedParentWithDiContainer<AllyBattleLogic>( gameObject, true, false, "BattleLogic" ) );
             _battleLogic.Setup();
             _battleLogic.Regist( this );
             _battleLogic.Init();
@@ -209,7 +209,7 @@ namespace Frontier.Entities
 
         private void RevertToPreviousExecCommand( COMMAND_TAG commandTag )
         {
-            ( ( PlayerBattleLogic ) _battleLogic ).RevertToPreviousExecCommand( commandTag );
+            ( ( AllyBattleLogic ) _battleLogic ).RevertToPreviousExecCommand( commandTag );
         }
     }
 }

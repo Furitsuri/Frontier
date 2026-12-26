@@ -293,13 +293,13 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 操作対象のプレイヤーを設定します
+        /// 操作対象の味方を設定します
         /// </summary>
-        protected override void AdaptSelectPlayer()
+        protected override void AdaptSelectAlly()
         {
-            // グリッドカーソルで選択中のプレイヤーを取得
+            // グリッドカーソルで選択中の味方を取得
             var selectCharacter = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetPlayer( selectCharacter.GetCharacterKey() );
+            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetAlly( selectCharacter.GetCharacterKey() );
             NullCheck.AssertNotNull( _plOwner, nameof( _plOwner ) );
         }
 
@@ -452,7 +452,7 @@ namespace Frontier.Battle
             }
 
             // 移動先が、暫定移動中の他キャラクターの移動前の位置である場合は、そのキャラクターが戻せなくなる旨を確認する
-            var blockedNames = CollectUndoBlockedCharacterNames( new int[] { currentIndex }, new Player[] { _plOwner } );
+            var blockedNames = CollectUndoBlockedCharacterNames( new int[] { currentIndex }, new Ally[] { _plOwner } );
             if( 0 < blockedNames.Count )
             {
                 // 確認ダイアログはこのステートを中断するだけの遷移のため、実体が歩いている途中でもそのまま開く

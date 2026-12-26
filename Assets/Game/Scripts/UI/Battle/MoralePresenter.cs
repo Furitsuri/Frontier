@@ -52,7 +52,7 @@ namespace Frontier.UI
         {
             ClearPredictedChange();
 
-            ShowPredictedChangeOfSide( CHARACTER_TAG.PLAYER );
+            ShowPredictedChangeOfSide( CHARACTER_TAG.ALLY );
             ShowPredictedChangeOfSide( CHARACTER_TAG.ENEMY );
 
             void ShowPredictedChangeOfSide( CHARACTER_TAG side )
@@ -96,11 +96,11 @@ namespace Frontier.UI
         /// </summary>
         private void Refresh()
         {
-            RefreshSide( CHARACTER_TAG.PLAYER );
+            RefreshSide( CHARACTER_TAG.ALLY );
             RefreshSide( CHARACTER_TAG.ENEMY );
 
             // 連携を行うのは味方のみのため、敵には表示しない
-            _uiSystem.BattleUi.MoraleGauge.SetCooperativeLimit( CHARACTER_TAG.PLAYER, _cooperativeLimiter.GetMaxParticipants() );
+            _uiSystem.BattleUi.MoraleGauge.SetCooperativeLimit( CHARACTER_TAG.ALLY, _cooperativeLimiter.GetMaxParticipants() );
         }
 
         private void RefreshSide( CHARACTER_TAG tag )

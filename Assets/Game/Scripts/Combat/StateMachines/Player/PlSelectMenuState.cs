@@ -66,7 +66,7 @@ namespace Frontier.Battle
             return base.ExitState();
         }
 
-        // MEMO : このメニューはグリッド選択中のキャラクターに依存しないため、AdaptSelectPlayer()は基底クラス(PlPhaseStateBase)のno-opのままオーバーライドしない
+        // MEMO : このメニューはグリッド選択中のキャラクターに依存しないため、AdaptSelectAlly()は基底クラス(PlPhaseStateBase)のno-opのままオーバーライドしない
 
         public override void RegisterInputCodes()
         {
@@ -117,7 +117,7 @@ namespace Frontier.Battle
                     // 確認画面を介さず、全てのキャラクターを待機済みに設定してターンを終了させる。
                     // このメニューから戻る時点でフェーズの終了が通知される(PlPhaseStateBase.LateUpdate)ため、
                     // 呼び出し元のタイル選択へは戻らずにフェーズが終了する
-                    _btlRtnCtrl.BtlCharaCdr.ApplyAllArmyEndAction( CHARACTER_TAG.PLAYER );
+                    _btlRtnCtrl.BtlCharaCdr.ApplyAllArmyEndAction( CHARACTER_TAG.ALLY );
                     _phase = Phase.END;
                     break;
 

@@ -141,8 +141,8 @@ namespace Frontier.DebugTools.StageEditor
         private void Place( EditActionContext context )
         {
             // 味方は名前等の表示用の項目も要るため、既定の味方のステータスを元にする
-            var status = _refParams.EditingCharacterTag == CHARACTER_TAG.PLAYER ? DefaultCharacterStatus.CreatePlayerStatus() : new Status();
-            if( _refParams.EditingCharacterTag != CHARACTER_TAG.PLAYER ) { status.Setup(); }
+            var status = _refParams.EditingCharacterTag == CHARACTER_TAG.ALLY ? DefaultCharacterStatus.CreateAllyStatus() : new Status();
+            if( _refParams.EditingCharacterTag != CHARACTER_TAG.ALLY ) { status.Setup(); }
             status.characterTag     = _refParams.EditingCharacterTag;
             status.characterIndex   = _characters.Count( d => d.status.characterTag == status.characterTag );   // 番号は陣営ごとに振る
 

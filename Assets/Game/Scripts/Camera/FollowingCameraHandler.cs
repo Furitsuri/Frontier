@@ -78,7 +78,7 @@ namespace Frontier
         public float ZoomScale => _zoomScale;
         /// <summary>ズーム操作を反映した通常のカメラ距離</summary>
         public float ZoomedDistance => Distance * _zoomScale;
-        /// <summary>攻撃対象選択中のカメラ距離。ズーム操作による距離から少しだけ寄る。プレイヤー以外のスキル使用時のカメラ演出(ApproachCameraProcess)もこの距離まで寄る</summary>
+        /// <summary>攻撃対象選択中のカメラ距離。ズーム操作による距離から少しだけ寄る。味方以外のスキル使用時のカメラ演出(ApproachCameraProcess)もこの距離まで寄る</summary>
         public float TargetSelectDistance => ZoomedDistance * BATTLE_CAMERA_TARGET_SELECT_ZOOM_SCALE;
         /// <summary>現在用いるべきカメラ距離。攻撃対象選択中は通常の距離より少しだけ近づける</summary>
         public float CurrentDistance => _targetSelectZoomActive ? TargetSelectDistance : ZoomedDistance;

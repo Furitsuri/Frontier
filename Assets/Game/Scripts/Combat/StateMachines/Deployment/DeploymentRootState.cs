@@ -16,7 +16,7 @@ namespace Frontier.Battle
     {
         [Inject] private IStageDataProvider _stageDataProvider  = null;
         [Inject] private UserDomain _userDomain                 = null;
-        [Inject] private CharacterFactory _characterFactory     = null;   // UserDomain.Members(Status)からPlayerを再構築するために使用
+        [Inject] private CharacterFactory _characterFactory     = null;   // UserDomain.Members(Status)からAllyを再構築するために使用
         [Inject] private HoveredCharacterRangeDisplay _hoveredRangeDisplay = null;
         [Inject] private CharacterPortraitRegistry _portraitReg = null;
 
@@ -94,7 +94,7 @@ namespace Frontier.Battle
             }
 
             // 残り配置可能数が0の場合は入力不可
-            if( _stageDataProvider.CurrentData.MaxDeployableUnits - _btlRtnCtrl.BtlCharaCdr.GetCharacterCount( CHARACTER_TAG.PLAYER ) <= 0 )
+            if( _stageDataProvider.CurrentData.MaxDeployableUnits - _btlRtnCtrl.BtlCharaCdr.GetCharacterCount( CHARACTER_TAG.ALLY ) <= 0 )
             {
                 // ただし、配置済みのキャラクターを選択している場合は配置のやり直しとみなして入力を受け付ける
                 if( null == characterOnSelectTile ) { return false; }
@@ -107,7 +107,7 @@ namespace Frontier.Battle
         {
             // タイル上にキャラクターが配置されていなければ入力不可
             Character characterOnSelectTile = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            if( null == characterOnSelectTile || characterOnSelectTile.GetCharacterKey().CharacterTag != CHARACTER_TAG.PLAYER )
+            if( null == characterOnSelectTile || characterOnSelectTile.GetCharacterKey().CharacterTag != CHARACTER_TAG.ALLY )
             {
                 return false;
             }
@@ -169,7 +169,7 @@ namespace Frontier.Battle
             if( _presenter.IsSlideAnimationPlaying ) { return false; }
 
             // 遷移には配置キャラクターが1体以上存在している必要がある
-            if( _btlRtnCtrl.BtlCharaCdr.GetCharacterCount( CHARACTER_TAG.PLAYER ) <= 0 ) { return false; }
+            if( _btlRtnCtrl.BtlCharaCdr.GetCharacterCount( CHARACTER_TAG.ALLY ) <= 0 ) { return false; }
 
             return true;
         }
@@ -215,7 +215,7 @@ namespace Frontier.Battle
             // リストに挿入されていない場合は挿入
             if( !_btlRtnCtrl.BtlCharaCdr.IsContains( focusCharacter.GetCharacterKey() ) )
             {
-                _btlRtnCtrl.BtlCharaCdr.AddPlayerToList( focusCharacter );
+                _btlRtnCtrl.BtlCharaCdr.AddAllyToList( focusCharacter );
             }
 
             RefreshRemainingDeployableOnPresenter();
@@ -321,24 +321,24 @@ namespace Frontier.Battle
 
             foreach( var status in _userDomain.Members )
             {
-                // 永続化されているのはStatus(値データ)のみのため、表示・配置用にPlayerをこの場で再構築する
-                Player player = _characterFactory.CreateCharacter( CHARACTER_TAG.PLAYER, status ) as Player;
-                if( null == player ) { continue; }
+                // 永続化されているのはStatus(値データ)のみのため、表示・配置用にAllyをこの場で再構築する
+                Ally ally = _characterFactory.CreateCharacter( CHARACTER_TAG.ALLY, status ) as Ally;
+                if( null == ally ) { continue; }
 
                 // UI表示用に各キャラクターのスナップショットを撮影(撮影はCharacterPortraitRegistryが一手に担う)
                 var size = _presenter.GetCharacterSelectionDisplaySize();
-                Texture2D candidateSnapshot = _portraitReg.CaptureFullBody( player, size.Item1, size.Item2 );
+                Texture2D candidateSnapshot = _portraitReg.CaptureFullBody( ally, size.Item1, size.Item2 );
 
                 // 配置候補キャラクターを生成・初期化してスナップショットと共にリストに追加
                 CharacterCandidate candidate = _hierarchyBld.InstantiateWithDiContainer<CharacterCandidate>( false );
-                candidate.Init( player, candidateSnapshot );
+                candidate.Init( ally, candidateSnapshot );
                 _deploymentCandidates.Add( candidate );
             }
         }
 
         /// <summary>
         /// 雇用済みの味方が1体もいない場合の処理。
-        /// 開発時（エディタ実行）のみ、デフォルトステータスのプレイヤーを1体生成して進行可能にする保険を適用します。
+        /// 開発時（エディタ実行）のみ、デフォルトステータスの味方を1体生成して進行可能にする保険を適用します。
         /// ビルド（製品）では保険を適用せず、不正状態としてエラーログで顕在化させます。
         /// </summary>
         private void EnsureFallbackMemberIfEmpty()
@@ -348,7 +348,7 @@ namespace Frontier.Battle
 #if UNITY_EDITOR
             // 開発時(エディタ)専用の保険：味方ゼロでもデフォルトキャラを1体アサインして進行可能にする。
             // ステータスは DefaultCharacterStatus を参照し、装備スキルは持たない。
-            _userDomain.RecruitMember( DefaultCharacterStatus.CreatePlayerStatus() );
+            _userDomain.RecruitMember( DefaultCharacterStatus.CreateAllyStatus() );
             Debug.Log( "[Deployment] (Editor限定の保険) 雇用済みの味方がいないため、デフォルトキャラクターを1体アサインしました。" );
 #else
             // 製品ビルドでは保険を使わない。味方ゼロでの戦闘遷移は不正な状態のため、明示的にエラーを出して顕在化させる。
@@ -362,7 +362,7 @@ namespace Frontier.Battle
         private void RefreshRemainingDeployableOnPresenter()
         {
             int maxDeployable = _stageDataProvider.CurrentData.MaxDeployableUnits;
-            int deployedCount = _btlRtnCtrl.BtlCharaCdr.GetCharacterCount( CHARACTER_TAG.PLAYER );
+            int deployedCount = _btlRtnCtrl.BtlCharaCdr.GetCharacterCount( CHARACTER_TAG.ALLY );
             _presenter.SetRemainingDeployableNum( maxDeployable - deployedCount );
         }
 
@@ -374,7 +374,7 @@ namespace Frontier.Battle
         {
             // 既にキャラクターが配置されているタイルに配置する場合は、そのキャラクターを配置済みリストから削除
             var charaOnSelectTile = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            if( null != charaOnSelectTile && charaOnSelectTile.GetCharacterKey().CharacterTag == CHARACTER_TAG.PLAYER )
+            if( null != charaOnSelectTile && charaOnSelectTile.GetCharacterKey().CharacterTag == CHARACTER_TAG.ALLY )
             {
                 // 配置済みフラグをOFFに
                 _deploymentCandidates.Find( c => c.Character.GetCharacterKey() == charaOnSelectTile.GetCharacterKey() ).IsSelected = false;

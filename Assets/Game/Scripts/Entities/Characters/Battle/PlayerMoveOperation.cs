@@ -7,14 +7,14 @@ using Zenject;
 namespace Frontier.Entities
 {
     /// <summary>
-    /// プレイヤーキャラクター1人分の移動操作(実体を目的地へ向けて実際に歩かせる・移動前の位置を表示する・移動を完了/取り消しする)を扱います。
-    /// PlayerBattleLogicがキャラクター1人につき1つ保持し、単体移動(PlMoveState)とグループ移動(PlGroupMoveState)の双方が
+    /// 味方キャラクター1人分の移動操作(実体を目的地へ向けて実際に歩かせる・移動前の位置を表示する・移動を完了/取り消しする)を扱います。
+    /// AllyBattleLogicがキャラクター1人につき1つ保持し、単体移動(PlMoveState)とグループ移動(PlGroupMoveState)の双方が
     /// これを用いることで、移動の処理と、ユーザーからの見え方(実体が歩き、移動前のタイルに残像が残り、そこからの経路が矢印で示される)を揃えています。
     ///
     /// 通常の移動か、移動先の変更(暫定移動中の移動のやり直し)かといった状況による処理の違いは、このクラスの中で判断します。
     /// 呼び出し側(各ステート)は、状況を意識せずに Prepare → Begin → (SetDestination/SetWalk、IsArrivedで到着を確認) → Complete または Cancel の順に呼び出してください。
     /// Complete・Cancelは移動操作の終了(End)まで行います。どちらも呼び出さずに移動操作を終える場合(移動中攻撃への遷移等)のみ、Endを直接呼び出してください。
-    /// 実体を歩かせる処理(Tick)は、ステートからではなく、PlayerBattleLogicの更新(BattleRoutineControllerから毎フレーム呼ばれる)から行われます。
+    /// 実体を歩かせる処理(Tick)は、ステートからではなく、AllyBattleLogicの更新(BattleRoutineControllerから毎フレーム呼ばれる)から行われます。
     /// そのため、確認ダイアログの表示等でステートの更新が止まっている間も、実体は目的地へ向けて歩き、目的のタイルで止まります。
     /// </summary>
     public class PlayerMoveOperation
@@ -22,8 +22,8 @@ namespace Frontier.Entities
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
         [Inject] private StageController _stageCtrl         = null;
 
-        private Player _owner                           = null;
-        private PlayerBattleLogic _ownerLogic           = null;
+        private Ally _owner                             = null;
+        private AllyBattleLogic _ownerLogic             = null;
         private bool _isActive                          = false;
         private int _originTileIndex                    = -1;
         private int _destinationTileIndex               = -1;
@@ -40,7 +40,7 @@ namespace Frontier.Entities
         // 毎フレーム、現在の目的地へ向けて経路を引き直すか(falseの場合は現在の経路のまま歩く)
         private bool _isRetargeting                     = true;
 
-        public Player Owner => _owner;
+        public Ally Owner => _owner;
         /// <summary>移動操作の最中か(BeginからEndまでの間)</summary>
         public bool IsActive => _isActive;
         public int OriginTileIndex => _originTileIndex;
@@ -50,9 +50,9 @@ namespace Frontier.Entities
         public bool HasMoved => _owner.BattleParams.TmpParam.CurrentTileIndex != _originTileIndex;
 
         /// <summary>
-        /// 対象のキャラクターを設定します。PlayerBattleLogicの初期化時に呼び出してください。
+        /// 対象のキャラクターを設定します。AllyBattleLogicの初期化時に呼び出してください。
         /// </summary>
-        public void Init( Player owner, PlayerBattleLogic ownerLogic )
+        public void Init( Ally owner, AllyBattleLogic ownerLogic )
         {
             _owner              = owner;
             _ownerLogic         = ownerLogic;
@@ -196,7 +196,7 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 実体の歩行を1フレーム分進めます。移動操作の最中、PlayerBattleLogicの更新から毎フレーム呼び出されます。
+        /// 実体の歩行を1フレーム分進めます。移動操作の最中、AllyBattleLogicの更新から毎フレーム呼び出されます。
         /// </summary>
         public void Tick()
         {

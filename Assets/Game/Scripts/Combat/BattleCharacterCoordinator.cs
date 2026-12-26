@@ -67,8 +67,8 @@ namespace Frontier.Battle
 
         /// <summary>
         /// キャラクターを初期位置に配置し、リストとハッシュに登録します。
-        /// 通常の戦闘では、プレイヤーは配置フェーズでユーザーが配置するためAddPlayerToListを使用し、ここではプレイヤー以外を登録します。
-        /// 戦闘デバッグのように、プレイヤーの配置まで決まったデータから組み立てる場合は、プレイヤーもここで登録します
+        /// 通常の戦闘では、味方は配置フェーズでユーザーが配置するためAddAllyToListを使用し、ここでは味方以外を登録します。
+        /// 戦闘デバッグのように、味方の配置まで決まったデータから組み立てる場合は、味方もここで登録します
         /// </summary>
         /// <status name="chara">登録対象のキャラクター</status>
         public void AddCharacterToList( Character chara, int initGridIndex, Direction initDir )
@@ -78,7 +78,7 @@ namespace Frontier.Battle
             RegisterCharacter( chara );
         }
 
-        public void AddPlayerToList( Character pl )
+        public void AddAllyToList( Character pl )
         {
             pl.OnBattleEnter( _btlRtnCtrl.GetBtlCameraCtrl );
             RegisterCharacter( pl );
@@ -191,9 +191,9 @@ namespace Frontier.Battle
 
             SetDiedCharacterKey( characterKey );
             // MEMO : ここでは戦闘からの退出処理(OnBattleExit)を行わず、DisposePendingDeadCharacters()まで遅らせる。
-            //        PlayerはOnBattleExit()で戦闘ロジック(BattleLogic)を破棄・nullにするため、ここで呼ぶと
+            //        AllyはOnBattleExit()で戦闘ロジック(BattleLogic)を破棄・nullにするため、ここで呼ぶと
             //        攻撃・スキルシーケンスの残り(終了時のResetOnEndOfAttackSequence等)が例外で止まり、
-            //        シーケンスが完了せず死亡したプレイヤーの実体が破棄されなくなる。
+            //        シーケンスが完了せず死亡した味方の実体が破棄されなくなる。
             UnregisterCharacter( characterKey );
             ForceEndExhaustedReservations( characterKey );
             _telegraphRegistry.Remove( chara );    // 撃破されたキャラクターが予約していた攻撃(予兆)を取り消す
@@ -245,11 +245,11 @@ namespace Frontier.Battle
         /// <param name="changeMorale">変動する陣営毎に呼ばれる、士気を増減させるコールバック(陣営, 変動量)</param>
         public void DispensePendingDefeatMorale( Action<CHARACTER_TAG, int> changeMorale )
         {
-            int playerChange = _pendingDefeatMorale.GetChange( CHARACTER_TAG.PLAYER );
+            int allyChange   = _pendingDefeatMorale.GetChange( CHARACTER_TAG.ALLY );
             int enemyChange  = _pendingDefeatMorale.GetChange( CHARACTER_TAG.ENEMY );
             _pendingDefeatMorale.Clear();
 
-            if( playerChange != 0 ) { changeMorale( CHARACTER_TAG.PLAYER, playerChange ); }
+            if( allyChange   != 0 ) { changeMorale( CHARACTER_TAG.ALLY, allyChange ); }
             if( enemyChange  != 0 ) { changeMorale( CHARACTER_TAG.ENEMY, enemyChange ); }
         }
 
@@ -273,7 +273,7 @@ namespace Frontier.Battle
         /// </summary>
         public void ForceEndReservation( SkillActionReservationData reservation )
         {
-            var attacker = GetPlayer( reservation.AttackerKey );
+            var attacker = GetAlly( reservation.AttackerKey );
             if( attacker == null ) { return; }
 
             attacker.SetGhostActive( false );
@@ -428,7 +428,7 @@ namespace Frontier.Battle
             // CheckCharacterAnnihilated()は対象タグの人数が0の場合も真を返すため、
             // 1人も存在しないタグ(未配置状態等)を誤って全滅扱いしないよう人数を先に確認する
             return ( 0 < GetCharacterCount( CHARACTER_TAG.ENEMY ) && CheckCharacterAnnihilated( CHARACTER_TAG.ENEMY ) )
-                || ( 0 < GetCharacterCount( CHARACTER_TAG.PLAYER ) && CheckCharacterAnnihilated( CHARACTER_TAG.PLAYER ) );
+                || ( 0 < GetCharacterCount( CHARACTER_TAG.ALLY ) && CheckCharacterAnnihilated( CHARACTER_TAG.ALLY ) );
         }
 
         /// <summary>
@@ -470,7 +470,7 @@ namespace Frontier.Battle
                 {
                     clearAnim();
                 }
-                else if (_diedCharacterKey.CharacterTag == CHARACTER_TAG.PLAYER)
+                else if (_diedCharacterKey.CharacterTag == CHARACTER_TAG.ALLY)
                 {
                     overAnim();
                 }
@@ -538,12 +538,12 @@ namespace Frontier.Battle
             else { return null; }
         }
 
-        public Player GetPlayer( in CharacterKey key )
+        public Ally GetAlly( in CharacterKey key )
         {
             Character chara = GetCharacter( key );
-            if( chara != null && chara.GetStatusRef.characterTag == CHARACTER_TAG.PLAYER )
+            if( chara != null && chara.GetStatusRef.characterTag == CHARACTER_TAG.ALLY )
             {
-                return ( Player ) chara;
+                return ( Ally ) chara;
             }
             else { return null; }
         }
@@ -676,7 +676,7 @@ namespace Frontier.Battle
         {
             switch( tag )
             {
-                case CHARACTER_TAG.PLAYER: return _characterDict.GetCharacterList( CHARACTER_TAG.PLAYER ).Count;
+                case CHARACTER_TAG.ALLY: return _characterDict.GetCharacterList( CHARACTER_TAG.ALLY ).Count;
                 case CHARACTER_TAG.ENEMY: return _characterDict.GetCharacterList( CHARACTER_TAG.ENEMY ).Count;
                 case CHARACTER_TAG.OTHER: return _characterDict.GetCharacterList( CHARACTER_TAG.OTHER ).Count;
                 default: return -1;
@@ -922,7 +922,7 @@ namespace Frontier.Battle
             }
 
             chara.BattleParams.TmpParam.CurrentTileIndex = initGridIndex;                                       // ステージ上のグリッド位置の設定
-            chara.SetPosition( _stgCtrl.GetTileStaticData( initGridIndex ).CharaStandPos ); // プレイヤーの画面上の位置を設定
+            chara.SetPosition( _stgCtrl.GetTileStaticData( initGridIndex ).CharaStandPos ); // 味方の画面上の位置を設定
             chara.SetRotation( rot[( int ) initDir] );                                      // 向きを設定
             _stgCtrl.GetTileDynamicData( initGridIndex ).SetExistCharacter( chara );                            // 対応するグリッドに立っているキャラクターを登録
         }
@@ -942,17 +942,17 @@ namespace Frontier.Battle
             hpChange = ( 0, 0 );
             if( _debugSettings == null || attacker == null ) { return false; }
 
-            bool isAttackerPlayer = attacker.GetCharacterKey().CharacterTag == CHARACTER_TAG.PLAYER;
-            bool isTargetPlayer   = target.GetCharacterKey().CharacterTag == CHARACTER_TAG.PLAYER;
+            bool isAttackerAlly = attacker.GetCharacterKey().CharacterTag == CHARACTER_TAG.ALLY;
+            bool isTargetAlly   = target.GetCharacterKey().CharacterTag == CHARACTER_TAG.ALLY;
 
-            // プレイヤー以外から受けるダメージを無効化する
-            if( _debugSettings.PlayerNoDamage && isTargetPlayer && !isAttackerPlayer )
+            // 味方以外から受けるダメージを無効化する
+            if( _debugSettings.AllyNoDamage && isTargetAlly && !isAttackerAlly )
             {
                 return true;
             }
 
-            // プレイヤー以外への攻撃を、残りHP分のダメージにする(一撃目で倒れるよう、単発・総量とも残りHP)
-            if( _debugSettings.PlayerOneHitKill && isAttackerPlayer && !isTargetPlayer )
+            // 味方以外への攻撃を、残りHP分のダメージにする(一撃目で倒れるよう、単発・総量とも残りHP)
+            if( _debugSettings.AllyOneHitKill && isAttackerAlly && !isTargetAlly )
             {
                 int curHp = target.GetStatusRef.CurHP;
                 hpChange  = ( -curHp, -curHp );

@@ -2,7 +2,7 @@
     "PassiveSkillsData": [
         {
             "Name": "ATK_UP",
-            "EquipablePlayers": [ "ALL" ],
+            "EquipableAllies": [ "ALL" ],
             "EquipableEnemies": [ "ALL" ],
             "Cost": 1,
             "EffectType": 0,
@@ -11,7 +11,7 @@
         },
         {
             "Name": "DEF_UP",
-            "EquipablePlayers": [ "ALL" ],
+            "EquipableAllies": [ "ALL" ],
             "EquipableEnemies": [ "ALL" ],
             "Cost": 1,
             "EffectType": 1,

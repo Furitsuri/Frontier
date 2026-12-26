@@ -23,7 +23,7 @@ namespace Frontier.Stage
         /// <summary>
         /// タイルメッシュを重ねる順番(下から上)を決める比較子です。
         /// 追加・削除の履歴によって重なり方が変わらないよう、CharacterKeyのみから順番を決めます。
-        /// プレイヤーの範囲表示が最も上になるよう、陣営はOTHER→ENEMY→PLAYERの順、同じ陣営内はインデックスの昇順とします。
+        /// 味方の範囲表示が最も上になるよう、陣営はOTHER→ENEMY→ALLYの順、同じ陣営内はインデックスの昇順とします。
         /// </summary>
         private class TileMeshStackOrderComparer : IComparer<CharacterKey>
         {

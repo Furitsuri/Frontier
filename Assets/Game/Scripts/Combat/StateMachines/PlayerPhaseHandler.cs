@@ -22,16 +22,16 @@ namespace Frontier.Battle
         {
             base.Init();
 
-            if( 0 < _btlRtnCtrl.BtlCharaCdr.GetCharacterCount( CHARACTER_TAG.PLAYER ) )
+            if( 0 < _btlRtnCtrl.BtlCharaCdr.GetCharacterCount( CHARACTER_TAG.ALLY ) )
             {
-                // 選択グリッドを(1番目の)プレイヤーのグリッド位置に合わせ、カメラの注視対象もグリッドカーソルへ切り替える
+                // 選択グリッドを(1番目の)味方のグリッド位置に合わせ、カメラの注視対象もグリッドカーソルへ切り替える
                 // (前のフェーズの最後の行動で、注視対象がターゲットカーソルのまま終わっている場合があるため)
-                Character player = _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER ).First();
-                _stgCtrl.ApplyGridCursor2CharacterTileWithFocusCamera( player );
+                Character ally = _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY ).First();
+                _stgCtrl.ApplyGridCursor2CharacterTileWithFocusCamera( ally );
                 // フェーズアニメーション中はグリッドカーソルを表示しない(アニメーション後にPlSelectTileStateが表示する)
                 _stgCtrl.SetVisibleGridCursor( false );
                 // ターン開始時の自軍キャラへの処理
-                _btlRtnCtrl.BtlCharaCdr.ApplyTurnStartProccessingForGroup( CHARACTER_TAG.PLAYER );
+                _btlRtnCtrl.BtlCharaCdr.ApplyTurnStartProccessingForGroup( CHARACTER_TAG.ALLY );
             }
 
             AssignPresenterToNodes( RootNode, _presenter );
@@ -60,7 +60,7 @@ namespace Frontier.Battle
 
         public override void Exit()
         {
-            // プレイヤー以外の攻撃範囲表示をすべてクリア
+            // 味方以外の攻撃範囲表示をすべてクリア
             foreach( var npc in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ENEMY, CHARACTER_TAG.OTHER ) )
             {
                 npc.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesAllType();
@@ -71,16 +71,16 @@ namespace Frontier.Battle
             {
                 foreach( var key in _groupMoveRegistrationList.GetAll() )
                 {
-                    _btlRtnCtrl.BtlCharaCdr.GetPlayer( key )?.RestoreMaterialsOriginalColor();
+                    _btlRtnCtrl.BtlCharaCdr.GetAlly( key )?.RestoreMaterialsOriginalColor();
                 }
                 _groupMoveRegistrationList.Clear();
             }
 
             // ターン終了によって、暫定的に移動していたキャラクターの移動を確定させる
             // (コマンド履歴が残ったままだと、次のターンに前ターンの位置へ巻き戻せてしまうため)
-            foreach( Player player in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER ) )
+            foreach( Ally ally in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY ) )
             {
-                player.ClearCommandHistory();
+                ally.ClearCommandHistory();
             }
             _provisionalOriginDisplay.Clear();
 
@@ -104,7 +104,7 @@ namespace Frontier.Battle
              *          ｜
              *          ├─ [0] PlSelectTileState
              *          ｜       ｜
-             *          ｜       ├─ [0] PlMoveState (プレイヤーキャラクターを決定すると直接遷移する、移動の操作)
+             *          ｜       ├─ [0] PlMoveState (味方キャラクターを決定すると直接遷移する、移動の操作)
              *          ｜       ｜       ｜
              *          ｜       ｜       ├─ [0] PlAttackOnMoveState (移動中に直接、攻撃へ遷移する)
              *          ｜       ｜       ｜       ├─ [0] CharacterStatusViewState

@@ -36,7 +36,7 @@ namespace Frontier.Combat
         {
             public int[] GradeUpLevels;                 // 強化段階が上がるレベル(全種別共通。昇順。要素数が強化段階の上限数)
             public SkillFileData[] UniqueSkillsData;    // 固有スキルの定義(UniqueSkillIDの並び順)
-            public string[] PlayerSkills;               // プレイヤーの種別(PrefabRegistryのPlayerPrefabsの並び順)ごとの固有スキル名(UniqueSkillID)
+            public string[] AllySkills;                 // 味方の種別(PrefabRegistryのAllyPrefabsの並び順)ごとの固有スキル名(UniqueSkillID)
             public string[] EnemySkills;                // 敵の種別(PrefabRegistryのEnemyPrefabsの並び順)ごとの固有スキル名(UniqueSkillID)
         }
 #pragma warning restore 0649
@@ -46,7 +46,7 @@ namespace Frontier.Combat
         static public Data[] data = new Data[( int ) UniqueSkillID.NUM];
 
         static private int[] _gradeUpLevels             = Array.Empty<int>();
-        static private UniqueSkillID[] _playerSkills    = Array.Empty<UniqueSkillID>();
+        static private UniqueSkillID[] _allySkills      = Array.Empty<UniqueSkillID>();
         static private UniqueSkillID[] _enemySkills     = Array.Empty<UniqueSkillID>();
 
         static UniqueSkillsData()
@@ -75,7 +75,7 @@ namespace Frontier.Combat
             UniqueSkillID[] table;
             switch ( tag )
             {
-                case CHARACTER_TAG.PLAYER:  table = _playerSkills; break;
+                case CHARACTER_TAG.ALLY:    table = _allySkills; break;
                 case CHARACTER_TAG.ENEMY:   table = _enemySkills; break;
                 default:                    return UniqueSkillID.NONE;
             }
@@ -117,7 +117,7 @@ namespace Frontier.Combat
 
             LoadSkills( fdata.UniqueSkillsData );
             _gradeUpLevels  = fdata.GradeUpLevels ?? Array.Empty<int>();
-            _playerSkills   = ParseSkillIDs( fdata.PlayerSkills );
+            _allySkills     = ParseSkillIDs( fdata.AllySkills );
             _enemySkills    = ParseSkillIDs( fdata.EnemySkills );
         }
 

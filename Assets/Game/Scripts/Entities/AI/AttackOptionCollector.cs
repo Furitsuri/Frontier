@@ -66,7 +66,7 @@ namespace Frontier.Entities.Ai
 
             var taunterKey = taunter.GetCharacterKey();
             options.RemoveAll( option =>
-                ActiveSkillsData.IsAllyTargetSkill( option.SkillID ) || option.AttackTargetKeys == null || !option.AttackTargetKeys.Contains( taunterKey ) );
+                ActiveSkillsData.IsOwnSideTargetSkill( option.SkillID ) || option.AttackTargetKeys == null || !option.AttackTargetKeys.Contains( taunterKey ) );
         }
 
         /// <summary>
@@ -86,9 +86,9 @@ namespace Frontier.Entities.Ai
         /// </summary>
         /// <param name="owner">スキルを使用するキャラクター</param>
         /// <returns>存在するか否か</returns>
-        public bool HasAnyAllyTargetOption( Character owner )
+        public bool HasAnyOwnSideTargetOption( Character owner )
         {
-            return Enumerate( owner, null, true, option => ActiveSkillsData.IsAllyTargetSkill( option.SkillID ), isAllyTargetSkillsOnly: true );
+            return Enumerate( owner, null, true, option => ActiveSkillsData.IsOwnSideTargetSkill( option.SkillID ), isOwnSideTargetSkillsOnly: true );
         }
 
         /// <summary>
@@ -231,31 +231,31 @@ namespace Frontier.Entities.Ai
         /// 攻撃の候補を列挙し、見つかる度にonFoundを呼び出します
         /// </summary>
         /// <param name="vacatableKeys">立っているタイルが移動して空くものとみなすキャラクター(nullの場合は空かないものとする)</param>
-        /// <param name="includeAllyTargetSkills">回復など自軍を対象とするスキルの使用も候補に含めるか</param>
+        /// <param name="includeOwnSideTargetSkills">回復など自軍を対象とするスキルの使用も候補に含めるか</param>
         /// <param name="onFound">候補が見つかった際の処理。trueを返した場合は列挙を打ち切ります</param>
-        /// <param name="isAllyTargetSkillsOnly">自軍を対象とするスキルの候補のみを列挙するか(通常攻撃・攻撃用のスキルの範囲は計算しません)</param>
+        /// <param name="isOwnSideTargetSkillsOnly">自軍を対象とするスキルの候補のみを列挙するか(通常攻撃・攻撃用のスキルの範囲は計算しません)</param>
         /// <returns>列挙を打ち切ったか否か</returns>
-        private bool Enumerate( Character owner, ICollection<CharacterKey> vacatableKeys, bool includeAllyTargetSkills, Func<AttackOption, bool> onFound, bool isAllyTargetSkillsOnly = false )
+        private bool Enumerate( Character owner, ICollection<CharacterKey> vacatableKeys, bool includeOwnSideTargetSkills, Func<AttackOption, bool> onFound, bool isOwnSideTargetSkillsOnly = false )
         {
             var tmpParam = owner.BattleParams.TmpParam;
 
             // 攻撃またはスキルを実行済みであれば、攻撃は行えない
             if( tmpParam.IsEndCommand[( int ) COMMAND_TAG.ATTACK] || tmpParam.IsEndCommand[( int ) COMMAND_TAG.SKILL] ) { return false; }
 
-            var usableSkillIDs  = CollectUsableSkills( owner, includeAllyTargetSkills );
+            var usableSkillIDs  = CollectUsableSkills( owner, includeOwnSideTargetSkills );
             var tileData        = new ActionableTileData();
 
             // 自軍を対象とするスキルの候補のみが必要な場合、それ以外のスキルは列挙しない。
             // 該当するスキルが無ければ、立てるタイルや範囲を求めるまでもなく候補は存在しない
-            if( isAllyTargetSkillsOnly )
+            if( isOwnSideTargetSkillsOnly )
             {
-                usableSkillIDs.RemoveAll( skillID => !ActiveSkillsData.IsAllyTargetSkill( skillID ) );
+                usableSkillIDs.RemoveAll( skillID => !ActiveSkillsData.IsOwnSideTargetSkill( skillID ) );
                 if( usableSkillIDs.Count <= 0 ) { return false; }
             }
 
             foreach( int standTileIdx in CollectStandableTiles( owner, vacatableKeys ) )
             {
-                if( !isAllyTargetSkillsOnly && EnumerateNormalAttack( owner, standTileIdx, tileData, onFound ) ) { return true; }
+                if( !isOwnSideTargetSkillsOnly && EnumerateNormalAttack( owner, standTileIdx, tileData, onFound ) ) { return true; }
 
                 foreach( var skillID in usableSkillIDs )
                 {
@@ -316,8 +316,8 @@ namespace Frontier.Entities.Ai
         /// 自フェーズで使用する攻撃用のスキル(及び、指定時は回復スキル)で、未使用かつスキルゲージが足りているもののみが対象です。
         /// MEMO : サポートスキルは、AIでの評価の方法が未定のため対象外としています
         /// </summary>
-        /// <param name="includeAllyTargetSkills">回復など自軍を対象とするスキルも含めるか</param>
-        private List<ActiveSkillID> CollectUsableSkills( Character owner, bool includeAllyTargetSkills )
+        /// <param name="includeOwnSideTargetSkills">回復など自軍を対象とするスキルも含めるか</param>
+        private List<ActiveSkillID> CollectUsableSkills( Character owner, bool includeOwnSideTargetSkills )
         {
             var skillIDs = new List<ActiveSkillID>( EQUIPABLE_ACTIVE_SKILL_MAX_NUM );
             var tmpParam = owner.BattleParams.TmpParam;
@@ -332,7 +332,7 @@ namespace Frontier.Entities.Ai
 
                 var skillData = ActiveSkillsData.data[( int ) skillID];
                 bool isTargetActionType = ( skillData.ActionType == ActionType.ATTACK ) ||
-                                          ( includeAllyTargetSkills && skillData.ActionType == ActionType.HEAL );
+                                          ( includeOwnSideTargetSkills && skillData.ActionType == ActionType.HEAL );
                 if( skillData.SituationType != SituationType.OWN_PHASE ||
                     !isTargetActionType ||
                     tmpParam.IsSkillsUsed[i] ||
@@ -442,7 +442,7 @@ namespace Frontier.Entities.Ai
             _stageCtrl.TileDataHdlr().BeginExpandTargetableTilesWithPartOfRange( centerTileIdx, expandRange, owner.GetCharacterTag(), expandData, targetFaction );
 
             var targetKeys = ToCharacterKeys( expandData.RefAttackTargetTileIndicies );
-            if( TargetFaction.ALLY == targetFaction ) { CorrectOwnerPositionInTargets( owner, standTileIdx, expandData, targetKeys ); }
+            if( TargetFaction.OWN_SIDE == targetFaction ) { CorrectOwnerPositionInTargets( owner, standTileIdx, expandData, targetKeys ); }
             if( targetKeys.Count <= 0 && !allowNoTarget ) { return false; }
 
             if( foundTargetSets != null )

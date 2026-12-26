@@ -7,8 +7,8 @@ using static Constants;
 namespace Frontier.Battle
 {
     /// <summary>
-    /// 敵の攻撃(通常攻撃・スキルによる攻撃)を受けるプレイヤーが、防御時に使用するスキルを選択するステートです。
-    /// プレイヤーが自ら攻撃する際のスキル選択(PlSelectSkillState)と同じく、
+    /// 敵の攻撃(通常攻撃・スキルによる攻撃)を受ける味方が、防御時に使用するスキルを選択するステートです。
+    /// 味方が自ら攻撃する際のスキル選択(PlSelectSkillState)と同じく、
     /// SkillBoxUIを縦一列へアニメーション移動させ、カーソルで選んだスキルの使用ON/OFFを切り替えます。
     /// 敵の攻撃自体は取り消せないため、キャンセル入力は受け付けません。決定入力で親(EmAttackState/EmSkillState)へ戻り、攻撃が実行されます。
     /// </summary>
@@ -20,7 +20,7 @@ namespace Frontier.Battle
         public class TransitContext
         {
             public Character Attacker;
-            public Player Defender;
+            public Ally Defender;
             // 防御時に使用可能なスキルの範囲(攻撃の種類によって、効果を持つ防御スキルが異なるため)
             public UseableSkillScope UseableScope   = UseableSkillScope.COMBAT_MODIFIER;
             // 防御スキルの使用を切り替えた際に、予測ダメージを更新する処理(nullの場合は通常攻撃の予測ダメージを更新する)
@@ -29,7 +29,7 @@ namespace Frontier.Battle
 
         private TransitContext _transitContext = null;
         private Character _attacker = null;
-        private Player _defender    = null;
+        private Ally _defender      = null;
 
         private CommandList _commandList = new CommandList();
         private CommandList.CommandIndexedValue _cmdIdxVal;
@@ -92,7 +92,7 @@ namespace Frontier.Battle
 
             RefreshDefenceUseableSkillFlags( _defender, _transitContext.UseableScope );
 
-            // SkillBoxUIを選択用の縦一列レイアウトへアニメーション移動(防御側のプレイヤーは左のパラメータウィンドウに表示されている)
+            // SkillBoxUIを選択用の縦一列レイアウトへアニメーション移動(防御側の味方は左のパラメータウィンドウに表示されている)
             _presenter.AnimateSkillBoxesForSelection( ParameterWindowType.Left );
             _presenter.SetSkillBoxCursorIndex( ParameterWindowType.Left, _cmdIdxVal.value );
 

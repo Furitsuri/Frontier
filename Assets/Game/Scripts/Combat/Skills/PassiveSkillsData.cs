@@ -31,7 +31,7 @@ namespace Frontier.Combat
         private struct FileData
         {
             public string Name;
-            public string[] EquipablePlayers;   // 装備出来る味方の種別名(PLAYERS。"ALL"で全種別)
+            public string[] EquipableAllies;    // 装備出来る味方の種別名(ALLIES。"ALL"で全種別)
             public string[] EquipableEnemies;   // 装備出来る敵の種別名(ENEMIES。"ALL"で全種別)
             public int Cost;
             public int EffectType;
@@ -76,7 +76,7 @@ namespace Frontier.Combat
             {
                 var fdata = container.PassiveSkillsData[i];
                 data[i].Name            = fdata.Name;
-                data[i].EquipCondition  = new SkillEquipCondition( fdata.Name, fdata.EquipablePlayers, fdata.EquipableEnemies );
+                data[i].EquipCondition  = new SkillEquipCondition( fdata.Name, fdata.EquipableAllies, fdata.EquipableEnemies );
                 data[i].Cost            = fdata.Cost;
                 data[i].Effect          = new PassiveEffect( ( PassiveEffectType ) fdata.EffectType, fdata.Grades );
                 data[i].ExplainTextKey  = ParseExplainTextKey( fdata.ExplainTextKey );
@@ -114,9 +114,9 @@ namespace Frontier.Combat
         /// <summary>
         /// 味方のいずれかの種別が、指定スキルを装備出来るかを返します(falseの場合は敵専用のスキルです)
         /// </summary>
-        static public bool IsEquipableByAnyPlayer( PassiveSkillID skillID )
+        static public bool IsEquipableByAnyAlly( PassiveSkillID skillID )
         {
-            return IsValidSkill( skillID ) && data[( int ) skillID].EquipCondition.IsEquipableByAnyPlayer;
+            return IsValidSkill( skillID ) && data[( int ) skillID].EquipCondition.IsEquipableByAnyAlly;
         }
 
         /// <summary>

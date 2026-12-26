@@ -56,8 +56,8 @@ namespace Frontier.Battle
         public void RefreshCentralCandidateEmployed()
         {
             int centralIndex = _focusCandidates.Length / 2;
-            var player = _focusCandidates[centralIndex].Character as Player;
-            NullCheck.AssertNotNull( player, nameof( player ) );
+            var ally = _focusCandidates[centralIndex].Character as Ally;
+            NullCheck.AssertNotNull( ally, nameof( ally ) );
         }
 
         public void SetActiveConfirmUI( bool isActive, Frontier.StateMachine.ConfirmUIType uiType )

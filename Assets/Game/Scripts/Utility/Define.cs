@@ -13,7 +13,7 @@ static public class Constants
     public const int RECRUIT_SHOWABLE_CHARACTERS_NUM = 5;
     // 配置の際に可視出来る味方のユニット数(必ず奇数とすること)
     public const int DEPLOYMENT_SHOWABLE_CHARACTERS_NUM = 5;
-    // プレイヤー、敵それぞれのキャラクター最大数
+    // 味方、敵それぞれのキャラクター最大数
     public const int CHARACTER_MAX_NUM = 16;
     // 部隊(UserDomain.Members)に加入させられる最大人数
     public const int TROOP_MAX_MEMBERS = 20;
@@ -56,7 +56,7 @@ static public class Constants
     // 配置フェーズにおいて、配置候補をでフォーカスしたキャラクターカメラのレイヤーマスク番号
     public const int LAYER_MASK_INDEX_DEPLOYMENT_FOCUS  = 7;
     // 戦闘フェーズにおけるプレイヤーカメラのレイヤーマスク番号
-    public const int LAYER_MASK_INDEX_PLAYER            = 8;
+    public const int LAYER_MASK_INDEX_ALLY              = 8;
     // 戦闘フェーズにおけるエネミーカメラのレイヤーマスク番号
     public const int LAYER_MASK_INDEX_ENEMY             = 9;
     // 戦闘フェーズにおけるステータス画面のレイヤーマスク番号
@@ -261,8 +261,8 @@ static public class Constants
     public const float HP_GAUGE_CORNER_RADIUS_RATIO = 0.35f;
     // HPゲージを表示するキャラクター座標からの頭上オフセット
     public const float HP_GAUGE_WORLD_OFFSET_Y = 1.7f;
-    // HPゲージの色(キャラクタータグ別: プレイヤー=青、エネミー=赤、その他=緑)。減少分は下地の黒がそのまま見える
-    static public readonly Color HP_GAUGE_COLOR_PLAYER = new Color( 0.25f, 0.55f, 1f );
+    // HPゲージの色(キャラクタータグ別: 味方=青、エネミー=赤、その他=緑)。減少分は下地の黒がそのまま見える
+    static public readonly Color HP_GAUGE_COLOR_ALLY   = new Color( 0.25f, 0.55f, 1f );
     static public readonly Color HP_GAUGE_COLOR_ENEMY  = new Color( 0.9f, 0.2f, 0.2f );
     static public readonly Color HP_GAUGE_COLOR_OTHER  = new Color( 0.3f, 0.8f, 0.35f );
     // 攻撃対象選択中、ゲージ(HP・士気)の予測変動分の点滅速度(アルファ値を往復させる速さ)

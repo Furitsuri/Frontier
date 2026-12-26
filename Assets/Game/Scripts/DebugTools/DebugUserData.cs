@@ -53,7 +53,7 @@ namespace Frontier.DebugTools
                 var status = new Status();
                 status.Setup();
 
-                status.characterTag        = CHARACTER_TAG.PLAYER;
+                status.characterTag        = CHARACTER_TAG.ALLY;
                 status.characterIndex      = 0;        // RecruitMember() で正しい値に上書きされる
                 status.PrefabIndex         = prefabIndex;
                 status.Name                = name;

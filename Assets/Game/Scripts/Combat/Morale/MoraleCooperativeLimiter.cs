@@ -42,7 +42,7 @@ namespace Frontier.Battle
         /// <summary>
         /// 現在の士気における、1回の連携に参加出来る最大人数を取得します
         /// </summary>
-        public int GetMaxParticipants() => GetMaxParticipants( _moraleHdlr.GetMorale( CHARACTER_TAG.PLAYER ) );
+        public int GetMaxParticipants() => GetMaxParticipants( _moraleHdlr.GetMorale( CHARACTER_TAG.ALLY ) );
 
         /// <summary>
         /// 指定の攻撃対象への攻撃を、連携または連携予約として加えられるか(加えても参加人数が上限を超えないか)を判定します
@@ -69,7 +69,7 @@ namespace Frontier.Battle
         /// <param name="additionalMoraleChange">スキルの使用以外で変動する士気の値(反撃で倒れる場合の低下等)</param>
         public List<Character> GetAttackersCancelledBySkillUse( IEnumerable<ActiveSkillID> skillIDs, ICollection<CharacterKey> executingAttackers, int additionalMoraleChange = 0 )
         {
-            int morale    = _moraleHdlr.GetMorale( CHARACTER_TAG.PLAYER ) + MoraleGainData.CalcSkillUseChange( skillIDs ) + additionalMoraleChange;
+            int morale    = _moraleHdlr.GetMorale( CHARACTER_TAG.ALLY ) + MoraleGainData.CalcSkillUseChange( skillIDs ) + additionalMoraleChange;
             var remaining = _reservationQueue.GetAll().Where( data => !executingAttackers.Contains( data.AttackerKey ) );
 
             return CollectOverflowReservations( remaining, GetMaxParticipants( morale ) )

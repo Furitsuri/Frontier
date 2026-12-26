@@ -3,12 +3,12 @@ using Frontier.Entities.Ai;
 using Frontier.UI;
 using System;
 using System.Collections.Generic;
-using static Frontier.Entities.Player;
+using static Frontier.Entities.Ally;
 using static Constants;
 
 namespace Frontier.Entities
 {
-    public class PlayerBattleLogic : BattleLogicBase
+    public class AllyBattleLogic : BattleLogicBase
     {
         private PrevMoveInfo _prevMoveInfo;
         private Stack<COMMAND_TAG> _commandHistory = new Stack<COMMAND_TAG>();    // コマンド履歴(攻撃シーケンスにおいて使用)
@@ -33,7 +33,7 @@ namespace Frontier.Entities
 
             LazyInject.GetOrCreate( ref _baseAi, () => _hierarchyBld.InstantiateWithDiContainer<AiBase>( false ) );
             LazyInject.GetOrCreate( ref _moveOperation, () => _hierarchyBld.InstantiateWithDiContainer<PlayerMoveOperation>( false ) );
-            _moveOperation.Init( ( Player ) _readOnlyOwner.Value, this );
+            _moveOperation.Init( ( Ally ) _readOnlyOwner.Value, this );
 
             _revertCommandStateFuncs = new Action[( int ) COMMAND_TAG.NUM]
             {
@@ -155,7 +155,7 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// プレイヤーは移動の有無を問わず、攻撃またはスキルを実行した時点で行動終了とみなします。
+        /// 味方は移動の有無を問わず、攻撃またはスキルを実行した時点で行動終了とみなします。
         /// (コマンド選択で移動をせずに攻撃・スキルを選んだ場合でも、その場で行動を終了させるため)
         /// </summary>
         protected override void UpdateActionEndState()

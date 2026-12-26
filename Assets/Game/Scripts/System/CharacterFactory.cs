@@ -26,7 +26,7 @@ public class CharacterFactory
     {
         CharacterPrefabs = new List<GameObject>[]
         {
-            new List<GameObject>(_prefabReg.PlayerPrefabs),
+            new List<GameObject>(_prefabReg.AllyPrefabs),
             new List<GameObject>(_prefabReg.EnemyPrefabs),
             new List<GameObject>(_prefabReg.OtherPrefabs),
         };
@@ -56,7 +56,7 @@ public class CharacterFactory
         chara.Init();
         chara.Apply( deployData ); // ステータスデータを適応
 
-        if( tag != CHARACTER_TAG.PLAYER )
+        if( tag != CHARACTER_TAG.ALLY )
         {
             var npc = chara as Npc;
             npc.ThinkingSetting = new ThinkingSetting

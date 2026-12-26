@@ -68,7 +68,7 @@ namespace Frontier.Sequences
         /// <param name="target">被攻撃キャラクター</param>
         private void TransitBattleField( Character attacker, Character target )
         {
-            foreach( var chara in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.ENEMY ) )
+            foreach( var chara in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY, CHARACTER_TAG.ENEMY ) )
             {
                 if( chara != attacker && chara != target )
                 {
@@ -81,14 +81,14 @@ namespace Frontier.Sequences
             // 味方と敵対側で分別
             Character ally = null;
             Character opponent = null;
-            if( attacker.GetStatusRef.IsMatchCharacterTag( CHARACTER_TAG.PLAYER ) )
+            if( attacker.GetStatusRef.IsMatchCharacterTag( CHARACTER_TAG.ALLY ) )
             {
                 ally = attacker;
                 opponent = target;
             }
             else
             {
-                if( target.GetStatusRef.IsMatchCharacterTag( CHARACTER_TAG.PLAYER ) )
+                if( target.GetStatusRef.IsMatchCharacterTag( CHARACTER_TAG.ALLY ) )
                 {
                     ally = target;
                     opponent = attacker;
@@ -123,7 +123,7 @@ namespace Frontier.Sequences
         /// <param name="target">被攻撃キャラクター</param>
         private void TransitStageField( Character attacker, Character target )
         {
-            foreach( var chara in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.ENEMY ) )
+            foreach( var chara in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY, CHARACTER_TAG.ENEMY ) )
             {
                 chara.gameObject.SetActive( true );
             }

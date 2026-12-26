@@ -256,7 +256,7 @@ namespace Frontier.Sequences
             // 連携に参加した全キャラクターの行動終了を、連携攻撃が完全に終わったこのタイミングでまとめて確定する
             foreach( var entry in _entries )
             {
-                ( entry.Attacker as Player )?.FinalizeCommand( COMMAND_TAG.SKILL );
+                ( entry.Attacker as Ally )?.FinalizeCommand( COMMAND_TAG.SKILL );
             }
 
             // 通常攻撃と同様に、スキルの効果(自己バフ等)・バフエフェクトは戦闘1回限りのため、ここで取り除く

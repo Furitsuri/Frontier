@@ -53,10 +53,10 @@ public sealed class RecruitSelectionDisplay : CharacterSelectionDisplay
     {
         base.AssignSelectCandidate( ref candidate );
 
-        Player player = candidate.Character as Player;
-        NullCheck.AssertNotNull( player, nameof( player ) );
-        SetActiveEmployedMarkObject( player.RecruitLogic.IsEmployed );
-        SetCostValueText( player.RecruitLogic.Cost );
+        Ally ally = candidate.Character as Ally;
+        NullCheck.AssertNotNull( ally, nameof( ally ) );
+        SetActiveEmployedMarkObject( ally.RecruitLogic.IsEmployed );
+        SetCostValueText( ally.RecruitLogic.Cost );
     }
 
     public override void SetFocusedColor( bool isFocused )

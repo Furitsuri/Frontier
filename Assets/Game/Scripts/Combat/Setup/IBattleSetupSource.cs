@@ -18,14 +18,14 @@ namespace Frontier.Battle
         bool LoadStage( StageFileLoader stageFileLoader );
 
         /// <summary>
-        /// プレイヤーの配置までを組み立て元のデータで決めるか。
-        /// trueの場合は、LoadCharactersでプレイヤーも配置し、ユーザーによる配置フェーズを行いません
+        /// 味方の配置までを組み立て元のデータで決めるか。
+        /// trueの場合は、LoadCharactersで味方も配置し、ユーザーによる配置フェーズを行いません
         /// </summary>
-        bool PlacesPlayers { get; }
+        bool PlacesAllies { get; }
 
         /// <summary>
         /// キャラクターを読み込み、戦闘に配置します。
-        /// 敵・第三勢力を配置します。PlacesPlayersがtrueの場合はプレイヤーも配置します
+        /// 敵・第三勢力を配置します。PlacesAlliesがtrueの場合は味方も配置します
         /// </summary>
         /// <param name="btlFileLoader">キャラクターの読込を行うローダー</param>
         void LoadCharacters( BattleFileLoader btlFileLoader );

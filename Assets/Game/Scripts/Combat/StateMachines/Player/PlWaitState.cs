@@ -9,7 +9,7 @@ namespace Frontier.Battle
         {
             base.Init( context);
 
-            // 選択しているプレイヤーの行動をすべて終了
+            // 選択している味方の行動をすべて終了
             _plOwner.BattleParams.TmpParam.EndAction();
             // コマンド履歴もすべてクリア
             _plOwner.ClearCommandHistory();
@@ -21,13 +21,13 @@ namespace Frontier.Battle
         protected override void OnActivated() { }
 
         /// <summary>
-        /// 操作対象のプレイヤーを設定します
+        /// 操作対象の味方を設定します
         /// </summary>
-        protected override void AdaptSelectPlayer()
+        protected override void AdaptSelectAlly()
         {
-            // グリッドカーソルで選択中のプレイヤーを取得
+            // グリッドカーソルで選択中の味方を取得
             var selectCharacter = _btlRtnCtrl.BtlCharaCdr.GetSelectCharacter();
-            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetPlayer( selectCharacter.GetCharacterKey() );
+            _plOwner            = _btlRtnCtrl.BtlCharaCdr.GetAlly( selectCharacter.GetCharacterKey() );
             NullCheck.AssertNotNull( _plOwner, nameof( _plOwner ) );
         }
     }

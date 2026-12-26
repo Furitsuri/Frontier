@@ -1,6 +1,7 @@
 ﻿using Frontier.Combat;
 using System.IO;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Frontier.Registries
 {
@@ -10,7 +11,8 @@ namespace Frontier.Registries
         [SerializeField] private string[] _stageNames;
 
         [Header( "各味方キャラクターのパラメータ参照先" )]
-        [SerializeField] private string[] _playerParamFilePath;
+        [FormerlySerializedAs( "_playerParamFilePath" )]
+        [SerializeField] private string[] _allyParamFilePath;
 
         [Header( "フィールドデータのID一覧" )]
         [SerializeField] private string[] _fieldIds;
@@ -23,7 +25,7 @@ namespace Frontier.Registries
 
         public string[] StageNames  => _stageNames;
         public string[] FieldIds    => _fieldIds;
-        public string[] PlayerParamFilePath => _playerParamFilePath;
+        public string[] AllyParamFilePath => _allyParamFilePath;
         public string CloseAtkCameraParamFilePath => _closeAtkCameraParamFilePath;
         public string RangedAtkCameraParamFilePath => _rangedAtkCameraParamFilePath;
 

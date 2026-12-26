@@ -16,7 +16,7 @@ namespace Frontier
         {
             float baseHue = charaKey.CharacterTag switch
             {
-                CHARACTER_TAG.PLAYER => 210f,
+                CHARACTER_TAG.ALLY   => 210f,
                 CHARACTER_TAG.ENEMY  =>   0f,
                 CHARACTER_TAG.OTHER  => 120f,
                 _                    =>  60f,

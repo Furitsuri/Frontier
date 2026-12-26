@@ -2,12 +2,13 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace Frontier.UI
 {
     /// <summary>
-    /// 戦闘画面上部に常時表示する、味方(PLAYER)と敵(ENEMY)の士気ゲージです。
+    /// 戦闘画面上部に常時表示する、味方(ALLY)と敵(ENEMY)の士気ゲージです。
     /// 味方のゲージは中央から左へ、敵のゲージは中央から右へ、それぞれ独立して伸びます
     /// (一方が高いともう一方が低くなる関係ではなく、両方が高い・低い状態もあり得ます)。
     /// 中央には動かない枠を置き、左半分に味方、右半分に敵の士気レベルをローマ数字の画像で表示します。
@@ -73,7 +74,8 @@ namespace Frontier.UI
             public Sprite FrameOverlay;
         }
 
-        [SerializeField] private SideView _player;
+        [FormerlySerializedAs( "_player" )]
+        [SerializeField] private SideView _ally;
         [SerializeField] private SideView _enemy;
         [Tooltip( "士気レベルごとの見た目。先頭からレベル0、1、2、3、4の順に設定します" )]
         [SerializeField] private LevelAppearance[] _levels;
@@ -92,7 +94,7 @@ namespace Frontier.UI
         /// <summary>
         /// いずれかの陣営の、士気の変動の表示中であるか
         /// </summary>
-        public bool IsPlayingChange => _player.IsChanging || _enemy.IsChanging;
+        public bool IsPlayingChange => _ally.IsChanging || _enemy.IsChanging;
 
         /// <summary>
         /// UiMonoBehaviour.Setup()の既定実装はgameObjectを非表示にするため、
@@ -102,7 +104,7 @@ namespace Frontier.UI
         {
             base.Setup();
 
-            CacheGaugeColors( _player );
+            CacheGaugeColors( _ally );
             CacheGaugeColors( _enemy );
 
             gameObject.SetActive( true );
@@ -117,7 +119,7 @@ namespace Frontier.UI
         /// <summary>
         /// 指定した陣営の士気ゲージの割合を設定します
         /// </summary>
-        /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
+        /// <param name="tag">陣営(ALLYまたはENEMY)</param>
         /// <param name="ratio">最大値に対する割合(0で空、1で最大)</param>
         public void SetRatio( CHARACTER_TAG tag, float ratio )
         {
@@ -135,7 +137,7 @@ namespace Frontier.UI
         /// 指定した陣営の士気の変動を表示します。変動量の数値を出しつつ、変動分を別の色で示してからゲージを伸び縮みさせます。
         /// 両陣営の変動は同時に表示出来ます。同じ陣営の変動を表示中の場合は、終わらせて新しい変動に切り替えます
         /// </summary>
-        /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
+        /// <param name="tag">陣営(ALLYまたはENEMY)</param>
         /// <param name="from">変動前の割合</param>
         /// <param name="to">変動後の割合</param>
         /// <param name="text">変動量の表記</param>
@@ -168,7 +170,7 @@ namespace Frontier.UI
         /// (HPゲージの予測ダメージと同じく、手前のゲージは少ない方の割合で静止させ、変動分のみを点滅させます)。
         /// 色は変動後の状態に合わせるため、最大に達する場合はゲージ全体を最大の場合の色にし、最大から下がる場合は通常の色に戻します
         /// </summary>
-        /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
+        /// <param name="tag">陣営(ALLYまたはENEMY)</param>
         /// <param name="from">現在の割合</param>
         /// <param name="to">変動後の割合</param>
         /// <param name="text">変動量の表記</param>
@@ -196,7 +198,7 @@ namespace Frontier.UI
         /// </summary>
         public void ClearPrediction()
         {
-            ClearPrediction( _player );
+            ClearPrediction( _ally );
             ClearPrediction( _enemy );
         }
 
@@ -220,10 +222,10 @@ namespace Frontier.UI
 
         private void Update()
         {
-            UpdatePredictionBlink( _player );
+            UpdatePredictionBlink( _ally );
             UpdatePredictionBlink( _enemy );
 
-            UpdateChange( _player );
+            UpdateChange( _ally );
             UpdateChange( _enemy );
         }
 
@@ -271,7 +273,7 @@ namespace Frontier.UI
 
         private void FinishAllChanges()
         {
-            FinishChange( _player );
+            FinishChange( _ally );
             FinishChange( _enemy );
         }
 
@@ -291,14 +293,14 @@ namespace Frontier.UI
         /// <param name="ratio">ゲージの最大値に対する割合(0で中央側の端、1で外側の端)</param>
         public void SetLevelTickRatio( int level, float ratio )
         {
-            SetTickRatio( _player.LevelTicks[level - 2], ratio );
+            SetTickRatio( _ally.LevelTicks[level - 2], ratio );
             SetTickRatio( _enemy.LevelTicks[level - 2], ratio );
         }
 
         /// <summary>
         /// 指定した陣営の士気レベルの表示(ローマ数字とエフェクト)を設定します
         /// </summary>
-        /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
+        /// <param name="tag">陣営(ALLYまたはENEMY)</param>
         /// <param name="level">士気レベル(0～MORALE_LEVEL_MAX)</param>
         public void SetLevel( CHARACTER_TAG tag, int level )
         {
@@ -316,7 +318,7 @@ namespace Frontier.UI
         /// <summary>
         /// 指定した陣営の、士気レベルによる能力の増減の表示を設定します
         /// </summary>
-        /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
+        /// <param name="tag">陣営(ALLYまたはENEMY)</param>
         /// <param name="type">効果の種類</param>
         /// <param name="text">効果の値の表記</param>
         /// <param name="change">変化量。正の値で上昇、負の値で下降の文字色とし、0の場合は表示しません</param>
@@ -362,7 +364,7 @@ namespace Frontier.UI
         {
             switch( tag )
             {
-                case CHARACTER_TAG.PLAYER:  return _player;
+                case CHARACTER_TAG.ALLY:    return _ally;
                 case CHARACTER_TAG.ENEMY:   return _enemy;
                 default:                    throw new ArgumentOutOfRangeException( nameof( tag ), tag, "士気の表示が無い陣営です" );
             }

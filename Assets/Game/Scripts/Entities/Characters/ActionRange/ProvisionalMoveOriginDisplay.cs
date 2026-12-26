@@ -17,7 +17,7 @@ namespace Frontier.Entities
         [Inject] private BattleRoutineController _btlRtnCtrl = null;
 
         // 現在、移動前の位置を表示させているキャラクター
-        private readonly List<Player> _shownPlayers = new List<Player>();
+        private readonly List<Ally> _shownAllies = new List<Ally>();
         private bool _isPathVisible = false;
 
         [Inject]
@@ -29,8 +29,8 @@ namespace Frontier.Entities
         /// </summary>
         public void ShowHovered( Character hoveredCharacter )
         {
-            var targets = new List<Player>();
-            if( hoveredCharacter is Player player && IsDisplayable( player ) ) { targets.Add( player ); }
+            var targets = new List<Ally>();
+            if( hoveredCharacter is Ally ally && IsDisplayable( ally ) ) { targets.Add( ally ); }
 
             Apply( targets, true );
         }
@@ -38,15 +38,15 @@ namespace Frontier.Entities
         /// <summary>
         /// 暫定的に移動している全キャラクターの移動前の位置を、経路の矢印なし(残像と外枠のみ)で表示します。
         /// </summary>
-        /// <param name="actingPlayer">操作中のキャラクター(表示の対象から除外します。自身の移動前の位置は、自身の移動操作が表示するため)</param>
-        public void ShowAllExcept( Player actingPlayer )
+        /// <param name="actingAlly">操作中のキャラクター(表示の対象から除外します。自身の移動前の位置は、自身の移動操作が表示するため)</param>
+        public void ShowAllExcept( Ally actingAlly )
         {
-            var targets = new List<Player>();
-            foreach( Player player in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER ) )
+            var targets = new List<Ally>();
+            foreach( Ally ally in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.ALLY ) )
             {
-                if( player == actingPlayer || !IsDisplayable( player ) ) { continue; }
+                if( ally == actingAlly || !IsDisplayable( ally ) ) { continue; }
 
-                targets.Add( player );
+                targets.Add( ally );
             }
 
             Apply( targets, false );
@@ -57,54 +57,54 @@ namespace Frontier.Entities
         /// </summary>
         public void Clear()
         {
-            foreach( var player in _shownPlayers )
+            foreach( var ally in _shownAllies )
             {
-                HideOf( player );
+                HideOf( ally );
             }
-            _shownPlayers.Clear();
+            _shownAllies.Clear();
         }
 
         /// <summary>
         /// 表示対象を指定の内容に合わせます(対象から外れたキャラクターの表示を消去し、新たに対象となったキャラクターの表示を開始します)
         /// </summary>
-        private void Apply( List<Player> targets, bool isPathVisible )
+        private void Apply( List<Ally> targets, bool isPathVisible )
         {
             // 経路の矢印の表示有無が変わる場合は、表示し直すため一度全て消去する
             if( _isPathVisible != isPathVisible ) { Clear(); }
             _isPathVisible = isPathVisible;
 
-            for( int i = _shownPlayers.Count - 1; 0 <= i; --i )
+            for( int i = _shownAllies.Count - 1; 0 <= i; --i )
             {
                 // 対象から外れた場合に加え、表示中に暫定移動の状態でなくなった場合(移動の取り消し等)も消去する
-                if( targets.Contains( _shownPlayers[i] ) ) { continue; }
+                if( targets.Contains( _shownAllies[i] ) ) { continue; }
 
-                HideOf( _shownPlayers[i] );
-                _shownPlayers.RemoveAt( i );
+                HideOf( _shownAllies[i] );
+                _shownAllies.RemoveAt( i );
             }
 
-            foreach( var player in targets )
+            foreach( var ally in targets )
             {
-                if( _shownPlayers.Contains( player ) ) { continue; }
+                if( _shownAllies.Contains( ally ) ) { continue; }
 
-                player.MoveOperation.ShowProvisionalOrigin( isPathVisible );
-                _shownPlayers.Add( player );
+                ally.MoveOperation.ShowProvisionalOrigin( isPathVisible );
+                _shownAllies.Add( ally );
             }
         }
 
         /// <summary>
         /// 移動前の位置を表示出来るキャラクターか(戦闘に参加しており、暫定的に移動しているか)を取得します
         /// </summary>
-        private static bool IsDisplayable( Player player )
+        private static bool IsDisplayable( Ally ally )
         {
-            return null != player && null != player.BattleLogic && player.IsProvisionallyMoved();
+            return null != ally && null != ally.BattleLogic && ally.IsProvisionallyMoved();
         }
 
-        private static void HideOf( Player player )
+        private static void HideOf( Ally ally )
         {
             // 撃破等で既に戦闘から離脱しているキャラクターは対象外とする
-            if( null == player || null == player.BattleLogic ) { return; }
+            if( null == ally || null == ally.BattleLogic ) { return; }
 
-            player.MoveOperation.HideProvisionalOrigin();
+            ally.MoveOperation.HideProvisionalOrigin();
         }
     }
 }

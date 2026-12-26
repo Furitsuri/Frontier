@@ -341,7 +341,7 @@ namespace Frontier.Combat
         /// 次フェーズ(例: 被弾直前の寄りアングル)へ連続的に遷移できます。
         /// 継承先は読み込むスキルIDと注視対象キャラクターを指定するだけで済みます。
         /// 連携攻撃の一部として使用されている場合は何も設定しません。
-        /// なお、使用者がプレイヤー以外(敵・第三勢力)の場合は、カメラの向きを保ったまま少しだけ寄る演出(ApproachCameraProcess)を設定します。
+        /// なお、使用者が味方以外(敵・第三勢力)の場合は、カメラの向きを保ったまま少しだけ寄る演出(ApproachCameraProcess)を設定します。
         /// </summary>
         protected void SetupCameraProcess( ActiveSkillID skillID, Character target )
         {
@@ -350,9 +350,9 @@ namespace Frontier.Combat
             // 連携攻撃のカメラは、連携の開始から終了まで連携攻撃用のカメラ(CooperativeSequenceCameraHandler)のみで制御する
             if( IsCooperative ) { return; }
 
-            // 攻撃者→対象方向を基準にカメラを回り込ませる演出はプレイヤーのみとし、
+            // 攻撃者→対象方向を基準にカメラを回り込ませる演出は味方のみとし、
             // 敵・第三勢力はカメラの向きを保ったまま少しだけ寄る
-            if( _owner.GetStatusRef.characterTag != CHARACTER_TAG.PLAYER )
+            if( _owner.GetStatusRef.characterTag != CHARACTER_TAG.ALLY )
             {
                 _cameraProcess = _btlCamCtrl?.CreateNpcSkillCameraProcess( _owner, target );
                 return;

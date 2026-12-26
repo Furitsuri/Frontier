@@ -8,7 +8,7 @@ namespace Frontier.Battle
     /// NPCが行動(通常攻撃・スキルによる攻撃・回復等)を実行する直前の流れを共通化した、行動ステートの基底クラスです。
     ///
     /// 実行前の流れ:
-    ///   ・プレイヤーが介入する手立てがある場合(攻撃対象のプレイヤーが防御スキルを使用出来る等)は、介入の操作(防御スキルの選択等)へ移り、
+    ///   ・プレイヤーが介入する手立てがある場合(攻撃対象の味方が防御スキルを使用出来る等)は、介入の操作(防御スキルの選択等)へ移り、
     ///     その操作を終えた時点で実行します。
     ///   ・介入する手立てが無い場合は、パラメータウィンドウを表示せず、確認の入力も待たずに、向き直り等の準備が整った時点で実行します。
     /// 派生クラスは、Init内で範囲等の表示を終えた後にBeginActionConfirmを呼び、Update内でUpdateActionConfirmの結果に従って介入の操作または実行を行います。
@@ -28,24 +28,24 @@ namespace Frontier.Battle
         private bool _canPlayerIntervene = false;
 
         /// <summary>
-        /// NPCの行動に介入する手立てがあるプレイヤーを求めます。
-        /// 現状、介入の手立ては「攻撃を受けるプレイヤーが防御スキルを使用する」のみです。
+        /// NPCの行動に介入する手立てがある味方を求めます。
+        /// 現状、介入の手立ては「攻撃を受ける味方が防御スキルを使用する」のみです。
         /// 事前にEmDefenceSkillSelectState.RefreshDefenceUseableSkillFlagsで、攻撃の種類に応じた防御スキルの使用可否を更新しておく必要があります
         /// </summary>
         /// <param name="targets">行動の対象</param>
-        /// <returns>介入の手立てがあるプレイヤー(対象の並び順)</returns>
-        static protected List<Player> CollectInterveningPlayers( IEnumerable<Character> targets )
+        /// <returns>介入の手立てがある味方(対象の並び順)</returns>
+        static protected List<Ally> CollectInterveningAllies( IEnumerable<Character> targets )
         {
-            var players = new List<Player>();
+            var allies = new List<Ally>();
             foreach( var target in targets )
             {
-                if( target is Player defender && !players.Contains( defender ) && EmDefenceSkillSelectState.HasUseableDefenceSkill( defender ) )
+                if( target is Ally defender && !allies.Contains( defender ) && EmDefenceSkillSelectState.HasUseableDefenceSkill( defender ) )
                 {
-                    players.Add( defender );
+                    allies.Add( defender );
                 }
             }
 
-            return players;
+            return allies;
         }
 
         /// <summary>
@@ -53,7 +53,7 @@ namespace Frontier.Battle
         /// パラメータウィンドウは介入の手立てがある場合のみ表示します。無い場合は、行動するキャラクター自身(右)の表示も閉じます
         /// (右はEmSelectStateが行動の開始時に表示し、行動の終了時に閉じます)
         /// </summary>
-        /// <param name="canPlayerIntervene">プレイヤーが介入する手立てがあるか(CollectInterveningPlayersで1人以上見つかったか)</param>
+        /// <param name="canPlayerIntervene">プレイヤーが介入する手立てがあるか(CollectInterveningAlliesで1人以上見つかったか)</param>
         /// <param name="mainTarget">主となる行動の対象。いない場合はnull</param>
         protected void BeginActionConfirm( bool canPlayerIntervene, Character mainTarget )
         {

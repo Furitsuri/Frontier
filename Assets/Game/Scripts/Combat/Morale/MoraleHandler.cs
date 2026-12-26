@@ -8,7 +8,7 @@ namespace Frontier.Battle
 {
     /// <summary>
     /// 戦闘中の各陣営の士気を保持し、増減を行います。
-    /// 士気を持つのは味方(PLAYER)と敵(ENEMY)のみで、第三勢力(OTHER)は持ちません。
+    /// 士気を持つのは味方(ALLY)と敵(ENEMY)のみで、第三勢力(OTHER)は持ちません。
     /// 両陣営の士気は独立しており、一方の増減がもう一方に影響することはありません(両方が高い・低い状態もあり得ます)。
     /// 士気の値に応じて、陣営ごとの士気レベル(0～MORALE_LEVEL_MAX)が決まります。
     /// 値の変化はOnChangedで通知します(画面上部の士気ゲージの表示はMoralePresenterが行います)。
@@ -17,7 +17,7 @@ namespace Frontier.Battle
     {
         private readonly Dictionary<CHARACTER_TAG, int> _morales = new Dictionary<CHARACTER_TAG, int>
         {
-            { CHARACTER_TAG.PLAYER, MORALE_INITIAL },
+            { CHARACTER_TAG.ALLY,   MORALE_INITIAL },
             { CHARACTER_TAG.ENEMY,  MORALE_INITIAL },
         };
 
@@ -37,7 +37,7 @@ namespace Frontier.Battle
         /// <summary>
         /// 指定の陣営の士気を取得します
         /// </summary>
-        /// <param name="tag">士気を持つ陣営(PLAYERまたはENEMY)</param>
+        /// <param name="tag">士気を持つ陣営(ALLYまたはENEMY)</param>
         public int GetMorale( CHARACTER_TAG tag )
         {
             return _morales[tag];
@@ -46,7 +46,7 @@ namespace Frontier.Battle
         /// <summary>
         /// 指定の陣営の士気の、最大値に対する割合(0～1)を取得します
         /// </summary>
-        /// <param name="tag">士気を持つ陣営(PLAYERまたはENEMY)</param>
+        /// <param name="tag">士気を持つ陣営(ALLYまたはENEMY)</param>
         public float GetMoraleRatio( CHARACTER_TAG tag )
         {
             return ( float ) GetMorale( tag ) / MORALE_MAX;
@@ -56,7 +56,7 @@ namespace Frontier.Battle
         /// 指定の陣営の士気レベル(0～MORALE_LEVEL_MAX)を取得します。
         /// 士気の値から毎回求めるため、士気が下がった場合はレベルも下がります
         /// </summary>
-        /// <param name="tag">士気を持つ陣営(PLAYERまたはENEMY)</param>
+        /// <param name="tag">士気を持つ陣営(ALLYまたはENEMY)</param>
         public int GetMoraleLevel( CHARACTER_TAG tag )
         {
             return GetLevelOfMorale( GetMorale( tag ) );
@@ -119,7 +119,7 @@ namespace Frontier.Battle
         /// <summary>
         /// 指定の陣営の士気を設定します。0～最大値の範囲に収めます
         /// </summary>
-        /// <param name="tag">士気を持つ陣営(PLAYERまたはENEMY)</param>
+        /// <param name="tag">士気を持つ陣営(ALLYまたはENEMY)</param>
         /// <param name="morale">設定する値</param>
         public void SetMorale( CHARACTER_TAG tag, int morale )
         {
@@ -135,7 +135,7 @@ namespace Frontier.Battle
         /// </summary>
         public void Reset()
         {
-            _morales[CHARACTER_TAG.PLAYER]  = MORALE_INITIAL;
+            _morales[CHARACTER_TAG.ALLY]    = MORALE_INITIAL;
             _morales[CHARACTER_TAG.ENEMY]   = MORALE_INITIAL;
             OnChanged?.Invoke();
         }

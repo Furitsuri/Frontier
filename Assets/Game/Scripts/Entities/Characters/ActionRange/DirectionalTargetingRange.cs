@@ -118,7 +118,7 @@ namespace Frontier.Entities
             {
                 targetCharacter = null;
 
-                // 攻撃可能なグリッドがない場合はカーソル位置(カメラ位置)をプレイヤーに合わせる
+                // 攻撃可能なグリッドがない場合はカーソル位置(カメラ位置)を味方に合わせる
                 context.StageCtrl.ApplyGridCursor2CharacterTileWithFocusCamera( context.Owner );
                 // ターゲットキャラクターがいないため、ターゲットカーソル及び攻撃結果の表示はオフにする
                 context.StageCtrl.SetActiveTargetCursor( false );

@@ -26,6 +26,6 @@
             "ExplainTextKey": "EXPL_UNIQUE_HARD_SHELL"
         }
     ],
-    "PlayerSkills": [ "IRON_WILL", "KEEN_EYE" ],
+    "AllySkills": [ "IRON_WILL", "KEEN_EYE" ],
     "EnemySkills": [ "SOFT_BODY", "HARD_SHELL" ]
 }

@@ -128,7 +128,7 @@ namespace Frontier.Entities
 
             foreach( int targetTileIndex in targetTileIndices )
             {
-                if( IsOpponentOfPlayer( _stageCtrl.GetTileDynamicData( targetTileIndex ).CharaKey ) ) { continue; }
+                if( IsOpponentOfAlly( _stageCtrl.GetTileDynamicData( targetTileIndex ).CharaKey ) ) { continue; }
 
                 EnsureDangerEntries( movingCharaKeys );
 
@@ -291,7 +291,7 @@ namespace Frontier.Entities
                 {
                     int tileIndex = targetTileIndices[i];
                     // 敵対勢力のキャラクターがいるタイルには立てない(線も表示しない)ため、塞ぐ対象から除く
-                    if( IsOpponentOfPlayer( _stageCtrl.GetTileDynamicData( tileIndex ).CharaKey ) ) { continue; }
+                    if( IsOpponentOfAlly( _stageCtrl.GetTileDynamicData( tileIndex ).CharaKey ) ) { continue; }
 
                     _refineOverride.AddPlaced( tileIndex, movingCharaKeys[i] );
                     _placedTiles.Add( tileIndex );
@@ -353,11 +353,11 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// プレイヤーにとっての敵対勢力のキャラクターか否かを取得します
+        /// 味方にとっての敵対勢力のキャラクターか否かを取得します
         /// </summary>
-        private static bool IsOpponentOfPlayer( in CharacterKey key )
+        private static bool IsOpponentOfAlly( in CharacterKey key )
         {
-            return key.IsValid() && BattleLogicBase.IsOpponentFaction[( int ) CHARACTER_TAG.PLAYER]( key.CharacterTag );
+            return key.IsValid() && BattleLogicBase.IsOpponentFaction[( int ) CHARACTER_TAG.ALLY]( key.CharacterTag );
         }
     }
 }

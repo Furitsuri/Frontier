@@ -31,7 +31,7 @@ namespace Frontier.Combat
         /// <summary>
         /// 自軍を対象とするスキル(回復・サポート)で、スキル固有のルールを持たない場合に用いるルールです
         /// </summary>
-        public static readonly SkillRangeRules AllyDefault = new SkillRangeRules( targetFaction: TargetFaction.ALLY );
+        public static readonly SkillRangeRules OwnSideDefault = new SkillRangeRules( targetFaction: TargetFaction.OWN_SIDE );
 
         /// <summary>
         /// 範囲を直前のタイルから次のタイルへ伸ばせるかどうかの判定
@@ -113,14 +113,14 @@ namespace Frontier.Combat
 
         /// <summary>
         /// 指定スキルの範囲計算ルールを取得します。
-        /// スキル固有のルールが無い場合は、自軍を対象とするスキルであれば AllyDefault を、それ以外は Default を返します。
+        /// スキル固有のルールが無い場合は、自軍を対象とするスキルであれば OwnSideDefault を、それ以外は Default を返します。
         /// </summary>
         /// <param name="owner">スキルの使用者</param>
         public static SkillRangeRules Get( ActiveSkillID skillID, StageController stageCtrl, Character owner )
         {
             if( _factories.TryGetValue( skillID, out var factory ) ) { return factory( stageCtrl, owner ); }
 
-            return ActiveSkillsData.IsAllyTargetSkill( skillID ) ? AllyDefault : Default;
+            return ActiveSkillsData.IsOwnSideTargetSkill( skillID ) ? OwnSideDefault : Default;
         }
     }
 }

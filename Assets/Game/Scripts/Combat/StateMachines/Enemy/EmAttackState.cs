@@ -13,7 +13,7 @@ namespace Frontier.Battle
 {
     /// <summary>
     /// 敵が通常攻撃を行うステートです。
-    /// 攻撃を受けるプレイヤーが防御スキルを使用出来る場合は防御スキルの選択へ移り、出来ない場合はパラメータウィンドウを表示せずに実行します
+    /// 攻撃を受ける味方が防御スキルを使用出来る場合は防御スキルの選択へ移り、出来ない場合はパラメータウィンドウを表示せずに実行します
     /// (実行前の流れはNpcActionStateBaseで共通化しています)
     /// </summary>
     public class EmAttackState : NpcActionStateBase
@@ -80,16 +80,16 @@ namespace Frontier.Battle
             // (プレイヤーフェーズ中の自フェーズの場面での判定結果が残ったままだと、防御スキルが使用不可のままになるため)
             EmDefenceSkillSelectState.RefreshDefenceUseableSkillFlags( _targetCharacter );
 
-            // 使用スキルを選択する(プレイヤー以外はAIが選択。プレイヤーは防御スキル選択ステートで選択する)
+            // 使用スキルを選択する(味方以外はAIが選択。味方は防御スキル選択ステートで選択する)
             _attackCharacter.BattleLogic.SelectUseSkills( SituationType.OWN_PHASE );
             _targetCharacter.BattleLogic.SelectUseSkills( SituationType.OTHER_PHASE );
 
             // 予測ダメージを適応し、HPゲージに予測ダメージ分の点滅を反映する
             RefreshNormalAttackDamageExpect( _attackCharacter, _targetCharacter );
 
-            // 攻撃対象のプレイヤーが防御時に使用可能なスキルを持つかで、防御スキルの選択を挟むか、確認を挟まずに実行するかが決まる。
+            // 攻撃対象の味方が防御時に使用可能なスキルを持つかで、防御スキルの選択を挟むか、確認を挟まずに実行するかが決まる。
             // 防御スキルの選択を挟む場合のみ、攻撃対象をパラメータビュー(左)に表示する
-            BeginActionConfirm( 0 < CollectInterveningPlayers( new[] { _targetCharacter } ).Count, _targetCharacter );
+            BeginActionConfirm( 0 < CollectInterveningAllies( new[] { _targetCharacter } ).Count, _targetCharacter );
 
             _phase = EmAttackPhase.EM_ATTACK_CONFIRM;
         }
@@ -114,10 +114,10 @@ namespace Frontier.Battle
 
                     switch( UpdateActionConfirm( isReady ) )
                     {
-                        // 攻撃対象のプレイヤーが防御時に使用可能なスキルを持つ場合は、防御スキルの選択へ遷移する
+                        // 攻撃対象の味方が防御時に使用可能なスキルを持つ場合は、防御スキルの選択へ遷移する
                         case ActionConfirmResult.REQUEST_INTERVENTION:
                             _isWaitingForDefenceSkillSelect = true;
-                            SetSendTransitionContext( new EmDefenceSkillSelectState.TransitContext { Attacker = _attackCharacter, Defender = ( Player ) _targetCharacter } );
+                            SetSendTransitionContext( new EmDefenceSkillSelectState.TransitContext { Attacker = _attackCharacter, Defender = ( Ally ) _targetCharacter } );
                             TransitState( ( int ) TransitTag.DEFENCE_SKILL_SELECT );
                             break;
                         // 介入の手立てが無い場合は、そのまま攻撃を実行する
@@ -157,7 +157,7 @@ namespace Frontier.Battle
             _btlRtnCtrl.BtlCharaCdr.ClearAllTileMeshes();
             // 選択グリッドを表示
             // ※この攻撃の直後にプレイヤーフェーズに移行した場合、一瞬の間、選択グリッドが表示され、
-            //   その後プレイヤーに選択グリッドが移るという状況になります。
+            //   その後味方に選択グリッドが移るという状況になります。
             //   その挙動が少しバグのように見えてしまうので、消去したままにすることにし、
             //   次のキャラクターが行動開始する際に表示するようにします。
             // Stage.StageController.Instance.SetActiveGridCursor(true);

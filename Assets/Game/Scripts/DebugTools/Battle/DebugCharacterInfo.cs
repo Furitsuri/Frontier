@@ -25,7 +25,7 @@ namespace Frontier.DebugTools.Battle
         }
 
         /// <summary>
-        /// 思考タイプを取得します。思考タイプを持たないキャラクター(プレイヤー)の場合は NONE_TEXT を返します
+        /// 思考タイプを取得します。思考タイプを持たないキャラクター(味方)の場合は NONE_TEXT を返します
         /// </summary>
         public static string GetThinkingType( Character chara )
         {

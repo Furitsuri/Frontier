@@ -19,7 +19,7 @@ namespace Frontier.DebugTools.Battle
         private const TileType Tile         = TileType.Grass;
 
         // 味方と敵の配置位置(グリッド座標)。敵は1回の移動で味方へ届く距離に置く
-        private static readonly Vector2Int PlayerPosition = new Vector2Int( 3, 2 );
+        private static readonly Vector2Int AllyPosition   = new Vector2Int( 3, 2 );
         private static readonly Vector2Int EnemyPosition  = new Vector2Int( 3, 5 );
 
         public static BattleDebugData Create()
@@ -27,7 +27,7 @@ namespace Frontier.DebugTools.Battle
             var data = new BattleDebugData { Stage = CreateStage() };
 
             // 味方・敵とも、雇用無しで戦闘へ遷移した場合の保険と同じ既定のステータスを使う
-            data.Players.Add( CreateDeployData( CHARACTER_TAG.PLAYER, "Player", PlayerPosition, Direction.FORWARD, ThinkingType.BASE ) );
+            data.Allies.Add( CreateDeployData( CHARACTER_TAG.ALLY,    "Ally",   AllyPosition,   Direction.FORWARD, ThinkingType.BASE ) );
             data.Enemies.Add( CreateDeployData( CHARACTER_TAG.ENEMY,  "Enemy",  EnemyPosition,  Direction.BACK,    ThinkingType.AGGERESSIVE ) );
 
             return data;
@@ -51,7 +51,7 @@ namespace Frontier.DebugTools.Battle
 
         private static CharacterDeployData CreateDeployData( CHARACTER_TAG tag, string name, Vector2Int position, Direction dir, ThinkingType thinkType )
         {
-            var status          = DefaultCharacterStatus.CreatePlayerStatus();
+            var status          = DefaultCharacterStatus.CreateAllyStatus();
             status.characterTag = tag;
             status.Name         = name;
 

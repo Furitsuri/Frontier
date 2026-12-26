@@ -41,11 +41,11 @@ namespace Frontier.FormTroop
 
             for( int i = 0; i < _employmentCandidates.Count; ++i )
             {
-                var player = _employmentCandidates[i].Character as Player;
-                NullCheck.AssertNotNull( player, nameof( player ) );
+                var ally = _employmentCandidates[i].Character as Ally;
+                NullCheck.AssertNotNull( ally, nameof( ally ) );
 
-                _troopEditPresenter.SetCost( i, player.RecruitLogic.Cost );
-                _troopEditPresenter.SetChecked( i, player.RecruitLogic.IsEmployed );
+                _troopEditPresenter.SetCost( i, ally.RecruitLogic.Cost );
+                _troopEditPresenter.SetChecked( i, ally.RecruitLogic.IsEmployed );
             }
 
             // 前回訪問時の雇用チェック状態を引き継いで反映
@@ -65,14 +65,14 @@ namespace Frontier.FormTroop
             // 雇用確定によって候補が0体になった場合は選択操作自体を受け付けない
             if( _employmentCandidates.Count == 0 ) { return false; }
 
-            var player = _employmentCandidates[_gridController.SelectedIndex].Character as Player;
-            NullCheck.AssertNotNull( player, nameof( player ) );
+            var ally = _employmentCandidates[_gridController.SelectedIndex].Character as Ally;
+            NullCheck.AssertNotNull( ally, nameof( ally ) );
 
             // 既に雇用チェックされている場合は雇用前の状態に戻すことができる
-            if( player.RecruitLogic.IsEmployed ) { return true; }
+            if( ally.RecruitLogic.IsEmployed ) { return true; }
 
             // 所持アニマが足りているかチェック
-            if( player.RecruitLogic.Cost <= _userDomain.Anima ) { return true; }
+            if( ally.RecruitLogic.Cost <= _userDomain.Anima ) { return true; }
 
             return false;
         }
@@ -87,10 +87,10 @@ namespace Frontier.FormTroop
         /// </summary>
         protected override bool IsSelectedToggled()
         {
-            var player = _employmentCandidates[_gridController.SelectedIndex].Character as Player;
-            NullCheck.AssertNotNull( player, nameof( player ) );
+            var ally = _employmentCandidates[_gridController.SelectedIndex].Character as Ally;
+            NullCheck.AssertNotNull( ally, nameof( ally ) );
 
-            return player.RecruitLogic.IsEmployed;
+            return ally.RecruitLogic.IsEmployed;
         }
 
         protected override bool AcceptConfirm( InputContext context )
@@ -98,27 +98,27 @@ namespace Frontier.FormTroop
             if( !base.AcceptConfirm( context ) ) { return false; }
 
             int index = _gridController.SelectedIndex;
-            var player = _employmentCandidates[index].Character as Player;
-            NullCheck.AssertNotNull( player, nameof( player ) );
+            var ally = _employmentCandidates[index].Character as Ally;
+            NullCheck.AssertNotNull( ally, nameof( ally ) );
 
             // 既に雇用チェックされている場合は所持アニマとユニットを雇用前の状態に戻す
-            if( player.RecruitLogic.IsEmployed )
+            if( ally.RecruitLogic.IsEmployed )
             {
-                player.RecruitLogic.SetEmployed( false );
-                _userDomain.AddAnima( player.RecruitLogic.Cost );
+                ally.RecruitLogic.SetEmployed( false );
+                _userDomain.AddAnima( ally.RecruitLogic.Cost );
             }
             else
             {
                 // 所持アニマチェック
-                if( _userDomain.Anima < player.RecruitLogic.Cost )　{　return false;　}
+                if( _userDomain.Anima < ally.RecruitLogic.Cost )　{　return false;　}
 
                 // 所持アニマを減算して雇用確定
-                _userDomain.AddAnima( - player.RecruitLogic.Cost );
-                player.RecruitLogic.SetEmployed( true );
+                _userDomain.AddAnima( - ally.RecruitLogic.Cost );
+                ally.RecruitLogic.SetEmployed( true );
             }
 
             // ユニットの表示を更新
-            _troopEditPresenter.SetChecked( index, player.RecruitLogic.IsEmployed );
+            _troopEditPresenter.SetChecked( index, ally.RecruitLogic.IsEmployed );
             // 雇用キャラクターの存在フラグを更新
             _isExistEmployedCharacter = IsExistEmployedCharacter();
 
@@ -145,7 +145,7 @@ namespace Frontier.FormTroop
         /// </summary>
         protected override int GetToggledCount()
         {
-            return _employmentCandidates.Count( c => ( c.Character as Player ).RecruitLogic.IsEmployed );
+            return _employmentCandidates.Count( c => ( c.Character as Ally ).RecruitLogic.IsEmployed );
         }
 
         /// <summary>
@@ -156,7 +156,7 @@ namespace Frontier.FormTroop
             var result = new List<int>();
             for( int i = 0; i < _employmentCandidates.Count; ++i )
             {
-                if( ( _employmentCandidates[i].Character as Player ).RecruitLogic.IsEmployed ) { result.Add( i ); }
+                if( ( _employmentCandidates[i].Character as Ally ).RecruitLogic.IsEmployed ) { result.Add( i ); }
             }
 
             return result;
@@ -169,8 +169,8 @@ namespace Frontier.FormTroop
         protected override int GetPendingAnimaDiff()
         {
             return -_employmentCandidates
-                .Where( c => ( c.Character as Player ).RecruitLogic.IsEmployed )
-                .Sum( c => ( c.Character as Player ).RecruitLogic.Cost );
+                .Where( c => ( c.Character as Ally ).RecruitLogic.IsEmployed )
+                .Sum( c => ( c.Character as Ally ).RecruitLogic.Cost );
         }
 
         protected override Action GetCommitCallback()
@@ -186,11 +186,11 @@ namespace Frontier.FormTroop
         {
             foreach( var candidate in _employmentCandidates )
             {
-                var player = candidate.Character as Player;
-                if( !player.RecruitLogic.IsEmployed ) { continue; }
+                var ally = candidate.Character as Ally;
+                if( !ally.RecruitLogic.IsEmployed ) { continue; }
 
-                _userDomain.AddAnima( player.RecruitLogic.Cost );
-                player.RecruitLogic.SetEmployed( false );
+                _userDomain.AddAnima( ally.RecruitLogic.Cost );
+                ally.RecruitLogic.SetEmployed( false );
             }
         }
 
@@ -208,14 +208,14 @@ namespace Frontier.FormTroop
             // 破棄済みキャラクターへ再アクセスしてしまう)
             for( int i = _employmentCandidates.Count - 1; i >= 0; --i )
             {
-                var player = _employmentCandidates[i].Character as Player;
-                NullCheck.AssertNotNull( player, nameof( player ) );
+                var ally = _employmentCandidates[i].Character as Ally;
+                NullCheck.AssertNotNull( ally, nameof( ally ) );
 
-                if( !player.RecruitLogic.IsEmployed ) { continue; }
+                if( !ally.RecruitLogic.IsEmployed ) { continue; }
 
                 // 自軍へ加入させた上で、表示用のキャラクターは不要になるため破棄する
-                _userDomain.RecruitMember( player.GetStatusRef );
-                player.Dispose();
+                _userDomain.RecruitMember( ally.GetStatusRef );
+                ally.Dispose();
 
                 _employmentCandidates.RemoveAt( i );
             }
@@ -231,9 +231,9 @@ namespace Frontier.FormTroop
         {
             foreach( var candidate in _employmentCandidates )
             {
-                var player = candidate.Character as Player;
-                NullCheck.AssertNotNull( player, nameof( player ) );
-                if( player.RecruitLogic.IsEmployed ) { return true; }
+                var ally = candidate.Character as Ally;
+                NullCheck.AssertNotNull( ally, nameof( ally ) );
+                if( ally.RecruitLogic.IsEmployed ) { return true; }
             }
 
             return false;

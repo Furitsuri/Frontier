@@ -117,8 +117,8 @@ namespace Frontier.Shop
 
             // アクティブ・パッシブのスキルを区別せず、味方が装備出来る全てのスキルから抽選する(敵専用のスキルは除く)
             var pool = new List<ShopItemRef>( ( int ) ActiveSkillID.NUM + ( int ) PassiveSkillID.NUM );
-            for ( int i = 0; i < ( int ) ActiveSkillID.NUM; ++i )  { if ( ActiveSkillsData.IsEquipableByAnyPlayer( ( ActiveSkillID ) i ) )   { pool.Add( ShopItemRef.FromActiveSkill( ( ActiveSkillID ) i ) ); } }
-            for ( int i = 0; i < ( int ) PassiveSkillID.NUM; ++i ) { if ( PassiveSkillsData.IsEquipableByAnyPlayer( ( PassiveSkillID ) i ) ) { pool.Add( ShopItemRef.FromPassiveSkill( ( PassiveSkillID ) i ) ); } }
+            for ( int i = 0; i < ( int ) ActiveSkillID.NUM; ++i )  { if ( ActiveSkillsData.IsEquipableByAnyAlly( ( ActiveSkillID ) i ) )     { pool.Add( ShopItemRef.FromActiveSkill( ( ActiveSkillID ) i ) ); } }
+            for ( int i = 0; i < ( int ) PassiveSkillID.NUM; ++i ) { if ( PassiveSkillsData.IsEquipableByAnyAlly( ( PassiveSkillID ) i ) )   { pool.Add( ShopItemRef.FromPassiveSkill( ( PassiveSkillID ) i ) ); } }
 
             var lineup = new List<ShopItemRef>();
             var stock  = new Dictionary<ShopItemRef, int>();

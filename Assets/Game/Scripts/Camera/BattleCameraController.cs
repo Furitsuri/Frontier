@@ -38,7 +38,7 @@ namespace Frontier
         [SerializeField] private AttackSequenceCameraHandler.Settings _attackSettings = new AttackSequenceCameraHandler.Settings();
         [Tooltip( "連携攻撃用のカメラ(渦巻きエフェクトの演出から、通常のカメラへ戻るまで)" )]
         [SerializeField] private CooperativeSequenceCameraHandler.Settings _cooperativeSettings = new CooperativeSequenceCameraHandler.Settings();
-        [Tooltip( "プレイヤー以外(敵・第三勢力)のスキル用のカメラが、寄り切るまでにかける秒数(寄る距離は攻撃対象選択中と同じ)" )]
+        [Tooltip( "味方以外(敵・第三勢力)のスキル用のカメラが、寄り切るまでにかける秒数(寄る距離は攻撃対象選択中と同じ)" )]
         [SerializeField] private float _npcSkillCameraDuration = 0.5f;
 
         private CooperativeFocusTintEffect _cooperativeFocusTint;  // 連携演出中、当事者以外の画面を連携のテーマカラーに染めるエフェクト(メインカメラに付けたもの)
@@ -279,7 +279,7 @@ namespace Frontier
         }
 
         /// <summary>
-        /// プレイヤー以外(敵・第三勢力)のスキル使用時に用いる、カメラの向きを保ったまま少しだけ寄るカメラ処理を生成します。
+        /// 味方以外(敵・第三勢力)のスキル使用時に用いる、カメラの向きを保ったまま少しだけ寄るカメラ処理を生成します。
         /// 寄る距離は攻撃対象選択中のカメラ距離と同じとし、寄り切るまでの時間はInspectorで設定した値を用います。
         /// </summary>
         public ISkillCameraProcess CreateNpcSkillCameraProcess( Character attacker, Character target )
