@@ -2487,8 +2487,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa8b95086e292cd448e8dc16b210e4d5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _bulletObject: {fileID: 0}
-  _attackHitSe: {fileID: 11400000, guid: fad9608e8d7009845b98e3eaae86e9c2, type: 2}
+  _bulletObject: {fileID: 4545720376183111277, guid: 1e4eb52eda4d763459f8bb06c188b8bc, type: 3}
+  _attackHitSe: {fileID: 11400000, guid: d953e49f22ffe67468b58dc765801d13, type: 2}
   _status:
     characterTag: 0
     characterIndex: 0
