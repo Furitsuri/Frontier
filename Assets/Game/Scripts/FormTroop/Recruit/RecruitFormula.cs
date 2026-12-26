@@ -36,6 +36,7 @@ namespace Frontier.FormTroop
             string[] names = new string[] { "Joseph", "Micky", "Mark", "Tarner" };
             statusData.status.Name = names[Random.Range( 0, 4 )];
 
+            statusData.status.characterTag   = CHARACTER_TAG.PLAYER;
             statusData.status.characterIndex = characterIndex;
             statusData.status.PrefabIndex    = unitTypeIndex;   // 生成に使用したプレハブのインデックスを保持しておく
 
@@ -50,6 +51,7 @@ namespace Frontier.FormTroop
             statusData.status.EquipSkills[1] = ActiveSkillID.DOUBLE_STRIKE;   // 同上
             statusData.status.EquipSkills[2] = ActiveSkillID.DASH_SLASH;      // 同上
             statusData.status.EquipSkills[3] = ActiveSkillID.JUMP_SLASH;      // 同上
+            statusData.status.RemoveUnequipableSkills();                      // 上記のうち、ユニットタイプの種別(ジョブ)では装備出来ないものを外す
 
             int employmentCost = CalcurateEmploymentCost( unitTypeIndex, statusData.status.Level, hpRandValue, atkRandValue, defRandValue, skillGaugeMaxRandValue, skillGaugeRecovRandValue );
 

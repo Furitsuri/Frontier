@@ -280,6 +280,7 @@ namespace Frontier.DebugTools.StageEditor
             // プレハブの番号は陣営ごとに別の一覧を指すため、陣営が変わる場合は先頭から選び直す
             _refParams.EditingCharacterTag = tag;
             _refParams.CharacterPrefab         = 0;
+            _refParams.ClearUnequipableSkills();
         }
 
         private void EnterNewPlacement()

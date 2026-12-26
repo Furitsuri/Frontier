@@ -104,8 +104,24 @@ namespace Frontier.Loaders
                 Character chara = _characterFactory.CreateCharacter( tag, prefabIndex, deployData );
                 if( null == chara ) { continue; }
 
+                WarnUnequipableSkills( chara.GetStatusRef );
+
                 _btlRtnCtrl.BtlCharaCdr.AddCharacterToList( chara, deployData.InitGridIndex, ( Direction ) deployData.InitDir );
             }
+        }
+
+        /// <summary>
+        /// 種別(ジョブ)の条件に合わないスキルが配置データに設定されている場合に、警告を出力します(装備は変更しません)
+        /// </summary>
+        private void WarnUnequipableSkills( in Status status )
+        {
+            var activeSkills  = new List<ActiveSkillID>();
+            var passiveSkills = new List<PassiveSkillID>();
+            status.CollectUnequipableSkills( activeSkills, passiveSkills );
+            if( activeSkills.Count + passiveSkills.Count <= 0 ) { return; }
+
+            Debug.LogWarning( $"[BattleFileLoader] 種別の条件では装備出来ないスキルが設定されています: Tag={status.characterTag} PrefabIndex={status.PrefabIndex} CharacterIndex={status.characterIndex} " +
+                $"スキル=[{string.Join( ", ", activeSkills )}] パッシブ=[{string.Join( ", ", passiveSkills )}]" );
         }
 
         /// <summary>

@@ -40,6 +40,7 @@ namespace Frontier.CharacterEdit
                 Constants.EQUIPABLE_ACTIVE_SKILL_MAX_NUM,
                 userDomain.ActiveSkillInventory.Select( e => new KeyValuePair<ActiveSkillID, int>( e.SkillID, e.Count ) ),
                 ActiveSkillsData.IsValidSkill,
+                id => ActiveSkillsData.IsEquipable( id, status ),
                 ActiveSkillID.NONE );
 
             Passive = new SkillEquipSlotGroup<PassiveSkillID>(
@@ -47,6 +48,7 @@ namespace Frontier.CharacterEdit
                 Constants.EQUIPABLE_PASSIVE_SKILL_MAX_NUM,
                 userDomain.PassiveSkillInventory.Select( e => new KeyValuePair<PassiveSkillID, int>( e.SkillID, e.Count ) ),
                 PassiveSkillsData.IsValidSkill,
+                id => PassiveSkillsData.IsEquipable( id, status ),
                 PassiveSkillID.NONE );
         }
 

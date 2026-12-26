@@ -14,6 +14,7 @@ namespace Frontier.Combat
         public struct Data
         {
             public string Name;                     // スキル名
+            public SkillEquipCondition EquipCondition;  // 装備出来る種別(ジョブ)の条件
             public int Cost;                        // 使用コスト
             public int MoraleChange;                // 使用後の、使用者の陣営の士気の変動値(正の値で上昇、負の値で下降)。シーケンスを伴わないスキル(防衛線等の布石・自己バフ)には未対応
             public SituationType SituationType;     // 使用出来る場面(自フェーズ・その他のフェーズ)
@@ -69,6 +70,8 @@ namespace Frontier.Combat
         private struct FileData
         {
             public string Name;
+            public string[] EquipablePlayers;   // 装備出来る味方の種別名(PLAYERS。"ALL"で全種別)
+            public string[] EquipableEnemies;   // 装備出来る敵の種別名(ENEMIES。"ALL"で全種別)
             public int Cost;
             public int MoraleChange;
             public int SituationType;
@@ -197,6 +200,7 @@ namespace Frontier.Combat
         static private void ApplyFileData( ref Data data, in FileData fdata )
         {
             data.Name               = fdata.Name;
+            data.EquipCondition     = new SkillEquipCondition( fdata.Name, fdata.EquipablePlayers, fdata.EquipableEnemies );
             data.Cost                = fdata.Cost;
             data.SituationType      = ( SituationType ) fdata.SituationType;
             data.ActionType          = ( ActionType ) fdata.ActionType;
@@ -282,6 +286,22 @@ namespace Frontier.Combat
         static public bool IsValidSkill( ActiveSkillID skillID )
         {
             return ActiveSkillID.NONE < skillID && skillID < ActiveSkillID.NUM;
+        }
+
+        /// <summary>
+        /// 指定のキャラクターが、種別(ジョブ)の条件において指定スキルを装備出来るかを返します。無効なID(未装備枠)の場合はfalseを返します。
+        /// </summary>
+        static public bool IsEquipable( ActiveSkillID skillID, in Status status )
+        {
+            return IsValidSkill( skillID ) && data[( int ) skillID].EquipCondition.IsEquipable( status );
+        }
+
+        /// <summary>
+        /// 味方のいずれかの種別が、指定スキルを装備出来るかを返します(falseの場合は敵専用のスキルです)
+        /// </summary>
+        static public bool IsEquipableByAnyPlayer( ActiveSkillID skillID )
+        {
+            return IsValidSkill( skillID ) && data[( int ) skillID].EquipCondition.IsEquipableByAnyPlayer;
         }
 
         /// <summary>

@@ -187,6 +187,9 @@ public class UserDomain
             CollectOverflowSkills( status.EquipSkills, Constants.EQUIPABLE_ACTIVE_SKILL_MAX_NUM, ActiveSkillsData.IsValidSkill, overflowActiveSkills );
             CollectOverflowSkills( status.PassiveSkills, Constants.EQUIPABLE_PASSIVE_SKILL_MAX_NUM, PassiveSkillsData.IsValidSkill, overflowPassiveSkills );
             status.EnsureSkillSlots();
+            // 種別(ジョブ)の条件により装備出来なくなったスキルも、外して所持スキルへ戻す
+            status.CollectUnequipableSkills( overflowActiveSkills, overflowPassiveSkills );
+            status.RemoveUnequipableSkills();
             Members[i] = status;
         }
         ActiveSkillInventory.Clear();

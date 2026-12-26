@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Frontier.Entities;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -17,6 +18,7 @@ namespace Frontier.Combat
         public struct Data
         {
             public string Name;                 // スキル名
+            public SkillEquipCondition EquipCondition;  // 装備出来る種別(ジョブ)の条件
             public int Cost;                    // 装備コスト(装備中はこの分だけスキルゲージの最大値が減少する)
             public PassiveEffect Effect;        // 効果(種類と強化段階ごとの効果量)
             public LocKey ExplainTextKey;       // スキル説明文のテキストキー
@@ -29,6 +31,8 @@ namespace Frontier.Combat
         private struct FileData
         {
             public string Name;
+            public string[] EquipablePlayers;   // 装備出来る味方の種別名(PLAYERS。"ALL"で全種別)
+            public string[] EquipableEnemies;   // 装備出来る敵の種別名(ENEMIES。"ALL"で全種別)
             public int Cost;
             public int EffectType;
             public PassiveEffect.GradeData[] Grades;
@@ -72,6 +76,7 @@ namespace Frontier.Combat
             {
                 var fdata = container.PassiveSkillsData[i];
                 data[i].Name            = fdata.Name;
+                data[i].EquipCondition  = new SkillEquipCondition( fdata.Name, fdata.EquipablePlayers, fdata.EquipableEnemies );
                 data[i].Cost            = fdata.Cost;
                 data[i].Effect          = new PassiveEffect( ( PassiveEffectType ) fdata.EffectType, fdata.Grades );
                 data[i].ExplainTextKey  = ParseExplainTextKey( fdata.ExplainTextKey );
@@ -96,6 +101,22 @@ namespace Frontier.Combat
         static public bool IsValidSkill( PassiveSkillID skillID )
         {
             return PassiveSkillID.NONE < skillID && skillID < PassiveSkillID.NUM;
+        }
+
+        /// <summary>
+        /// 指定のキャラクターが、種別(ジョブ)の条件において指定スキルを装備出来るかを返します。無効なID(未装備枠)の場合はfalseを返します。
+        /// </summary>
+        static public bool IsEquipable( PassiveSkillID skillID, in Status status )
+        {
+            return IsValidSkill( skillID ) && data[( int ) skillID].EquipCondition.IsEquipable( status );
+        }
+
+        /// <summary>
+        /// 味方のいずれかの種別が、指定スキルを装備出来るかを返します(falseの場合は敵専用のスキルです)
+        /// </summary>
+        static public bool IsEquipableByAnyPlayer( PassiveSkillID skillID )
+        {
+            return IsValidSkill( skillID ) && data[( int ) skillID].EquipCondition.IsEquipableByAnyPlayer;
         }
 
         /// <summary>

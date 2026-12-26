@@ -21,17 +21,20 @@ namespace Frontier.CharacterEdit
         private readonly Dictionary<TSkillID, int> _originalCounts;
         private readonly Dictionary<TSkillID, int> _tentativeCounts;
         private readonly Func<TSkillID, bool> _isValidSkill;
+        private readonly Func<TSkillID, bool> _isEquipable;
         private readonly TSkillID _none;
 
         /// <param name="equippedSlots">現在の装備構成(複製して保持するため、元の配列は書き換えません)</param>
         /// <param name="slotNum">枠数。equippedSlotsの要素数が一致しない場合は、不足分を未装備で補完します</param>
         /// <param name="inventory">現在の所持数(スキルIDと所持数の組)</param>
         /// <param name="isValidSkill">有効なスキルIDかどうかの判定</param>
+        /// <param name="isEquipable">装備するキャラクターが、種別(ジョブ)の条件において装備出来るスキルかどうかの判定</param>
         /// <param name="none">未装備を表す値</param>
         public SkillEquipSlotGroup( TSkillID[] equippedSlots, int slotNum, IEnumerable<KeyValuePair<TSkillID, int>> inventory,
-                                    Func<TSkillID, bool> isValidSkill, TSkillID none )
+                                    Func<TSkillID, bool> isValidSkill, Func<TSkillID, bool> isEquipable, TSkillID none )
         {
             _isValidSkill   = isValidSkill;
+            _isEquipable    = isEquipable;
             _none           = none;
 
             _tentativeSlots = new TSkillID[slotNum];
@@ -101,13 +104,21 @@ namespace Frontier.CharacterEdit
         }
 
         /// <summary>
-        /// 指定スキルを指定枠へ装備出来るかを返します。在庫が無い場合、既にその枠に装備されている場合、
+        /// 指定スキルを、枠を問わず選択出来る状態かを返します。在庫が無い場合、及びキャラクターの種別(ジョブ)が装備条件に合わない場合は選択出来ません。
+        /// </summary>
+        public bool IsAvailable( TSkillID skillID )
+        {
+            return 0 < GetTentativeCount( skillID ) && _isEquipable( skillID );
+        }
+
+        /// <summary>
+        /// 指定スキルを指定枠へ装備出来るかを返します。選択出来ない状態の場合(IsAvailable参照)、既にその枠に装備されている場合、
         /// 及び他の枠に同一スキルを装備済みの場合は装備出来ません。
         /// </summary>
         public bool CanEquip( int slotIndex, TSkillID skillID )
         {
             if ( !_isValidSkill( skillID ) ) { return false; }
-            if ( GetTentativeCount( skillID ) <= 0 ) { return false; }
+            if ( !IsAvailable( skillID ) ) { return false; }
             if ( IdComparer.Equals( _tentativeSlots[slotIndex], skillID ) ) { return false; }
             if ( IsEquippedInOtherSlot( skillID, slotIndex ) ) { return false; }
 

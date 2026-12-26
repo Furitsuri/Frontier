@@ -263,7 +263,7 @@ namespace Frontier.DebugTools.StageEditor
 
                 return new List<CharacterParamDescriptor>
                 {
-                    new CharacterParamDescriptor( 0, maxPrefab,   () => CharacterPrefab,              v => CharacterPrefab              = v ),
+                    new CharacterParamDescriptor( 0, maxPrefab,   () => CharacterPrefab,              v => { CharacterPrefab = v; ClearUnequipableSkills(); } ),
                     new CharacterParamDescriptor( 1, 99,          () => CharacterLevel,               v => CharacterLevel               = v ),
                     new CharacterParamDescriptor( 1, 9999,        () => CharacterMaxHP,               v => CharacterMaxHP               = v ),
                     new CharacterParamDescriptor( 0, 999,         () => CharacterAtk,                 v => CharacterAtk                 = v ),
@@ -281,14 +281,38 @@ namespace Frontier.DebugTools.StageEditor
                     // InitGridIndex はカーソル位置から自動設定されるため読み取り専用(Sub3/Sub4 は無効)
                     new CharacterParamDescriptor( int.MaxValue, int.MinValue, () => CharacterInitGridIndex, v => { } ),
                     new CharacterParamDescriptor( 0, 3,           () => CharacterInitDir,             v => CharacterInitDir             = v ),
-                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill1,          v => CharacterSkill1              = v ),
-                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill2,          v => CharacterSkill2              = v ),
-                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill3,          v => CharacterSkill3              = v ),
-                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill4,          v => CharacterSkill4              = v ),
-                    new CharacterParamDescriptor( passiveMin, passiveMax, () => CharacterPassive1,    v => CharacterPassive1            = v ),
-                    new CharacterParamDescriptor( passiveMin, passiveMax, () => CharacterPassive2,    v => CharacterPassive2            = v ),
+                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill1,          v => CharacterSkill1              = v, IsActiveSkillSelectable ),
+                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill2,          v => CharacterSkill2              = v, IsActiveSkillSelectable ),
+                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill3,          v => CharacterSkill3              = v, IsActiveSkillSelectable ),
+                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill4,          v => CharacterSkill4              = v, IsActiveSkillSelectable ),
+                    new CharacterParamDescriptor( passiveMin, passiveMax, () => CharacterPassive1,    v => CharacterPassive1            = v, IsPassiveSkillSelectable ),
+                    new CharacterParamDescriptor( passiveMin, passiveMax, () => CharacterPassive2,    v => CharacterPassive2            = v, IsPassiveSkillSelectable ),
                 };
             }
+
+            /// <summary>
+            /// 編集中の種別の条件では装備出来ないスキルを、未装備に戻します(陣営・Prefab の変更時に使います)
+            /// </summary>
+            public void ClearUnequipableSkills()
+            {
+                CharacterSkill1   = IsActiveSkillSelectable( CharacterSkill1 )    ? CharacterSkill1   : ( int ) ActiveSkillID.NONE;
+                CharacterSkill2   = IsActiveSkillSelectable( CharacterSkill2 )    ? CharacterSkill2   : ( int ) ActiveSkillID.NONE;
+                CharacterSkill3   = IsActiveSkillSelectable( CharacterSkill3 )    ? CharacterSkill3   : ( int ) ActiveSkillID.NONE;
+                CharacterSkill4   = IsActiveSkillSelectable( CharacterSkill4 )    ? CharacterSkill4   : ( int ) ActiveSkillID.NONE;
+                CharacterPassive1 = IsPassiveSkillSelectable( CharacterPassive1 ) ? CharacterPassive1 : ( int ) PassiveSkillID.NONE;
+                CharacterPassive2 = IsPassiveSkillSelectable( CharacterPassive2 ) ? CharacterPassive2 : ( int ) PassiveSkillID.NONE;
+            }
+
+            /// <summary>編集中の種別で選べるアクティブスキル(未装備を含む)かを返します</summary>
+            private bool IsActiveSkillSelectable( int skillID )
+                => skillID == ( int ) ActiveSkillID.NONE || ActiveSkillsData.IsEquipable( ( ActiveSkillID ) skillID, EditingCharacterType );
+
+            /// <summary>編集中の種別で選べるパッシブスキル(未装備を含む)かを返します</summary>
+            private bool IsPassiveSkillSelectable( int skillID )
+                => skillID == ( int ) PassiveSkillID.NONE || PassiveSkillsData.IsEquipable( ( PassiveSkillID ) skillID, EditingCharacterType );
+
+            /// <summary>編集中の種別(陣営・Prefab)のみを設定したステータス(装備条件の判定用)</summary>
+            private Status EditingCharacterType => new Status { characterTag = EditingCharacterTag, PrefabIndex = CharacterPrefab };
 
             public int GetCharacterParamValue( int index )
             {
@@ -322,14 +346,14 @@ namespace Frontier.DebugTools.StageEditor
 
             /// <summary>
             /// パラメータの表示用文字列を返します。
-            /// Prefab は ENEMIES の enum 名、InitDir は Direction の enum 名、Skill1~4 は ActiveSkillID の enum 名で返します。
+            /// Prefab は PLAYERS・ENEMIES(編集中の陣営の種別) の enum 名、InitDir は Direction の enum 名、Skill1~4 は ActiveSkillID の enum 名で返します。
             /// 現在の設定では無効なパラメータ(IsCharacterParamEnabled 参照)は "-" を返します。
             /// </summary>
             public string GetCharacterParamDisplayString( int index )
             {
                 if ( !IsCharacterParamEnabled( index ) ) return "-";
                 if ( index == ( int ) EditorCharacterParamTag.INTERCEPT_TYPE ) return ( ( InterceptType ) CharacterInterceptType ).ToString();
-                if ( index == ( int ) EditorCharacterParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.ENEMY ? ( ( ENEMIES ) CharacterPrefab ).ToString() : $"{EditingCharacterTag}_{CharacterPrefab}";
+                if ( index == ( int ) EditorCharacterParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.PLAYER ? ( ( PLAYERS ) CharacterPrefab ).ToString() : ( ( ENEMIES ) CharacterPrefab ).ToString();
                 if ( index == ( int ) EditorCharacterParamTag.THINK_TYPE  ) return ( ( ThinkingType ) CharacterThinkType ).ToString();
                 if ( index == ( int ) EditorCharacterParamTag.INIT_DIR    ) return ( ( Direction ) CharacterInitDir ).ToString();
                 if ( index == ( int ) EditorCharacterParamTag.SKILL_1  ) return ( ( ActiveSkillID ) CharacterSkill1 ).ToString();

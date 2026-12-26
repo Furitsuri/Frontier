@@ -15,8 +15,12 @@ namespace Frontier.DebugTools.StageEditor
         public Func<int> Getter     { get; }
         public Action<int> Setter   { get; }
 
-        public CharacterParamDescriptor( int min, int max, Func<int> getter, Action<int> setter )
+        // 範囲内の値のうち、選択出来る値かどうかの判定(nullの場合は範囲内の全ての値を選択出来る)
+        private readonly Func<int, bool> _isSelectable;
+
+        public CharacterParamDescriptor( int min, int max, Func<int> getter, Action<int> setter, Func<int, bool> isSelectable = null )
         {
+            _isSelectable = isSelectable;
             Min     = min;
             Max     = max;
             Getter  = getter;
@@ -24,15 +28,32 @@ namespace Frontier.DebugTools.StageEditor
         }
 
         /// <summary>
-        /// 値を指定量だけ増減させます(範囲内に収めます)
+        /// 値を指定量だけ増減させます(範囲内に収めます)。
+        /// 選択出来ない値がある項目の場合は、増減の方向にある最も近い選択出来る値へ変更します(無ければ変更しません)
         /// </summary>
         public void Add( int amount )
         {
+            if ( _isSelectable != null )
+            {
+                if ( TryFindSelectable( Math.Sign( amount ), out int value ) ) { Setter( value ); }
+                return;
+            }
+
             Setter( Math.Clamp( Getter() + amount, Min, Max ) );
         }
 
-        public bool CanDecrease() => Min < Getter();
-        public bool CanIncrease() => Getter() < Max;
+        public bool CanDecrease() => _isSelectable != null ? TryFindSelectable( -1, out _ ) : Min < Getter();
+        public bool CanIncrease() => _isSelectable != null ? TryFindSelectable( 1, out _ ) : Getter() < Max;
+
+        private bool TryFindSelectable( int direction, out int value )
+        {
+            for ( value = Getter() + direction; direction != 0 && Min <= value && value <= Max; value += direction )
+            {
+                if ( _isSelectable( value ) ) { return true; }
+            }
+
+            return false;
+        }
     }
 }
 

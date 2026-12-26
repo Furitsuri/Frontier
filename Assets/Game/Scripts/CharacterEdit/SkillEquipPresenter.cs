@@ -277,9 +277,9 @@ namespace Frontier.CharacterEdit
 
         /// <summary>
         /// 右側の所持スキル一覧の指定行を選択不可(グレー表示)にすべきかどうかを判定します。
-        /// 編集中の枠がある場合はその枠へ装備出来ないスキル(所持数0、既にその枠に装備されている、
+        /// 編集中の枠がある場合はその枠へ装備出来ないスキル(所持数0、種別(ジョブ)が装備条件に合わない、既にその枠に装備されている、
         /// 他の枠に同一スキルを装備済み、パッシブスキルの装備コストが足りない等。SkillEquipSlotGroup.CanEquip、SkillEquipContext.CanEquipPassive参照)、
-        /// 編集中でない場合は所持数が0のスキルを選択不可とします。
+        /// 編集中でない場合は所持数が0、または種別(ジョブ)が装備条件に合わないスキルを選択不可とします(SkillEquipSlotGroup.IsAvailable参照)。
         /// </summary>
         private bool IsRightRowUnavailable( int listIndex )
         {
@@ -288,12 +288,12 @@ namespace Frontier.CharacterEdit
             if ( _rightListType == SkillSlotType.PASSIVE )
             {
                 var skillID = _rightPassiveIds[listIndex];
-                return isEditing ? !_context.CanEquipPassive( slotIndex, skillID ) : _context.Passive.GetTentativeCount( skillID ) <= 0;
+                return isEditing ? !_context.CanEquipPassive( slotIndex, skillID ) : !_context.Passive.IsAvailable( skillID );
             }
             else
             {
                 var skillID = _rightActiveIds[listIndex];
-                return isEditing ? !_context.Active.CanEquip( slotIndex, skillID ) : _context.Active.GetTentativeCount( skillID ) <= 0;
+                return isEditing ? !_context.Active.CanEquip( slotIndex, skillID ) : !_context.Active.IsAvailable( skillID );
             }
         }
 

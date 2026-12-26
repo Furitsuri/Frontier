@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Frontier.Combat;
 using Frontier.Loaders;
@@ -118,6 +119,31 @@ namespace Frontier.Entities
 
             PackSkillSlots( EquipSkills, ActiveSkillsData.IsValidSkill, ActiveSkillID.NONE );
             PackSkillSlots( PassiveSkills, PassiveSkillsData.IsValidSkill, PassiveSkillID.NONE );
+        }
+
+        /// <summary>
+        /// 装備中のスキルのうち、このキャラクターの種別(ジョブ)では装備出来ないものを、指定のリストへ追加します(装備は変更しません)。
+        /// </summary>
+        public void CollectUnequipableSkills( List<ActiveSkillID> activeSkills, List<PassiveSkillID> passiveSkills )
+        {
+            foreach( var skillID in EquipSkills )
+            {
+                if( ActiveSkillsData.IsValidSkill( skillID ) && !ActiveSkillsData.IsEquipable( skillID, this ) ) { activeSkills.Add( skillID ); }
+            }
+            foreach( var skillID in PassiveSkills )
+            {
+                if( PassiveSkillsData.IsValidSkill( skillID ) && !PassiveSkillsData.IsEquipable( skillID, this ) ) { passiveSkills.Add( skillID ); }
+            }
+        }
+
+        /// <summary>
+        /// 装備中のスキルのうち、このキャラクターの種別(ジョブ)では装備出来ないものを外します(空いた枠は詰めます)。
+        /// </summary>
+        public void RemoveUnequipableSkills()
+        {
+            var status = this;  // 構造体のthisはラムダ式から参照出来ないため、複製を用いる
+            PackSkillSlots( EquipSkills, skillID => ActiveSkillsData.IsEquipable( skillID, status ), ActiveSkillID.NONE );
+            PackSkillSlots( PassiveSkills, skillID => PassiveSkillsData.IsEquipable( skillID, status ), PassiveSkillID.NONE );
         }
 
         /// <summary>

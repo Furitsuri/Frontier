@@ -1,4 +1,5 @@
-﻿using Frontier.Sound;
+﻿using Frontier.Entities;
+using Frontier.Sound;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -155,5 +156,23 @@ namespace Frontier.Registries
         public SoundEffectData UiGridCursorSe => _uiGridCursorSe;
         public SoundEffectData UiConfirmSe => _uiConfirmSe;
         public SoundEffectData UiCancelSe => _uiCancelSe;
+
+        private void OnEnable()
+        {
+            ValidateCharacterTypeNum( _playerGameObjects, ( int ) PLAYERS.NUM, nameof( PLAYERS ) );
+            ValidateCharacterTypeNum( _enemyGameObjects, ( int ) ENEMIES.NUM, nameof( ENEMIES ) );
+        }
+
+        /// <summary>
+        /// キャラクターのプレハブの登録数が、種別のenumの数と一致しているかを検証します。
+        /// 種別の番号(Status.PrefabIndex)はプレハブの並び順とenumの値の両方を指すため、食い違うとスキルの装備条件等が別の種別として判定されます
+        /// (数が同じまま並び順だけが異なる場合は検出出来ません)
+        /// </summary>
+        private void ValidateCharacterTypeNum( GameObject[] prefabs, int typeNum, string enumName )
+        {
+            if( prefabs == null || prefabs.Length == typeNum ) { return; }
+
+            Debug.LogError( $"[PrefabRegistry] キャラクターのプレハブの登録数({prefabs.Length})が、種別のenum {enumName} の数({typeNum})と一致していません。" );
+        }
     }
 }
