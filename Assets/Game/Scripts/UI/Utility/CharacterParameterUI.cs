@@ -15,6 +15,8 @@ namespace Frontier.UI
         [SerializeField] public int _layerMaskIndex = 0;
         [SerializeField] public float _cameraAngleY;
         [SerializeField] public float BlinkingDuration;
+        [Tooltip( "レベルの表示。未設定のウィンドウでは何も表示しません" )]
+        [SerializeField] public TextMeshProUGUI TMPLevelValue;
         [SerializeField] public TextMeshProUGUI TMPMaxHPValue;
         [SerializeField] public TextMeshProUGUI TMPCurHPValue;
         [SerializeField] public TextMeshProUGUI TMPAtkValue;

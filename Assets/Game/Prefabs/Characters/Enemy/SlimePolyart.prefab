@@ -435,6 +435,7 @@ MonoBehaviour:
     Def: 0
     moveRange: 0
     jumpForce: 0
+    minAttackRange: 0
     maxAttackRange: 0
     maxSkillGauge: 0
     CurSkillGauge: 0

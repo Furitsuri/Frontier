@@ -389,6 +389,11 @@ public class CharacterParameterPresenter : PhasePresenterBase
         _parameterUI.TMPMovValue.text           = $"{status.moveRange}";
         _parameterUI.TMPJmpValue.text           = $"{status.jumpForce}";
 
+        if( null != _parameterUI.TMPLevelValue )
+        {
+            _parameterUI.TMPLevelValue.text = $"{status.Level}";
+        }
+
         if( null != _parameterUI.TMPExpValue )
         {
             _parameterUI.TMPExpValue.text = LevelExpData.IsMaxLevel( status.Level )
