@@ -292,7 +292,7 @@
         },
         {
             "Name": "FIRE_BALL",
-            "EquipablePlayers": [ "ALL" ],
+            "EquipablePlayers": [ "CAT_MAGE" ],
             "EquipableEnemies": [ "ALL" ],
             "Cost": 3,
             "MoraleChange": 0,
