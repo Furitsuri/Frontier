@@ -312,6 +312,30 @@
             "Param3": null,
             "Param4": null,
             "ExplainTextKey": "EXPL_SKILL_NUISANCE_SWORD"
+        },
+        {
+            "Name": "WIND_BLADE",
+            "Cost": 3,
+            "MoraleChange": 0,
+            "SituationType": 0,
+            "ActionType": 2,
+            "Flags": 8,
+            "Duration": 0,
+            "RangeShape": 1,
+            "RangeValue": 5,
+            "IsAdjustableRange": 0,
+            "TargetingMode": 2,
+            "TargetingRange": -1,
+            "IsMovingSkill": 0,
+            "IsCooperative": 1,
+            "AddAtkMag": 0,
+            "AddDefMag": 0,
+            "AddAtkNum": 0,
+            "Param1": 0.2,
+            "Param2": null,
+            "Param3": null,
+            "Param4": null,
+            "ExplainTextKey": "EXPL_SKILL_WIND_BLADE"
         }
     ]
 }

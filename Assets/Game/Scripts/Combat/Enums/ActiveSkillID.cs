@@ -18,6 +18,7 @@
         TRAP,
         FIRE_BALL,
         NUISANCE_SWORD,
+        WIND_BLADE,
 
         NUM,
     }

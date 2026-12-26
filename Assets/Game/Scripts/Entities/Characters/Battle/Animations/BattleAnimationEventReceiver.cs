@@ -20,6 +20,7 @@ namespace Frontier.Entities
 
 
         public bool IsAttacked { get; set; } = false;                               // 攻撃対象にダメージを与えたか
+        public bool IsAttackTimingReached { get; set; } = false;                    // 攻撃アニメーションの攻撃のタイミング(近接は当たる瞬間、遠隔は弾を撃つ瞬間)に達したか。攻撃対象の設定の有無を問わない
         public bool IsMagicCast { get; set; } = false;                              // 魔法の発動タイミング(CastMagicOnAnimEvent)に達したか
         public int AtkRemainingNum { get; private set; } = 0;                       // 攻撃シーケンスにおける残り攻撃回数
 
@@ -79,6 +80,8 @@ namespace Frontier.Entities
         /// </summary>
         public void FireBulletOnAnimEvent()
         {
+            IsAttackTimingReached = true;
+
             if( _readOnlyBullet.Value == null || _readOnlyBattleLogic.Value.GetOpponent() == null ) { return; }
 
             _readOnlyBullet.Value.gameObject.SetActive( true );
@@ -137,6 +140,8 @@ namespace Frontier.Entities
         /// </summary>
         public void AttackOpponentOnAnimEvent()
         {
+            IsAttackTimingReached = true;
+
             HitAttackTargets();
 
             // 近接攻撃の複数回攻撃では、攻撃が当たった時点で次の攻撃へ移る(相手が倒れた場合は攻撃を終える)

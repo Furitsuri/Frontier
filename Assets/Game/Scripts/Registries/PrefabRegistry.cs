@@ -65,6 +65,7 @@ namespace Frontier.Registries
         [SerializeField] public GameObject TauntEffectPrefab;           // 挑発の対象に出すエフェクト用プレハブ(Timeline上のEffectEventMarkerで挑発状態の付与タイミングを指定)
         [SerializeField] public GameObject FireBallPrefab;              // 火球の弾のプレハブ(FireBallコンポーネントを持つ)
         [SerializeField] public GameObject FireBallExplosionEffectPrefab; // 火球の着弾時の爆発エフェクト用プレハブ(Timeline上のEffectEventMarkerでダメージのタイミングを指定)
+        [SerializeField] public GameObject WindBladePrefab;             // 風刃の刃のプレハブ(LinearBulletコンポーネントを持つ。進行方向はZ軸の正方向)
         [SerializeField] public GameObject LifeDrainEffectPrefab;       // HPを吸い取られる相手に出すエフェクト用プレハブ(Timeline上のEffectEventMarkerでHPを減らすタイミングを指定。吸い取った生気はParticleHomingで使用者へ引き寄せる)
         [SerializeField] public GameObject LifeDrainAbsorbEffectPrefab; // HPを吸い取っている間、使用者に出すエフェクト用プレハブ
 
@@ -74,6 +75,7 @@ namespace Frontier.Registries
         [SerializeField] private SoundEffectData _healApplySe;          // 回復を適用した瞬間(HealEffectPrefabのEffectEventMarker)の効果音
         [SerializeField] private SoundEffectData _fireBallLaunchSe;     // 火球を撃ち出した際の効果音
         [SerializeField] private SoundEffectData _fireBallExplosionSe;  // 火球が着弾して爆発した際の効果音(FireBallExplosionEffectPrefabの再生開始時)
+        [SerializeField] private SoundEffectData _windBladeSe;          // 風刃を放った際の効果音
         [SerializeField] private SoundEffectData _tauntSe;              // 挑発の発動時の効果音。TauntEffectPrefabの挑発の適用タイミングに、2度目の打撃が重なる
         [SerializeField] private SoundEffectData _lifeDrainSe;          // 自陣営のHPを吸い取る際の効果音(LifeDrainEffectPrefabの再生開始時に1回のみ)
         [SerializeField] private SoundEffectData _buildUpSe;            // ビルドアップの発動時(自己バフの演出の表示時)の効果音
@@ -132,6 +134,7 @@ namespace Frontier.Registries
         public SoundEffectData HealApplySe => _healApplySe;
         public SoundEffectData FireBallLaunchSe => _fireBallLaunchSe;
         public SoundEffectData FireBallExplosionSe => _fireBallExplosionSe;
+        public SoundEffectData WindBladeSe => _windBladeSe;
         public SoundEffectData TauntSe => _tauntSe;
         public SoundEffectData LifeDrainSe => _lifeDrainSe;
         public SoundEffectData BuildUpSe => _buildUpSe;

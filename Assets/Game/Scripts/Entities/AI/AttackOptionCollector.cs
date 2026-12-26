@@ -327,7 +327,7 @@ namespace Frontier.Entities.Ai
                 ActiveSkillID skillID = owner.GetEquipSkillID( i );
                 if( !ActiveSkillsData.IsValidSkill( skillID ) ) { continue; }
 
-                // 予兆を伴うスキル(移動を伴う攻撃・一定範囲への攻撃)は、前のフェーズの終了時に予約した場合のみ使用し、その場の判断では使用しない
+                // 予兆を伴うスキル(移動を伴う攻撃・一定範囲や直線状の範囲への攻撃)は、前のフェーズの終了時に予約した場合のみ使用し、その場の判断では使用しない
                 if( ActiveSkillsData.IsTelegraphedSkill( skillID ) ) { continue; }
 
                 var skillData = ActiveSkillsData.data[( int ) skillID];

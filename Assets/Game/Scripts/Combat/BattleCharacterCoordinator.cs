@@ -751,7 +751,7 @@ namespace Frontier.Battle
 
         /// <summary>
         /// attacker が target を攻撃した場合の結果を予測します。
-        /// 他のキャラクターの状態に左右される効果(自陣営から吸い取ったHPによる攻撃力の加算)も含めるため、
+        /// 他のキャラクターの状態に左右される効果(自陣営から吸い取ったHPによる攻撃力の加算、手前の相手を貫通することによる攻撃力倍率の低下)も含めるため、
         /// AttackForecasterを直接使用せず、こちらを使用してください
         /// </summary>
         /// <param name="useSkillID">攻撃時に使用するスキル。ActiveSkillID.NONEの場合は現在の状態(適用中のスキル)のまま予測します</param>
@@ -764,7 +764,34 @@ namespace Frontier.Battle
                 addAtk = LifeDrainForecaster.ConvertToAtk( ForecastLifeDrains( attacker, drainSkillID ), drainSkillID );
             }
 
-            return AttackForecaster.Forecast( attacker, target, useSkillID, addAtk, targetUseSkillID );
+            float addAtkMag = 0f;
+            if( TryGetUsingSkill( attacker, useSkillID, ActiveSkillsData.IsPierceFalloffSkill, out var pierceSkillID ) )
+            {
+                addAtkMag = -ActiveSkillsData.data[( int ) pierceSkillID].PierceAtkMagFalloff * CountPiercedOpponents( attacker, target );
+            }
+
+            return AttackForecaster.Forecast( attacker, target, useSkillID, addAtk, targetUseSkillID, addAtkMag );
+        }
+
+        /// <summary>
+        /// 直線状に貫通する攻撃が、targetに当たるまでに貫通する相手の数(attackerとtargetの間の直線上にいる、attackerの敵対勢力の数)を求めます。
+        /// MEMO : 直線状の攻撃は間の相手全員に当たるため、攻撃対象の一覧を受け取らなくても、位置関係のみで何体目に当たるかが決まります
+        /// </summary>
+        private int CountPiercedOpponents( Character attacker, Character target )
+        {
+            int attackerTile    = attacker.BattleParams.TmpParam.CurrentTileIndex;
+            int targetTile      = target.BattleParams.TmpParam.CurrentTileIndex;
+            int distance        = _stgCtrl.CalculateTotalRange( attackerTile, targetTile );
+            var isOpponent      = BattleLogicBase.IsOpponentFaction[( int ) attacker.GetStatusRef.characterTag];
+
+            return _characterDict.GetAllCharacters().Count( chara =>
+            {
+                if( chara == target || !isOpponent( chara.GetStatusRef.characterTag ) ) { return false; }
+
+                // attackerとtargetは同じ行または列にいるため、経由しても距離が変わらないタイルは、間の直線上のタイルのみとなる
+                int tile = chara.BattleParams.TmpParam.CurrentTileIndex;
+                return _stgCtrl.CalculateTotalRange( attackerTile, tile ) + _stgCtrl.CalculateTotalRange( tile, targetTile ) == distance;
+            } );
         }
 
         /// <summary>
@@ -812,10 +839,18 @@ namespace Frontier.Battle
         /// </summary>
         private static bool TryGetLifeDrainSkill( Character user, ActiveSkillID useSkillID, out ActiveSkillID skillID )
         {
+            return TryGetUsingSkill( user, useSkillID, ActiveSkillsData.IsLifeDrainSkill, out skillID );
+        }
+
+        /// <summary>
+        /// 装備中のスキルのうち、適用中、またはこれから使用する(useSkillID)、条件に合うスキルを取得します
+        /// </summary>
+        private static bool TryGetUsingSkill( Character user, ActiveSkillID useSkillID, Func<ActiveSkillID, bool> predicate, out ActiveSkillID skillID )
+        {
             for( int i = 0; i < Constants.EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
             {
                 skillID = user.GetEquipSkillID( i );
-                if( !ActiveSkillsData.IsLifeDrainSkill( skillID ) ) { continue; }
+                if( !predicate( skillID ) ) { continue; }
                 if( skillID == useSkillID || user.BattleParams.IsSkillApplied( skillID ) ) { return true; }
             }
 

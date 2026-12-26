@@ -55,6 +55,11 @@ namespace Frontier.Combat
             /// 自陣営のHPを吸い取るスキル(SkillBitFlag.LIFE_DRAIN)が、攻撃力1に変換するために必要なHPの量。汎用パラメータ2を用います
             /// </summary>
             public int LifeDrainHpPerAtk => ( int ) Param2;
+
+            /// <summary>
+            /// 相手を貫通する度に威力が下がるスキル(SkillBitFlag.PIERCE_FALLOFF)の、1体貫通する毎に下がる攻撃力倍率。汎用パラメータ1を用います
+            /// </summary>
+            public float PierceAtkMagFalloff => Param1;
         }
 
         // JsonUtility.FromJson()によるJSONデシリアライズでのみ値が設定されるフィールドのため、
@@ -111,6 +116,7 @@ namespace Frontier.Combat
                 { ActiveSkillID.DASH_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<DashSlashSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.JUMP_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<JumpSlashSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.NUISANCE_SWORD, ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<NuisanceSwordSA>( new object[] { owner, targets }, false ) },
+                { ActiveSkillID.WIND_BLADE,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<WindBladeSA>( new object[] { owner, targets }, false ) },
             };
 
         // MEMO : TargetingMode.PART_OF_RANGEのスキルの実行処理です。生成する型をPartOfRangeSABase(の派生)に限定するため、別の表としています。
@@ -359,7 +365,7 @@ namespace Frontier.Combat
 
         /// <summary>
         /// NPCが使用する際に、前のフェーズの終了時点で使用を予約し、その範囲を予兆として表示する攻撃スキルであるかを判定します。
-        /// 移動を伴う攻撃スキル(ダッシュ斬り・ジャンプ斬り等)と、一定の範囲(PART_OF_RANGE)を対象とする攻撃スキルが該当します。
+        /// 移動を伴う攻撃スキル(ダッシュ斬り・ジャンプ斬り等)と、一定の範囲(PART_OF_RANGE)・向きに沿った直線(DIRECTIONAL)を対象とする攻撃スキルが該当します。
         /// NPCはこれらのスキルを、予約を経ずにその場の判断で使用することはありません
         /// </summary>
         static public bool IsTelegraphedSkill( ActiveSkillID skillID )
@@ -369,7 +375,7 @@ namespace Frontier.Combat
             var skillData = data[( int ) skillID];
             if( ActionType.ATTACK != skillData.ActionType ) { return false; }
 
-            return skillData.IsMovingSkill || IsPartOfRangeSkill( skillID );
+            return skillData.IsMovingSkill || IsPartOfRangeSkill( skillID ) || TargetingMode.DIRECTIONAL == skillData.TargetingMode;
         }
 
         /// <summary>
@@ -401,6 +407,14 @@ namespace Frontier.Combat
         static public bool IsLifeDrainSkill( ActiveSkillID skillID )
         {
             return IsValidSkill( skillID ) && Methods.HasAnyFlag( data[( int ) skillID].Flags, SkillBitFlag.LIFE_DRAIN );
+        }
+
+        /// <summary>
+        /// 直線状の攻撃が相手を貫通する度に、攻撃力倍率が下がるスキルであるかを判定します
+        /// </summary>
+        static public bool IsPierceFalloffSkill( ActiveSkillID skillID )
+        {
+            return IsValidSkill( skillID ) && Methods.HasAnyFlag( data[( int ) skillID].Flags, SkillBitFlag.PIERCE_FALLOFF );
         }
 
         /// <summary>
