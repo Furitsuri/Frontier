@@ -89,8 +89,8 @@ namespace Frontier.FormTroop
 
         static private int SelectBalancedTypeIndex( List<CharacterCandidate> candidatedMercenaries )
         {
-            // TODO : 仮で0か1を返すようにしているが、ユニットタイプの総数が決まり次第、定数に変更し、尚且つ既存の雇用候補キャラクターリストを基に、バランスの取れたユニットタイプを選択するロジックを実装すること
-            return Random.Range( 0, 2 );
+            // TODO : 仮で全種別から均等に選んでいるが、既存の雇用候補キャラクターリストを基に、バランスの取れたユニットタイプを選択するロジックを実装すること
+            return Random.Range( 0, ( int ) PLAYERS.NUM );
         }
     }
 }
