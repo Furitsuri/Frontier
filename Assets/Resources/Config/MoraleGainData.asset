@@ -15,4 +15,7 @@ MonoBehaviour:
   _defeatBase: 5
   _defeatLevelCoefficient: 2
   _multiDefeatBonus: 2
+  _defeatedBase: 5
+  _defeatedLevelCoefficient: 2
+  _multiDefeatedPenalty: 2
   _cooperativeGains: 02000000030000000400000005000000

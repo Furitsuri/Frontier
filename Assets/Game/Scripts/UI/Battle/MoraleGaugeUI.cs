@@ -46,6 +46,13 @@ namespace Frontier.UI
             // 士気が最大でない間の、ゲージの色(プレハブで設定されている色)
             [NonSerialized] public Color FillColor;
             [NonSerialized] public Color ChangeFillColor;
+
+            // 士気の変動の表示の状態。1度の攻撃で両陣営の士気が変動する場合があるため、陣営ごとに持つ
+            [NonSerialized] public bool IsChanging;
+            [NonSerialized] public Animation ChangeAnimation;   // 変動量の表示の動き
+            [NonSerialized] public float ChangeFrom;
+            [NonSerialized] public float ChangeTo;
+            [NonSerialized] public float ChangeElapsed;
         }
 
         /// <summary>
@@ -78,19 +85,13 @@ namespace Frontier.UI
         [SerializeField, Tooltip( "変動分を示してから、ゲージが伸び縮みし始めるまでの秒数" )] private float _changeDelay = 0.4f;
         [SerializeField, Tooltip( "ゲージが伸び縮みする秒数" )] private float _changeDuration = 0.6f;
 
-        private SideView _changingSide;     // 変動を表示中の陣営(表示中でない場合はnull)
-        private Animation _changeAnimation; // 変動量の表示の動き
-        private float _changeFrom;
-        private float _changeTo;
-        private float _changeElapsed;
-
         private SideView _predictingSide;   // 予測変動量を表示中の陣営(表示中でない場合はnull)
         private float _predictionBaseRatio; // 予測の表示を解除した際に戻す、現在の割合
 
         /// <summary>
-        /// 士気の変動の表示中であるか
+        /// いずれかの陣営の、士気の変動の表示中であるか
         /// </summary>
-        public bool IsPlayingChange => _changingSide != null;
+        public bool IsPlayingChange => _player.IsChanging || _enemy.IsChanging;
 
         /// <summary>
         /// UiMonoBehaviour.Setup()の既定実装はgameObjectを非表示にするため、
@@ -122,11 +123,16 @@ namespace Frontier.UI
             var side = GetSide( tag );
             if( side == _predictingSide ) { ClearPrediction(); }
 
+            // 変動後の割合に向けて表示中であれば、そのまま続ける(もう一方の陣営の変動時にも呼ばれるため)
+            if( side.IsChanging && Mathf.Approximately( side.ChangeTo, ratio ) ) { return; }
+            FinishChange( side );
+
             ApplyGauge( side, ratio, ratio, IsMaxRatio( ratio ), IsMaxRatio( ratio ) );
         }
 
         /// <summary>
-        /// 指定した陣営の士気の変動を表示します。変動量の数値を出しつつ、変動分を別の色で示してからゲージを伸び縮みさせます
+        /// 指定した陣営の士気の変動を表示します。変動量の数値を出しつつ、変動分を別の色で示してからゲージを伸び縮みさせます。
+        /// 両陣営の変動は同時に表示出来ます。同じ陣営の変動を表示中の場合は、終わらせて新しい変動に切り替えます
         /// </summary>
         /// <param name="tag">陣営(PLAYERまたはENEMY)</param>
         /// <param name="from">変動前の割合</param>
@@ -135,24 +141,25 @@ namespace Frontier.UI
         /// <param name="isIncrease">上昇したか</param>
         public void PlayChange( CHARACTER_TAG tag, float from, float to, string text, bool isIncrease )
         {
-            FinishChange();
+            var side = GetSide( tag );
+            FinishChange( side );
             ClearPrediction();
 
-            _changingSide   = GetSide( tag );
-            _changeFrom     = from;
-            _changeTo       = to;
-            _changeElapsed  = 0f;
+            side.IsChanging     = true;
+            side.ChangeFrom     = from;
+            side.ChangeTo       = to;
+            side.ChangeElapsed  = 0f;
 
-            var changeText      = _changingSide.ChangeText;
+            var changeText      = side.ChangeText;
             changeText.text     = text;
             changeText.color    = isIncrease ? _increaseColor : _decreaseColor;
             changeText.gameObject.SetActive( true );
 
-            _changeAnimation = changeText.GetComponent<Animation>();
-            _changeAnimation.Stop();
-            _changeAnimation.Play();
+            side.ChangeAnimation = changeText.GetComponent<Animation>();
+            side.ChangeAnimation.Stop();
+            side.ChangeAnimation.Play();
 
-            ApplyChange( 0f );
+            ApplyChange( side, 0f );
         }
 
         /// <summary>
@@ -167,7 +174,7 @@ namespace Frontier.UI
         /// <param name="isIncrease">上昇するか</param>
         public void ShowPrediction( CHARACTER_TAG tag, float from, float to, string text, bool isIncrease )
         {
-            FinishChange();
+            FinishAllChanges();
             ClearPrediction();
 
             _predictingSide         = GetSide( tag );
@@ -204,24 +211,31 @@ namespace Frontier.UI
         private void Update()
         {
             if( null != _predictingSide ) { UpdatePredictionBlink(); }
-            if( !IsPlayingChange ) { return; }
 
-            _changeElapsed += DeltaTimeProvider.DeltaTime;
-            float t = Mathf.Clamp01( ( _changeElapsed - _changeDelay ) / _changeDuration );
-            ApplyChange( Mathf.SmoothStep( 0f, 1f, t ) );
+            UpdateChange( _player );
+            UpdateChange( _enemy );
+        }
 
-            if( 1f <= t && !_changeAnimation.isPlaying ) { FinishChange(); }
+        private void UpdateChange( SideView side )
+        {
+            if( !side.IsChanging ) { return; }
+
+            side.ChangeElapsed += DeltaTimeProvider.DeltaTime;
+            float t = Mathf.Clamp01( ( side.ChangeElapsed - _changeDelay ) / _changeDuration );
+            ApplyChange( side, Mathf.SmoothStep( 0f, 1f, t ) );
+
+            if( 1f <= t && !side.ChangeAnimation.isPlaying ) { FinishChange( side ); }
         }
 
         /// <summary>
         /// 変動の表示の進み具合をゲージに反映します。
         /// 手前のゲージは少ない方、背後の変動分のゲージは多い方の割合とし、上昇時は手前を伸ばし、下降時は背後を縮めます
         /// </summary>
-        private void ApplyChange( float t )
+        private void ApplyChange( SideView side, float t )
         {
-            float current = Mathf.Lerp( _changeFrom, _changeTo, t );
-            float fill    = Mathf.Min( current, _changeTo );
-            ApplyGauge( _changingSide, fill, Mathf.Max( current, _changeTo ), IsMaxRatio( fill ), IsMaxRatio( _changeTo ) );
+            float current = Mathf.Lerp( side.ChangeFrom, side.ChangeTo, t );
+            float fill    = Mathf.Min( current, side.ChangeTo );
+            ApplyGauge( side, fill, Mathf.Max( current, side.ChangeTo ), IsMaxRatio( fill ), IsMaxRatio( side.ChangeTo ) );
         }
 
         /// <summary>
@@ -244,13 +258,19 @@ namespace Frontier.UI
         /// </summary>
         private static bool IsMaxRatio( float ratio ) => 1f <= ratio || Mathf.Approximately( ratio, 1f );
 
-        private void FinishChange()
+        private void FinishAllChanges()
         {
-            if( !IsPlayingChange ) { return; }
+            FinishChange( _player );
+            FinishChange( _enemy );
+        }
 
-            ApplyChange( 1f );
-            _changingSide.ChangeText.gameObject.SetActive( false );
-            _changingSide = null;
+        private void FinishChange( SideView side )
+        {
+            if( !side.IsChanging ) { return; }
+
+            ApplyChange( side, 1f );
+            side.ChangeText.gameObject.SetActive( false );
+            side.IsChanging = false;
         }
 
         /// <summary>
@@ -315,7 +335,7 @@ namespace Frontier.UI
         public void Hide()
         {
             // 非表示の間は更新されず、表示の終了を待つ処理が止まってしまうため、ここで終わらせる
-            FinishChange();
+            FinishAllChanges();
             ClearPrediction();
             gameObject.SetActive( false );
         }

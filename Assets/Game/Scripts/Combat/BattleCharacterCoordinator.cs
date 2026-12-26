@@ -38,9 +38,9 @@ namespace Frontier.Battle
         // 攻撃・スキルシーケンス実行中は加算せず、DispensePendingAnimaRewards() でシーケンス完全終了直後に
         // まとめて演出付きで放出する(実際の加算は演出がUIへ到達した時点で行われる)。
         private List<( Vector3 position, int amount )> _pendingAnimaRewards = new List<( Vector3, int )>();
-        // NotifyCharacterDied() で確定したが、まだ反映していない、撃破による士気の上昇量の合計と、倒した数(陣営ごと)。
+        // NotifyCharacterDied() で確定したが、まだ反映していない、撃破による士気の変動量の合計と、倒した数・倒された数(陣営ごと)。
         // アニマと同様、DispensePendingDefeatMorale() でシーケンス完全終了直後に反映する。
-        private Dictionary<CHARACTER_TAG, ( int amount, int count )> _pendingDefeatMorale = new Dictionary<CHARACTER_TAG, ( int, int )>();
+        private Dictionary<CHARACTER_TAG, ( int amount, int defeatCount, int defeatedCount )> _pendingDefeatMorale = new Dictionary<CHARACTER_TAG, ( int, int, int )>();
         private bool _isHoldingMoraleEffects = false;   // 士気レベルの効果の反映を保留しているか(連携攻撃中)
         // 待ち構えている(思考タイプがINTERCEPTの)キャラクターの集団管理
         private InterceptGroupRegistry _interceptGroupReg = new InterceptGroupRegistry();
@@ -236,33 +236,51 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 撃破による士気の上昇量を、倒した側の陣営の分として保留します。
-        /// 同じ陣営のキャラクターを倒した場合と、倒した側が士気を持たない陣営(OTHER)の場合は、上昇しません
+        /// 撃破による士気の変動量を保留します。倒した側の陣営は上昇し、倒された側の陣営は低下します。
+        /// 同じ陣営のキャラクターを倒した場合は上昇しません(低下はします)。士気を持たない陣営(OTHER)は、どちらの場合も変動しません
         /// </summary>
         /// <param name="defeated">倒されたキャラクター</param>
         private void AddPendingDefeatMorale( Character defeated )
         {
             var attacker = defeated.BattleLogic.LastAttacker;
-            if( attacker.Tag == defeated.GetStatusRef.characterTag || !_moraleHdlr.HasMorale( attacker.Tag ) ) { return; }
+            var tag      = defeated.GetStatusRef.characterTag;
+            int level    = defeated.GetStatusRef.Level;
 
-            _pendingDefeatMorale.TryGetValue( attacker.Tag, out var pending );
-            int gain = MoraleGainData.CalcDefeatGain( defeated.GetStatusRef.Level, attacker.Level );
-            _pendingDefeatMorale[attacker.Tag] = ( pending.amount + gain, pending.count + 1 );
+            if( attacker.Tag != tag && _moraleHdlr.HasMorale( attacker.Tag ) )
+            {
+                _pendingDefeatMorale.TryGetValue( attacker.Tag, out var pending );
+                pending.amount += MoraleGainData.CalcDefeatGain( level, attacker.Level );
+                ++pending.defeatCount;
+                _pendingDefeatMorale[attacker.Tag] = pending;
+            }
+
+            if( _moraleHdlr.HasMorale( tag ) )
+            {
+                // 攻撃した相手が居ない場合(デバッグ機能等)は、レベル差が無いものとする
+                float attackerLevel = ( attacker.Tag != CHARACTER_TAG.NONE ) ? attacker.Level : level;
+
+                _pendingDefeatMorale.TryGetValue( tag, out var pending );
+                pending.amount -= MoraleGainData.CalcDefeatedLoss( level, attackerLevel );
+                ++pending.defeatedCount;
+                _pendingDefeatMorale[tag] = pending;
+            }
         }
 
         /// <summary>
-        /// NotifyCharacterDied() で保留された、撃破による士気の上昇を反映します。1度の攻撃で複数体を倒した場合は、合計にボーナスを加えてまとめて反映します。
+        /// NotifyCharacterDied() で保留された、撃破による士気の変動を反映します。1度の攻撃で複数体が倒れた場合は、合計にその分の増減を加えてまとめて反映します。
+        /// 1つの陣営に上昇と低下の両方がある場合(相打ち等)は、差し引きした量を反映します。
         /// DispensePendingAnimaRewards()と同様、シーケンス(攻撃・スキル等)が完全に終了したタイミングで呼び出すことを想定しています
-        /// (上昇した士気による攻撃力等の変化が、倒した攻撃自身の残りのダメージに影響しないようにするため)。
+        /// (変動した士気による攻撃力等の変化が、倒した攻撃自身の残りのダメージに影響しないようにするため)。
         /// </summary>
-        /// <param name="changeMorale">保留していた陣営毎に呼ばれる、士気を増減させるコールバック(陣営, 上昇量)</param>
+        /// <param name="changeMorale">保留していた陣営毎に呼ばれる、士気を増減させるコールバック(陣営, 変動量)</param>
         public void DispensePendingDefeatMorale( Action<CHARACTER_TAG, int> changeMorale )
         {
             if( _pendingDefeatMorale.Count <= 0 ) { return; }
 
             foreach( var pair in _pendingDefeatMorale )
             {
-                changeMorale( pair.Key, pair.Value.amount + MoraleGainData.CalcMultiDefeatBonus( pair.Value.count ) );
+                var ( amount, defeatCount, defeatedCount ) = pair.Value;
+                changeMorale( pair.Key, amount + MoraleGainData.CalcMultiDefeatBonus( defeatCount ) - MoraleGainData.CalcMultiDefeatedPenalty( defeatedCount ) );
             }
             _pendingDefeatMorale.Clear();
         }

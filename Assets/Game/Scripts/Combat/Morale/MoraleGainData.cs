@@ -8,8 +8,8 @@ using static Constants;
 namespace Frontier.Battle
 {
     /// <summary>
-    /// 戦闘中の出来事によって上昇する士気の量の設定です(Inspector上で調整するためのアセット)。両陣営で共通です。
-    /// 値は参照の都度アセットから読み出すため、Play中にInspectorで変更した値も、次に士気が上昇する時点から反映されます。
+    /// 戦闘中の出来事によって上昇・低下する士気の量の設定です(Inspector上で調整するためのアセット)。両陣営で共通です。
+    /// 値は参照の都度アセットから読み出すため、Play中にInspectorで変更した値も、次に士気が変動する時点から反映されます。
     /// (士気レベルによって得られる効果の設定はMoraleEffectsDataを参照)
     /// </summary>
     [CreateAssetMenu( fileName = "MoraleGainData", menuName = "Frontier/Battle/MoraleGainData" )]
@@ -18,8 +18,8 @@ namespace Frontier.Battle
         // Resources配下からの読み込みパス
         public const string RESOURCE_PATH = "Config/MoraleGainData";
 
-        // 他陣営のキャラクターを倒した場合の、上昇量の下限
-        private const int DEFEAT_GAIN_MIN = 1;
+        // 他陣営のキャラクターを倒した場合の上昇量と、自陣営のキャラクターが倒された場合の低下量の下限
+        private const int DEFEAT_CHANGE_MIN = 1;
         // 連携が成立する最少の参加人数
         private const int COOPERATIVE_PARTICIPANTS_MIN = 2;
 
@@ -30,6 +30,14 @@ namespace Frontier.Battle
         [SerializeField] private float _defeatLevelCoefficient = 2f;
         [Tooltip( "1度の攻撃(連携攻撃は全体で1度)で複数を倒した場合に、2体目以降の1体につき加算する値(2なら、2体で+2、3体で+4)" )]
         [SerializeField] private int _multiDefeatBonus = 2;
+
+        [Header( "自陣営のキャラクターが倒された場合" )]
+        [Tooltip( "低下量の基礎値。低下量 = 基礎値 + (攻撃したキャラクターのレベル - 倒されたキャラクターのレベル) × 係数 (最低1)" )]
+        [SerializeField] private int _defeatedBase = 5;
+        [Tooltip( "レベル差に掛ける係数。端数の扱いは、倒した場合の係数と同じです" )]
+        [SerializeField] private float _defeatedLevelCoefficient = 2f;
+        [Tooltip( "1度の攻撃で複数が倒された場合に、2体目以降の1体につき低下量に加算する値(2なら、2体で2、3体で4多く低下)" )]
+        [SerializeField] private int _multiDefeatedPenalty = 2;
 
         [Header( "連携を行った場合" )]
         [Tooltip( "参加人数ごとの上昇量(1人あたりではなく、1回の連携で上昇する量)。Element 0が2人、Element 1が3人と続き、最後が連携可能な最大人数です" )]
@@ -47,8 +55,29 @@ namespace Frontier.Battle
             var config = _asset.Get();
             if( config == null ) { return 0; }
 
-            int levelBonus = ( int ) Math.Truncate( ( defeatedLevel - attackerLevel ) * config._defeatLevelCoefficient );
-            return Mathf.Max( config._defeatBase + levelBonus, DEFEAT_GAIN_MIN );
+            return CalcDefeatChange( config._defeatBase, defeatedLevel - attackerLevel, config._defeatLevelCoefficient );
+        }
+
+        /// <summary>
+        /// 自陣営のキャラクターが倒された場合に、倒された側の陣営の士気が低下する量(正の値)を求めます。
+        /// 上昇量(CalcDefeatGain)とはレベル差の向きが逆で、レベルの高い相手に倒されるほど大きく低下します
+        /// </summary>
+        /// <param name="defeatedLevel">倒されたキャラクターのレベル</param>
+        /// <param name="attackerLevel">攻撃したキャラクターのレベル(連携攻撃の場合は平均)</param>
+        public static int CalcDefeatedLoss( int defeatedLevel, float attackerLevel )
+        {
+            var config = _asset.Get();
+            if( config == null ) { return 0; }
+
+            return CalcDefeatChange( config._defeatedBase, attackerLevel - defeatedLevel, config._defeatedLevelCoefficient );
+        }
+
+        /// <summary>
+        /// 撃破による士気の変動量を求めます(基礎値 + レベル差 × 係数。最低DEFEAT_CHANGE_MIN)
+        /// </summary>
+        private static int CalcDefeatChange( int baseValue, float levelDifference, float levelCoefficient )
+        {
+            return Mathf.Max( baseValue + ( int ) Math.Truncate( levelDifference * levelCoefficient ), DEFEAT_CHANGE_MIN );
         }
 
         /// <summary>
@@ -61,6 +90,18 @@ namespace Frontier.Battle
             if( config == null ) { return 0; }
 
             return config._multiDefeatBonus * Mathf.Max( defeatedCount - 1, 0 );
+        }
+
+        /// <summary>
+        /// 1度の攻撃で自陣営の複数のキャラクターが倒された場合に、1体ごとの低下量(CalcDefeatedLoss)の合計へ加算する量(正の値)を求めます
+        /// </summary>
+        /// <param name="defeatedCount">1度の攻撃で倒されたキャラクターの数</param>
+        public static int CalcMultiDefeatedPenalty( int defeatedCount )
+        {
+            var config = _asset.Get();
+            if( config == null ) { return 0; }
+
+            return config._multiDefeatedPenalty * Mathf.Max( defeatedCount - 1, 0 );
         }
 
         /// <summary>

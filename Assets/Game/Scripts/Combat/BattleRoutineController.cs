@@ -254,7 +254,7 @@ namespace Frontier.Battle
                 _presenter.PlayAnimaRewardEffect( position, () => AddBattleAnima( amount ) );
             } );
 
-            // 保留していた、撃破による士気の上昇を反映し、士気ゲージに表示する(表示の終了は待たない)
+            // 保留していた、撃破による士気の変動を反映し、士気ゲージに表示する(表示の終了は待たない)
             _btlCharaCdr.DispensePendingDefeatMorale( ChangeMorale );
 
             // ステージクリア判定後、「STAGE CLEAR」演出の開始・終了・CONFIRM入力待ちを経てリザルト画面の
