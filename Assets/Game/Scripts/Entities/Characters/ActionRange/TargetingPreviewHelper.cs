@@ -10,15 +10,25 @@ namespace Frontier.Entities
     /// 改めて反映し直すため、対象の増減を個別に追跡する必要はありません。
     /// 自陣営のHPを吸い取るスキルを使用する場合は、吸い取られる味方のゲージにも減少分を反映し、
     /// 士気が変動するスキルを使用する場合は、士気ゲージに変動分を反映します。
+    /// 攻撃対象の敵が使用する防御スキルもここで決め直し、反撃される場合は攻撃者自身のゲージにも減少分を反映します。
     /// </summary>
     public static class TargetingPreviewHelper
     {
-        public static void RefreshPredictionGauges( TargetingRangeContext context, List<CharacterKey> attackTargetCharaKeys )
+        /// <param name="focusedTarget">パラメータウィンドウに表示している攻撃対象(敵の防御スキルを踏まえて、予測変動量を設定し直す)</param>
+        public static void RefreshPredictionGauges( TargetingRangeContext context, List<CharacterKey> attackTargetCharaKeys, Character focusedTarget = null )
         {
             context.Presenter.ClearAllPredictions();
+            context.DefencePlanner?.Clear();
 
             // 攻撃対象が居ない間はスキルを使用出来ないため、吸い取られる味方の減少分や士気の変動分も表示しない
             if( attackTargetCharaKeys == null || attackTargetCharaKeys.Count <= 0 ) { return; }
+
+            if( context.DefencePlanner != null )
+            {
+                context.DefencePlanner.Refresh( context.Owner, attackTargetCharaKeys );
+                context.BtlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( context.Owner, focusedTarget );
+                context.DefencePlanner.ShowCounterPreview( context.Owner, focusedTarget );
+            }
 
             foreach( var key in attackTargetCharaKeys )
             {

@@ -24,6 +24,12 @@ namespace Frontier.StateMachine
         /// </summary>
         public bool IsAcceptingInput => IsActivated && CanAcceptDefault();
 
+        /// <summary>
+        /// 戻る際に、直前のステートではなく、フェーズの最初の操作ステート(フェーズアニメーションの次のステート)まで戻るか。
+        /// 操作対象のキャラクターが倒れた場合等、途中のステートを再開できない場合にtrueを返してください
+        /// </summary>
+        public virtual bool IsBackToTop => false;
+
         public void AssignHandler( PhaseHandlerBase handler )
         {
             Handler = handler;

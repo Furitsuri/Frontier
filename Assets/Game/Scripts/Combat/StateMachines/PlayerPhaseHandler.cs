@@ -108,28 +108,32 @@ namespace Frontier.Battle
              *          ｜       ｜       ｜
              *          ｜       ｜       ├─ [0] PlAttackOnMoveState (移動中に直接、攻撃へ遷移する)
              *          ｜       ｜       ｜       ├─ [0] CharacterStatusViewState
-             *          ｜       ｜       ｜       └─ [1] PlConfirmKillReservedTargetState
+             *          ｜       ｜       ｜       ├─ [1] PlConfirmKillReservedTargetState
+             *          ｜       ｜       ｜       └─ [2] PlConfirmCounterCancelReservationState (反撃で倒れて士気が下がり、連携予約が取り消される旨の確認)
              *          ｜       ｜       ├─ [1] CharacterStatusViewState
              *          ｜       ｜       ├─ [2] PlConfirmBlockUndoMoveState (移動先が、暫定移動中の他キャラクターの移動前の位置である場合の確認)
              *          ｜       ｜       └─ [3] PlSelectCommandState (移動先を決定すると開かれるコマンド選択。キャンセルすると移動の操作へ戻る)
              *          ｜       ｜               ｜
              *          ｜       ｜               ├─ [0] PlAttackState
              *          ｜       ｜               ｜       ├─ [0] CharacterStatusViewState
-             *          ｜       ｜               ｜       └─ [1] PlConfirmKillReservedTargetState
+             *          ｜       ｜               ｜       ├─ [1] PlConfirmKillReservedTargetState
+             *          ｜       ｜               ｜       └─ [2] PlConfirmCounterCancelReservationState
              *          ｜       ｜               ├─ [1] PlSelectSkillState
              *          ｜       ｜               ｜       ├─ [0] PlSkillActionToTargetState
              *          ｜       ｜               ｜       ｜       ├─ [0] CharacterStatusViewState
              *          ｜       ｜               ｜       ｜       ├─ [1] PlSkillUseOptionState
              *          ｜       ｜               ｜       ｜       ├─ [2] PlConfirmKillReservedTargetState
              *          ｜       ｜               ｜       ｜       ├─ [3] PlConfirmBlockUndoMoveState (移動を伴うスキルの着地先に対する確認)
-             *          ｜       ｜               ｜       ｜       └─ [4] PlConfirmCancelReservationState (士気の低下で連携予約が取り消される旨の確認)
+             *          ｜       ｜               ｜       ｜       ├─ [4] PlConfirmCancelReservationState (士気の低下で連携予約が取り消される旨の確認)
+             *          ｜       ｜               ｜       ｜       └─ [5] PlConfirmCounterCancelReservationState
              *          ｜       ｜               ｜       └─ [1] PlGroundworkState (布石の使用)
              *          ｜       ｜               ├─ [2] PlWaitState
              *          ｜       ｜               └─ [3] NoticeState (スキルを装備していない旨の通知。汎用State)
              *          ｜       ｜
              *          ｜       ├─ [1] CharacterStatusViewState
              *          ｜       ├─ [2] PlSelectReservedActionState (予約に対する操作選択、実行まで行う)
-             *          ｜       ｜       └─ [0] PlConfirmCancelReservationState
+             *          ｜       ｜       ├─ [0] PlConfirmCancelReservationState
+             *          ｜       ｜       └─ [1] PlConfirmCounterCancelReservationState
              *          ｜       ├─ [3] PlSelectMenuState (OPT2から遷移するOption/Turn Endメニュー。Turn End選択時は確認画面を介さずターンを終了する)
              *          ｜       ├─ [4] PlSelectGroupMembersState (OPT1でのキャラクター登録時に自動遷移するグループ移動のメンバー選択。登録・解除はここでのみ可能)
              *          ｜       ｜       └─ [0] PlGroupMoveState (CONFIRMで遷移するグループ移動プレビュー・実行。カーソル移動のたびにプレビューを更新する)
@@ -159,6 +163,7 @@ namespace Frontier.Battle
 
             var selectReservedActionState   = _hierarchyBld.InstantiateWithDiContainer<PlSelectReservedActionState>( false );
             var confirmCancelReservationState = _hierarchyBld.InstantiateWithDiContainer<PlConfirmCancelReservationState>( false );
+            var confirmCounterCancelState   = _hierarchyBld.InstantiateWithDiContainer<PlConfirmCounterCancelReservationState>( false );
 
             RootNode = _hierarchyBld.InstantiateWithDiContainer<PlPhaseStateAnimation>( false );
             RootNode.AddChild( selectTileState );
@@ -184,6 +189,7 @@ namespace Frontier.Battle
             // (TransitTag.CONFIRM_KILL_RESERVED_TARGET(=1、PlAttackState側と共通)とインデックスを揃えるため、CharacterStatusViewStateを先に追加する)
             attackOnMoveState.AddChild( characterStatusViewState );
             attackOnMoveState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlConfirmKillReservedTargetState>( false ) );
+            attackOnMoveState.AddChild( confirmCounterCancelState );
 
             // コマンド選択
             selectCommandState.AddChild( attackState );
@@ -194,6 +200,7 @@ namespace Frontier.Battle
             // 攻撃
             attackState.AddChild( characterStatusViewState );
             attackState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlConfirmKillReservedTargetState>( false ) );
+            attackState.AddChild( confirmCounterCancelState );
 
             // スキル
             selectSkillState.AddChild( skillActionToTargetState );
@@ -203,9 +210,11 @@ namespace Frontier.Battle
             skillActionToTargetState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlConfirmKillReservedTargetState>( false ) );
             skillActionToTargetState.AddChild( confirmBlockUndoMoveState );
             skillActionToTargetState.AddChild( confirmCancelReservationState );
+            skillActionToTargetState.AddChild( confirmCounterCancelState );
 
             // 予約に対する操作
             selectReservedActionState.AddChild( confirmCancelReservationState );
+            selectReservedActionState.AddChild( confirmCounterCancelState );
 
             // グループ移動
             selectGroupMembersState.AddChild( groupMoveState );

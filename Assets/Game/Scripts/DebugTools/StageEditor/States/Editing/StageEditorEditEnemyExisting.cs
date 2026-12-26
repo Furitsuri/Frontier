@@ -31,7 +31,7 @@ namespace Frontier.DebugTools.StageEditor
         private Vector3 _snapCharacterPosition;
         private int     _snapCursorTileIndex;
         private int     _snapLevel, _snapMaxHP, _snapAtk, _snapDef;
-        private int     _snapMoveRange, _snapJumpForce, _snapAtkRange;
+        private int     _snapMoveRange, _snapJumpForce, _snapAtkRange, _snapMinAtkRange;
         private int     _snapSkillGaugeMax, _snapSkillGaugeRecovery, _snapPrefab;
         private int     _snapThinkType, _snapInitGridIndex, _snapInitDir;
         private int     _snapInterceptType, _snapInterceptGroupId;
@@ -62,6 +62,7 @@ namespace Frontier.DebugTools.StageEditor
             _snapMoveRange     = _refParams.CharacterMoveRange;
             _snapJumpForce     = _refParams.CharacterJumpForce;
             _snapAtkRange      = _refParams.CharacterAtkRange;
+            _snapMinAtkRange   = _refParams.CharacterMinAtkRange;
             _snapSkillGaugeMax   = _refParams.CharacterSkillGaugeMax;
             _snapSkillGaugeRecovery   = _refParams.CharacterSkillGaugeRecovery;
             _snapPrefab        = _refParams.CharacterPrefab;
@@ -96,6 +97,7 @@ namespace Frontier.DebugTools.StageEditor
                 _refParams.CharacterMoveRange    = _snapMoveRange;
                 _refParams.CharacterJumpForce    = _snapJumpForce;
                 _refParams.CharacterAtkRange     = _snapAtkRange;
+                _refParams.CharacterMinAtkRange  = _snapMinAtkRange;
                 _refParams.CharacterSkillGaugeMax  = _snapSkillGaugeMax;
                 _refParams.CharacterSkillGaugeRecovery  = _snapSkillGaugeRecovery;
                 _refParams.CharacterPrefab       = _snapPrefab;

@@ -70,7 +70,8 @@ namespace Frontier.Battle
                 targetChara.BattleParams.TmpParam.SetExpectedHpChange( 0, 0 );
             }
 
-            // タイルメッシュの描画をすべてクリア
+            // タイルメッシュの描画をすべてクリア(反撃で倒れて戦闘から退出している場合は、描画ごと破棄されているため不要)
+            if( ownerChara.BattleLogic == null ) { return; }
             ownerChara.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.ATTACKABLE | TileMapType.TARGETABLE | TileMapType.QUEUED );
         }
 

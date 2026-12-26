@@ -133,6 +133,7 @@
       "moveRange": 4,
       "jumpForce": 4,
       "attackRange": 2,
+      "minAttackRange": 2,
       "maxSkillGauge": 10,
       "recoverySkillGauge": 10,
       "equipSkills": [
@@ -157,6 +158,7 @@
       "moveRange": 4,
       "jumpForce": 4,
       "attackRange": 2,
+      "minAttackRange": 2,
       "maxSkillGauge": 10,
       "recoverySkillGauge": 10,
       "equipSkills": [

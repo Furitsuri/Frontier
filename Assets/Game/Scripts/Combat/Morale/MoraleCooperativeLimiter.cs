@@ -66,9 +66,10 @@ namespace Frontier.Battle
         /// </summary>
         /// <param name="skillIDs">使用するスキル(連携の場合は参加者全員分)</param>
         /// <param name="executingAttackers">同時に予約を実行するため、取り消しの対象とならないキャラクター</param>
-        public List<Character> GetAttackersCancelledBySkillUse( IEnumerable<ActiveSkillID> skillIDs, ICollection<CharacterKey> executingAttackers )
+        /// <param name="additionalMoraleChange">スキルの使用以外で変動する士気の値(反撃で倒れる場合の低下等)</param>
+        public List<Character> GetAttackersCancelledBySkillUse( IEnumerable<ActiveSkillID> skillIDs, ICollection<CharacterKey> executingAttackers, int additionalMoraleChange = 0 )
         {
-            int morale    = _moraleHdlr.GetMorale( CHARACTER_TAG.PLAYER ) + MoraleGainData.CalcSkillUseChange( skillIDs );
+            int morale    = _moraleHdlr.GetMorale( CHARACTER_TAG.PLAYER ) + MoraleGainData.CalcSkillUseChange( skillIDs ) + additionalMoraleChange;
             var remaining = _reservationQueue.GetAll().Where( data => !executingAttackers.Contains( data.AttackerKey ) );
 
             return CollectOverflowReservations( remaining, GetMaxParticipants( morale ) )

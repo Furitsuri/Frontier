@@ -5,6 +5,7 @@ using Frontier.Stage;
 using Frontier.StateMachine;
 using Frontier.UI;
 using System.Collections.Generic;
+using System.Linq;
 using Zenject;
 
 namespace Frontier.Battle
@@ -22,6 +23,7 @@ namespace Frontier.Battle
         [Inject] private SkillActionReservationQueue _reservationQueue = null;
         [Inject] private SequenceFacade              _sequenceFcd      = null;
         [Inject] private StageController             _stageCtrl        = null;
+        [Inject] private EnemyDefenceSkillPlanner    _defencePlanner   = null;
 
         private ExecutionPhase  _execPhase;
         private Player          _lastExecutedAttacker;     // 単独で実行した攻撃の使用者(連携攻撃の場合は、シーケンス側で行動終了を確定するためnull)
@@ -140,8 +142,11 @@ namespace Frontier.Battle
         {
             _lastExecutedAttacker = attacker;
 
+            _defencePlanner.RefreshForReservation( data, attacker );
+
             // ゴーストは確定時に非表示にしている(ReservedSkillActionApplier.Apply内で、非表示のまま予約時の着地先を設定し直す)
             var target = ReservedSkillActionApplier.Apply( data, attacker, _stageCtrl, _btlRtnCtrl.BtlCharaCdr, isCooperative: false );
+            _defencePlanner.Commit();
 
             var attackTargetKeys = new List<CharacterKey>( data.AttackTargetCharaKeys );
             _sequenceFcd.RegistSkillAction( attacker, target, data.UseSkillID, attackTargetKeys );
@@ -155,12 +160,15 @@ namespace Frontier.Battle
             // 参加キャラクター全員の行動終了は、連携攻撃が完全に終わった時点で CooperativeSkillSequence.End() がまとめて確定する
             _lastExecutedAttacker = null;
 
+            _defencePlanner.RefreshForCooperative( reservations.Select( reservation => reservation.data ).ToList() );
+
             var entries = new List<CooperativeSkillEntry>( reservations.Count );
             foreach( var ( data, attacker ) in reservations )
             {
                 var target = ReservedSkillActionApplier.Apply( data, attacker, _stageCtrl, _btlRtnCtrl.BtlCharaCdr, isCooperative: true );
                 entries.Add( _sequenceFcd.CreateCooperativeEntry( data.UseSkillID, attacker, target, new List<CharacterKey>( data.AttackTargetCharaKeys ) ) );
             }
+            _defencePlanner.Commit();
 
             _sequenceFcd.RegistCooperativeSkillAction( entries );
         }

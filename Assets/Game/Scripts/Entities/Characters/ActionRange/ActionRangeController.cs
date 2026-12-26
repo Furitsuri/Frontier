@@ -95,7 +95,7 @@ namespace Frontier.Entities
             var jmp         = charaParam.jumpForce;
             var atkRng      = !_owner.BattleParams.TmpParam.IsEndCommand[( int ) COMMAND_TAG.ATTACK] ? _owner.GetStatusRef.attackRange : 0;
 
-            _stageCtrl.TileDataHdlr().ExtractActionableRangeData( dprtTileIdx, mvRng, jmp, atkRng, dprtTileHeight, _owner.BattleLogic.TileCostTable, _owner.GetCharacterKey(), ref targetTileData, occupancyOverride );
+            _stageCtrl.TileDataHdlr().ExtractActionableRangeData( dprtTileIdx, mvRng, jmp, atkRng, dprtTileHeight, _owner.BattleLogic.TileCostTable, _owner.GetCharacterKey(), ref targetTileData, occupancyOverride, charaParam.EffectiveMinAttackRange );
         }
 
         /// <summary>
@@ -109,7 +109,7 @@ namespace Frontier.Entities
 
             var atkRng = !_owner.BattleParams.TmpParam.IsEndCommand[( int ) COMMAND_TAG.ATTACK] ? _owner.GetStatusRef.attackRange : 0;
 
-            _stageCtrl.TileDataHdlr().ExtractAttackableData( dprtTileIdx, atkRng, RangeShape.FROM_MYSELF, _owner.GetCharacterKey(), ref _actionableTileData );
+            _stageCtrl.TileDataHdlr().ExtractAttackableData( dprtTileIdx, atkRng, RangeShape.FROM_MYSELF, _owner.GetCharacterKey(), ref _actionableTileData, minAtkRng: _owner.GetStatusRef.EffectiveMinAttackRange );
         }
 
         /// <summary>
@@ -119,7 +119,19 @@ namespace Frontier.Entities
         public void ExtractAttackableRangeDataForNormalAttack( int dprtTileIdx, ActionableTileData targetTileData )
         {
             targetTileData.Init();
-            _stageCtrl.TileDataHdlr().ExtractAttackableData( dprtTileIdx, _owner.GetStatusRef.attackRange, RangeShape.FROM_MYSELF, _owner.GetCharacterKey(), ref targetTileData );
+            _stageCtrl.TileDataHdlr().ExtractAttackableData( dprtTileIdx, _owner.GetStatusRef.attackRange, RangeShape.FROM_MYSELF, _owner.GetCharacterKey(), ref targetTileData, minAtkRng: _owner.GetStatusRef.EffectiveMinAttackRange );
+        }
+
+        /// <summary>
+        /// 現在の位置から、指定のキャラクターへ通常攻撃が届くかを取得します(距離に加え、高低差等も通常攻撃と同じ基準で判定します)。
+        /// 表示用のActionableTileDataには影響を与えません
+        /// </summary>
+        public bool CanReachByNormalAttack( Character target )
+        {
+            var tileData = new ActionableTileData();
+            ExtractAttackableRangeDataForNormalAttack( _owner.BattleParams.TmpParam.CurrentTileIndex, tileData );
+
+            return tileData.AttackableTileMap.ContainsKey( target.BattleParams.TmpParam.CurrentTileIndex );
         }
 
         /// <summary>
@@ -183,7 +195,7 @@ namespace Frontier.Entities
             var atkRng = ResolveSkillMaxRange( dprtTileIdx, useSkillID, rules ) + rules.TargetableRangeMargin;
 
             targetTileData.Init();
-            _stageCtrl.TileDataHdlr().ExtractAttackableData( dprtTileIdx, atkRng, skillData.RangeShape, _owner.GetCharacterKey(), ref targetTileData, rules.PostProcessor, rules.Reachability, rules.TargetFaction );
+            _stageCtrl.TileDataHdlr().ExtractAttackableData( dprtTileIdx, atkRng, skillData.RangeShape, _owner.GetCharacterKey(), ref targetTileData, rules.PostProcessor, rules.Reachability, rules.TargetFaction, ResolveSkillMinRange( useSkillID ) );
 
             // 自軍を対象とするスキル(回復等)は使用者自身も対象とするため、出発タイル(使用者自身が立っているタイル)も範囲に含める
             // (範囲の計算では出発タイルは登録されないため、ここで加える)
@@ -215,6 +227,14 @@ namespace Frontier.Entities
 
             ActiveSkillsData.Data skillData = ActiveSkillsData.data[( int ) useSkillID];
             return ( skillData.RangeValue < 0 ) ? _owner.GetStatusRef.attackRange : skillData.RangeValue;
+        }
+
+        /// <summary>
+        /// 指定スキルの最小レンジを求めます。キャラクターの攻撃レンジを用いるスキルは、最小攻撃レンジも適用されます
+        /// </summary>
+        private int ResolveSkillMinRange( ActiveSkillID useSkillID )
+        {
+            return ( ActiveSkillsData.data[( int ) useSkillID].RangeValue < 0 ) ? _owner.GetStatusRef.EffectiveMinAttackRange : 1;
         }
 
         public void ClearActionableRangeData()

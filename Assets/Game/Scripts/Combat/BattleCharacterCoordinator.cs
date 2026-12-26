@@ -787,7 +787,8 @@ namespace Frontier.Battle
         /// AttackForecasterを直接使用せず、こちらを使用してください
         /// </summary>
         /// <param name="useSkillID">攻撃時に使用するスキル。ActiveSkillID.NONEの場合は現在の状態(適用中のスキル)のまま予測します</param>
-        public AttackForecast ForecastAttack( Character attacker, Character target, ActiveSkillID useSkillID = ActiveSkillID.NONE )
+        /// <param name="targetUseSkillID">標的が攻撃を受ける際に使用するスキル。ActiveSkillID.NONEの場合は現在の状態のまま予測します</param>
+        public AttackForecast ForecastAttack( Character attacker, Character target, ActiveSkillID useSkillID = ActiveSkillID.NONE, ActiveSkillID targetUseSkillID = ActiveSkillID.NONE )
         {
             int addAtk = 0;
             if( TryGetLifeDrainSkill( attacker, useSkillID, out var drainSkillID ) )
@@ -795,7 +796,7 @@ namespace Frontier.Battle
                 addAtk = LifeDrainForecaster.ConvertToAtk( ForecastLifeDrains( attacker, drainSkillID ), drainSkillID );
             }
 
-            return AttackForecaster.Forecast( attacker, target, useSkillID, addAtk );
+            return AttackForecaster.Forecast( attacker, target, useSkillID, addAtk, targetUseSkillID );
         }
 
         /// <summary>

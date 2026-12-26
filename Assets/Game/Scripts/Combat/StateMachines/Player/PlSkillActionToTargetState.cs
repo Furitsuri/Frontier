@@ -20,6 +20,7 @@ namespace Frontier.Battle
             CONFIRM_KILL_RESERVED_TARGET = 2,
             CONFIRM_BLOCK_UNDO_MOVE = 3,
             CONFIRM_CANCEL_RESERVATION = 4,
+            CONFIRM_COUNTER_CANCEL_RESERVATION = 5,
         }
 
         /// <summary>
@@ -44,6 +45,7 @@ namespace Frontier.Battle
         private bool _isWaitingForBlockUndoConfirmResult;
         private bool _isWaitingForCancelReservationConfirmResult;
         private SkillUseAction _pendingSkillUseAction;      // 移動前の位置へ戻せなくなる旨・連携予約が取り消される旨の確認中に保留している使用方法
+        private TransitTag _cancelReservationConfirmTag;    // 表示中の、連携予約が取り消される旨の確認の種類
         private bool _isSkillQueued;
         private bool _isCooperativeSkill;
         private PlSkillActionPhase _phase;
@@ -147,6 +149,7 @@ namespace Frontier.Battle
         public override object ExitState()
         {
             _blinkController.StopAll();
+            _defencePlanner.Clear();
             _presenter.SetCooperativeSurchargePreview( null );
             CleanupTargetSelectionState( _plOwner, _targetSelector.TargetCharacter );
             _provisionalOriginDisplay.Clear();
@@ -157,7 +160,7 @@ namespace Frontier.Battle
             {
                 _plOwner.BattleLogic.ActionRangeCtrl.DrawTargetableRangeAsQueued( _plOwner.GetActiveGhostTileIndex() );
             }
-            else
+            else if( !IsOwnerDefeated )
             {
                 _plOwner.SetGhostActive( false );
                 _plOwner.BattleLogic.ActionRangeCtrl.ClearMoveDirectionArrows();    // 着地先と併せて示していた移動経路の矢印も消去する
@@ -253,7 +256,7 @@ namespace Frontier.Battle
             else if( _isWaitingForCancelReservationConfirmResult )
             {
                 _isWaitingForCancelReservationConfirmResult = false;
-                var confirmState = GetChildren<PlConfirmCancelReservationState>( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
+                var confirmState = GetChildren<PlConfirmCancelReservationState>( ( int ) _cancelReservationConfirmTag );
                 if( confirmState != null && confirmState.Confirmed )
                 {
                     PerformSkillUse( _pendingSkillUseAction );
@@ -428,7 +431,7 @@ namespace Frontier.Battle
             if( _stageCtrl.OperateTargetSelect( dir ) )
             {
                 _targetSelector.UpdateFocusedTarget( _btlRtnCtrl.BtlCharaCdr.GetTargetCharacter(), BuildTargetingContext() );
-                _btlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( _plOwner, _targetSelector.TargetCharacter );
+                TargetingPreviewHelper.RefreshPredictionGauges( BuildTargetingContext(), _targetSelector.AttackTargetCharaKeys, _targetSelector.TargetCharacter );
                 _blinkController.Refresh( _targetSelector.AttackTargetCharaKeys, _useSkillID );    // 攻撃対象が変わると連携可能な味方も変わり得るため
                 RefreshLandingTileDisplay();
             }
@@ -518,15 +521,19 @@ namespace Frontier.Battle
                 var executing = ( SkillUseAction.COOPERATIVE == action )
                     ? _candidateFinder.GetCooperativeReservations( _targetSelector.AttackTargetCharaKeys )
                     : new List<SkillActionReservationData>();
+                // 反撃で倒れることによる士気の低下も加味する(連携攻撃に対しては反撃されない)
+                int counterMoraleChange = ( SkillUseAction.EXECUTION == action ) ? _defencePlanner.ForecastMoraleChangeByCounter( _plOwner, _targetSelector.TargetCharacter ) : 0;
                 var cancelled = _cooperativeLimiter.GetAttackersCancelledBySkillUse(
                     executing.Select( data => data.UseSkillID ).Append( _useSkillID ),
-                    executing.Select( data => data.AttackerKey ).ToList() );
+                    executing.Select( data => data.AttackerKey ).ToList(),
+                    counterMoraleChange );
                 if( 0 < cancelled.Count )
                 {
                     _pendingSkillUseAction                      = action;
                     _isWaitingForCancelReservationConfirmResult = true;
                     SetSendTransitionContext( cancelled.Select( chara => chara.GetStatusRef.Name ).ToArray() );
-                    TransitState( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
+                    _cancelReservationConfirmTag = ( counterMoraleChange < 0 ) ? TransitTag.CONFIRM_COUNTER_CANCEL_RESERVATION : TransitTag.CONFIRM_CANCEL_RESERVATION;
+                    TransitState( ( int ) _cancelReservationConfirmTag );
                     return;
                 }
             }
@@ -602,11 +609,11 @@ namespace Frontier.Battle
             CommitSkillUse();
 
             ClearRangeDisplayOnExecution();
-            _targetSelector.TargetCharacter?.BattleLogic.ConsumeSkillGauge();
 
             FinalizeTargetSelection( ParameterWindowType.Left );
 
             RegisterSelfBuffIfNeeded();
+            _defencePlanner.Commit();
 
             _sequenceFcd.RegistSkillAction( _plOwner, _targetSelector.TargetCharacter, _useSkillID, _targetSelector.AttackTargetCharaKeys, centerTileIndex );
 
@@ -626,6 +633,9 @@ namespace Frontier.Battle
 
         private void EnqueueSkillAction()
         {
+            // 予約した攻撃は連携として実行され得るため、敵の防御スキルを含めない値を保持する(実行時に選択し直す)
+            _defencePlanner.Clear();
+
             _plOwner.BattleParams.TmpParam.AssignExpectedHpChange( out int attackerHpChange, out int attackerTotalHpChange );
 
             var focusedTargetKey = _targetSelector.TargetCharacter?.GetCharacterKey() ?? CharacterKey.Invalid;
@@ -698,34 +708,13 @@ namespace Frontier.Battle
         /// 連携攻撃確定前に、参加する全攻撃(自分自身の現在の攻撃 + 各連携攻撃者の予約)を
         /// 対象キャラクターごとに合算し、確認画面でのパラメータ表示(TotalExpectedHpChange)と、頭上のHPゲージの予測ダメージ表示に反映します。
         /// 士気の変動量も、参加者全員分のスキルの合計を士気ゲージに反映します。
-        /// 予約データが対象キャラクターごとの予測値を保持しているため、フォーカス対象以外への予測値も正しく集計されます。
+        /// 敵が連携に対して使用する防御スキル(ガード等)もここで決め、その効果を含めた値を表示します。
         /// </summary>
         private void ApplyCooperativeTotalDamagePreview()
         {
-            var totalDamageByTarget = new Dictionary<CharacterKey, int>();
-
-            // 自分自身の現在の攻撃分。TmpParamの値はフォーカス対象以外は更新されていない可能性があるため、その場で全対象分を計算する
-            foreach( var targetKey in _targetSelector.AttackTargetCharaKeys )
-            {
-                var target = _btlRtnCtrl.BtlCharaCdr.GetCharacter( targetKey );
-                if( target == null ) { continue; }
-
-                var ( _, total ) = _btlRtnCtrl.BtlCharaCdr.CalculateExpectedHpChange( _plOwner, target );
-                totalDamageByTarget[targetKey] = total;
-            }
-
-            var skillIDs = new List<ActiveSkillID> { _useSkillID };
-
-            // 各連携攻撃者の予約分(対象キャラクターごとの予測値をそのまま合算できる)
-            foreach( var reservation in _candidateFinder.GetCooperativeReservations( _targetSelector.AttackTargetCharaKeys ) )
-            {
-                skillIDs.Add( reservation.UseSkillID );
-                foreach( var pair in reservation.TargetTotalExpectedHpChange )
-                {
-                    totalDamageByTarget.TryGetValue( pair.Key, out int current );
-                    totalDamageByTarget[pair.Key] = current + pair.Value;
-                }
-            }
+            var reservations        = _candidateFinder.GetCooperativeReservations( _targetSelector.AttackTargetCharaKeys );
+            var totalDamageByTarget = _defencePlanner.RefreshForCooperative( reservations, _plOwner, _targetSelector.AttackTargetCharaKeys );
+            var skillIDs            = reservations.Select( reservation => reservation.UseSkillID ).Append( _useSkillID ).ToList();
 
             foreach( var pair in totalDamageByTarget )
             {
@@ -754,12 +743,15 @@ namespace Frontier.Battle
             }
 
             _btlRtnCtrl.BtlCharaCdr.ApplyDamageExpect( _plOwner, _targetSelector.TargetCharacter );
-            TargetingPreviewHelper.RefreshPredictionGauges( BuildTargetingContext(), _targetSelector.AttackTargetCharaKeys );
+            TargetingPreviewHelper.RefreshPredictionGauges( BuildTargetingContext(), _targetSelector.AttackTargetCharaKeys, _targetSelector.TargetCharacter );
         }
 
         private void ExecuteCooperativeSkill()
         {
             _isCooperativeSkill = true;
+
+            // 確認ダイアログを挟んだ場合等も含め、実行する内容で敵の防御スキルを決め直す(予約を取り出す前に行う)
+            _defencePlanner.RefreshForCooperative( _candidateFinder.GetCooperativeReservations( _targetSelector.AttackTargetCharaKeys ), _plOwner, _targetSelector.AttackTargetCharaKeys );
 
             // 連携攻撃の実行が確定した時点で移動前へは戻せなくなるため、演出の完了を待たずに行動履歴をクリアする
             // (連携攻撃者側は予約時点で既にクリア済み)
@@ -788,6 +780,7 @@ namespace Frontier.Battle
             FinalizeTargetSelection( ParameterWindowType.Left );
 
             RegisterSelfBuffIfNeeded();
+            _defencePlanner.Commit();
 
             entries.Add( _sequenceFcd.CreateCooperativeEntry( _useSkillID, _plOwner, _targetSelector.TargetCharacter, _targetSelector.AttackTargetCharaKeys ) );
 
@@ -822,6 +815,7 @@ namespace Frontier.Battle
                 Owner        = _plOwner,
                 StageCtrl    = _stageCtrl,
                 DefenceScope = EmDefenceSkillSelectState.GetSkillAttackDefenceScope( _useSkillID ),
+                DefencePlanner = _defencePlanner,
             };
         }
     }

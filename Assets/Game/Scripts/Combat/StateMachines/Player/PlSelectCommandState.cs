@@ -75,7 +75,8 @@ namespace Frontier.Battle
         /// </summary>
         public override object ExitState()
         {
-            _plOwner.BattleLogic.ActionRangeCtrl.ClearActionableRangeDataWithRender();
+            // 操作対象が反撃で倒れた場合は、範囲の表示も破棄されているため消去は不要
+            if( !IsOwnerDefeated ) { _plOwner.BattleLogic.ActionRangeCtrl.ClearActionableRangeDataWithRender(); }
             _presenter.ExitPLCommandView();
 
             return base.ExitState();

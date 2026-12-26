@@ -2,12 +2,26 @@
 using Frontier.Entities;
 using Frontier.StateMachine;
 using System.Collections.Generic;
+using Zenject;
 
 namespace Frontier.Battle
 {
     public class PlPhaseStateBase : UnitPhaseState
     {
+        [Inject] protected EnemyDefenceSkillPlanner _defencePlanner = null;
+
         protected Player _plOwner = null;
+
+        /// <summary>
+        /// 操作対象のキャラクターが倒れて(攻撃した敵の反撃等)、戦闘から退出しているか。
+        /// MEMO : 退出したキャラクターの実体は破棄されているため、Unityのnull判定ではなく戦闘ロジックの有無で判定します
+        /// </summary>
+        protected bool IsOwnerDefeated => !ReferenceEquals( _plOwner, null ) && _plOwner.BattleLogic == null;
+
+        /// <summary>
+        /// 操作対象が倒れた場合は、コマンド選択等を続けられないため、タイル選択まで戻ります
+        /// </summary>
+        public override bool IsBackToTop => IsOwnerDefeated;
 
         virtual protected void AdaptSelectPlayer() { }
 

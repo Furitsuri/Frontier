@@ -68,6 +68,8 @@ namespace Frontier.Stage
         // 到達判定が直前のタイルに依存し得るスキル固有の判定を用いる場合は使用しない(null)
         private int[] _completedAttackRanges        = null;
         private int[] _completedAttackRangesBuffer  = null;
+        // 攻撃可能範囲の登録中の、最小攻撃レンジ。出発タイルからの距離がこれより近いタイルは登録しない(展開は続ける)
+        private int _minAttackRange                 = 1;
         // 範囲の計算で用いる、タイルの動的データの書き換え用の層の使い回し(RentOverlay/ReturnOverlayを参照)
         private readonly Stack<TileDynamicDataOverlay> _overlayPool = new Stack<TileDynamicDataOverlay>();
 
@@ -203,7 +205,7 @@ namespace Frontier.Stage
         /// <param name="tileCosts"></param>
         /// <param name="charaKey"></param>
         /// <param name="actionableTileMap"></param>
-        private void BeginRegisterMoveableTiles( TileDynamicDataOverlay overlay, int dprtIdx, int mvRng, int jmp, int atkRng, float height, in int[] tileCosts, in CharacterKey charaKey, ref ActionableTileData actionableTileMap )
+        private void BeginRegisterMoveableTiles( TileDynamicDataOverlay overlay, int dprtIdx, int mvRng, int jmp, int atkRng, int minAtkRng, float height, in int[] tileCosts, in CharacterKey charaKey, ref ActionableTileData actionableTileMap )
         {
             Debug.Assert( dprtIdx.IsInHalfOpenRange( 0, overlay.Length ), "Irregular Index." );
 
@@ -212,7 +214,7 @@ namespace Frontier.Stage
             var dprtTileData = overlay.GetWritable( dprtIdx );
             dprtTileData.EstimatedMoveRange = mvRng;
             actionableTileMap.AddMoveableTile( dprtIdx, dprtTileData );
-            RegisterMoveableTilesAllSides( overlay, dprtIdx, mvRng, jmp, atkRng, height, in tileCosts, in charaKey, ref actionableTileMap );
+            RegisterMoveableTilesAllSides( overlay, dprtIdx, mvRng, jmp, atkRng, minAtkRng, height, in tileCosts, in charaKey, ref actionableTileMap );
         }
 
         /// <summary>
@@ -224,7 +226,7 @@ namespace Frontier.Stage
         /// <param name="charaTag"></param>
         /// <param name="isClearAttackableInfo"></param>
         /// <param name="actionableTileMap"></param>
-        private void BeginRegisterAttackableTiles( TileDynamicDataOverlay overlay, int dprtIdx, int atkRng, RangeShape rangeType, CHARACTER_TAG charaTag, bool isClearAttackableInfo, ref ActionableTileData actionableTileMap, TileReachabilityPredicate reachability = null, TargetFaction targetFaction = TargetFaction.OPPONENT )
+        private void BeginRegisterAttackableTiles( TileDynamicDataOverlay overlay, int dprtIdx, int atkRng, RangeShape rangeType, CHARACTER_TAG charaTag, bool isClearAttackableInfo, ref ActionableTileData actionableTileMap, TileReachabilityPredicate reachability = null, TargetFaction targetFaction = TargetFaction.OPPONENT, int minAtkRng = 1 )
         {
             Debug.Assert( dprtIdx.IsInHalfOpenRange( 0, _stageDataProvider.CurrentData.GetTileTotalNum() ), "StageController : Irregular Index." );
 
@@ -238,6 +240,7 @@ namespace Frontier.Stage
             // デフォルトの到達判定は直前のタイルに依存せず、残り射程が多いほど到達しやすい判定であるため、
             // 同じタイルを同じ以上の残り射程で展開し終えていれば、それ以降の展開を省略しても結果は変わらない(RegisterAttackableTilesを参照)
             _completedAttackRanges = ( reachability == null ) ? PrepareCompletedAttackRanges( overlay.Length ) : null;
+            _minAttackRange        = minAtkRng;
             try
             {
                 _registerAttackableTileCallbacks[( int )rangeType]( overlay, dprtIdx, targetTileIndex, atkRng, isTargetTag, actionableTileMap, reachability ?? IsReachableByDefault );
@@ -245,6 +248,7 @@ namespace Frontier.Stage
             finally
             {
                 _completedAttackRanges = null;
+                _minAttackRange        = 1;
             }
         }
 
@@ -280,7 +284,7 @@ namespace Frontier.Stage
         /// <param name="charaKey"></param>
         /// <param name="occupancyOverride">計算上のキャラクター配置の差し替え(移動操作中のキャラクターの移動前の位置を空け、移動先に立たせるなど)。nullの場合は現在の配置のまま計算します</param>
         /// <returns></returns>
-        public void ExtractActionableRangeData( int dprtIdx, int mvRng, int jmp, int atkRng, float dprtHeight, in int[] tileCosts, in CharacterKey charaKey, ref ActionableTileData actionableTileMap, TileOccupancyOverride occupancyOverride = null )
+        public void ExtractActionableRangeData( int dprtIdx, int mvRng, int jmp, int atkRng, float dprtHeight, in int[] tileCosts, in CharacterKey charaKey, ref ActionableTileData actionableTileMap, TileOccupancyOverride occupancyOverride = null, int minAtkRng = 1 )
         {
             // 基データを直接変更しないよう、書き換え用の層を介して処理を行う(書き換えるタイルのみが複製される)
             var overlay = RentOverlay();
@@ -289,8 +293,8 @@ namespace Frontier.Stage
                 // 配置の差し替えも書き換え用の層に対して適用するため、基データには影響しない
                 occupancyOverride?.ApplyTo( overlay );
 
-                BeginRegisterAttackableTiles( overlay, dprtIdx, atkRng, RangeShape.FROM_MYSELF, charaKey.CharacterTag, false, ref actionableTileMap );
-                BeginRegisterMoveableTiles( overlay, dprtIdx, mvRng, jmp, atkRng, dprtHeight, in tileCosts, in charaKey, ref actionableTileMap );
+                BeginRegisterAttackableTiles( overlay, dprtIdx, atkRng, RangeShape.FROM_MYSELF, charaKey.CharacterTag, false, ref actionableTileMap, minAtkRng: minAtkRng );
+                BeginRegisterMoveableTiles( overlay, dprtIdx, mvRng, jmp, atkRng, minAtkRng, dprtHeight, in tileCosts, in charaKey, ref actionableTileMap );
             }
             finally
             {
@@ -309,13 +313,13 @@ namespace Frontier.Stage
         /// <param name="tileCosts"></param>
         /// <param name="charaKey"></param>
         /// <returns></returns>
-        public void ExtractAttackableData( int dprtIdx, int atkRng, RangeShape rangeType, in CharacterKey charaKey, ref ActionableTileData actionableTileMap, AttackableDataPostProcessor postProcessor = null, TileReachabilityPredicate reachability = null, TargetFaction targetFaction = TargetFaction.OPPONENT )
+        public void ExtractAttackableData( int dprtIdx, int atkRng, RangeShape rangeType, in CharacterKey charaKey, ref ActionableTileData actionableTileMap, AttackableDataPostProcessor postProcessor = null, TileReachabilityPredicate reachability = null, TargetFaction targetFaction = TargetFaction.OPPONENT, int minAtkRng = 1 )
         {
             // 基データを直接変更しないよう、書き換え用の層を介して処理を行う(書き換えるタイルのみが複製される)
             var overlay = RentOverlay();
             try
             {
-                BeginRegisterAttackableTiles( overlay, dprtIdx, atkRng, rangeType, charaKey.CharacterTag, false, ref actionableTileMap, reachability, targetFaction );
+                BeginRegisterAttackableTiles( overlay, dprtIdx, atkRng, rangeType, charaKey.CharacterTag, false, ref actionableTileMap, reachability, targetFaction, minAtkRng );
             }
             finally
             {
@@ -344,6 +348,22 @@ namespace Frontier.Stage
                     actionableTileMap.AddMoveableTile( i, moveableTileMap[i] );
                 }
             }
+        }
+
+        /// <summary>
+        /// 2つのタイル間の、列と行それぞれの差を求めます
+        /// </summary>
+        public (int, int) CalcurateRanges( int tileIdxA, int tileIdxB )
+        {
+            int colNum = _stageDataProvider.CurrentData.TileColNum;
+
+            // タイルインデックスは「行 * 列数 + 列」で振られているため、それぞれを列・行へ分解した上で差を取る。
+            // インデックスの差をそのまま列数で割ると、列の大小関係と行の大小関係が逆になる2タイル(右上と左下の関係)で
+            // 誤った値になる(例: 列数10でインデックス10(列0,行1)と7(列7,行0)の差は、正しくは列7+行1だが、差3を割ると列3+行0になってしまう)
+            int colRange = Math.Abs( ( tileIdxA % colNum ) - ( tileIdxB % colNum ) );
+            int rowRange = Math.Abs( ( tileIdxA / colNum ) - ( tileIdxB / colNum ) );
+
+            return (colRange, rowRange);
         }
 
         /// <summary>
@@ -486,23 +506,23 @@ namespace Frontier.Stage
             }
         }
 
-        private void RegisterMoveableTilesAllSides( TileDynamicDataOverlay overlay, int tileIdx, int mvRng, int jmp, int atkRng,  float height, in int[] tileCosts, in CharacterKey charaKey, ref ActionableTileData actionableTileMap )
+        private void RegisterMoveableTilesAllSides( TileDynamicDataOverlay overlay, int tileIdx, int mvRng, int jmp, int atkRng, int minAtkRng,  float height, in int[] tileCosts, in CharacterKey charaKey, ref ActionableTileData actionableTileMap )
         {
             int colNum = _stageDataProvider.CurrentData.TileColNum;
 
             // 左端を除外
             if( tileIdx % colNum != 0 )
             {
-                RegisterMoveableTiles( overlay, tileIdx - 1, mvRng, jmp, atkRng, height, in tileCosts, in charaKey, ref actionableTileMap );   // tileIndexからX軸方向へ-1
+                RegisterMoveableTiles( overlay, tileIdx - 1, mvRng, jmp, atkRng, minAtkRng, height, in tileCosts, in charaKey, ref actionableTileMap );   // tileIndexからX軸方向へ-1
             }
             // 右端を除外
             if( ( tileIdx + 1 ) % colNum != 0 )
             {
-                RegisterMoveableTiles( overlay, tileIdx + 1, mvRng, jmp, atkRng, height, in tileCosts, in charaKey, ref actionableTileMap );   // tileIndexからX軸方向へ+1
+                RegisterMoveableTiles( overlay, tileIdx + 1, mvRng, jmp, atkRng, minAtkRng, height, in tileCosts, in charaKey, ref actionableTileMap );   // tileIndexからX軸方向へ+1
             }
             // Z軸方向への加算と減算はそのまま
-            RegisterMoveableTiles( overlay, tileIdx - colNum, mvRng, jmp, atkRng, height, in tileCosts, in charaKey, ref actionableTileMap );  // tileIndexからZ軸方向へ-1
-            RegisterMoveableTiles( overlay, tileIdx + colNum, mvRng, jmp, atkRng, height, in tileCosts, in charaKey, ref actionableTileMap );  // tileIndexからZ軸方向へ+1
+            RegisterMoveableTiles( overlay, tileIdx - colNum, mvRng, jmp, atkRng, minAtkRng, height, in tileCosts, in charaKey, ref actionableTileMap );  // tileIndexからZ軸方向へ-1
+            RegisterMoveableTiles( overlay, tileIdx + colNum, mvRng, jmp, atkRng, minAtkRng, height, in tileCosts, in charaKey, ref actionableTileMap );  // tileIndexからZ軸方向へ+1
         }
 
         private void RegisterAttackableTilesAllSides( TileDynamicDataOverlay overlay, int dprtIdx, int tgtTileIdx, int atkRng, Func<CHARACTER_TAG, bool> isTargetTag, ActionableTileData actionableTileMap, TileReachabilityPredicate reachability )
@@ -543,7 +563,7 @@ namespace Frontier.Stage
             RegisterAttackableTilesLinearly( overlay, dprtIdx, tgtTileIdx, tgtTileIdx + colNum, atkRng, Direction.FORWARD, isTargetTag, actionableTileMap, reachability ); // targetTileIndexからZ軸方向へ+1
         }
 
-        private void RegisterMoveableTiles( TileDynamicDataOverlay overlay, int tileIdx, int mvRng, int jmp, int atkRng, float prevHeight, in int[] tileCosts, in CharacterKey charaKey, ref ActionableTileData actionableTileMap )
+        private void RegisterMoveableTiles( TileDynamicDataOverlay overlay, int tileIdx, int mvRng, int jmp, int atkRng, int minAtkRng, float prevHeight, in int[] tileCosts, in CharacterKey charaKey, ref ActionableTileData actionableTileMap )
         {
             // 範囲外のタイルは考慮しない
             if( tileIdx < 0 || overlay.Length <= tileIdx ) { return; }
@@ -577,10 +597,10 @@ namespace Frontier.Stage
             // 攻撃範囲についても登録する
             if( ( 0 < atkRng ) && ( !tileDynamicData.CharaKey.IsValid() || tileDynamicData.CharaKey == charaKey ) )
             {
-                BeginRegisterAttackableTiles( overlay, tileIdx, atkRng, RangeShape.FROM_MYSELF, charaKey.CharacterTag, false, ref actionableTileMap );
+                BeginRegisterAttackableTiles( overlay, tileIdx, atkRng, RangeShape.FROM_MYSELF, charaKey.CharacterTag, false, ref actionableTileMap, minAtkRng: minAtkRng );
             }
 
-            RegisterMoveableTilesAllSides( overlay, tileIdx, currentMoveRange, jmp, atkRng, curHeight, in tileCosts, in charaKey, ref actionableTileMap );
+            RegisterMoveableTilesAllSides( overlay, tileIdx, currentMoveRange, jmp, atkRng, minAtkRng, curHeight, in tileCosts, in charaKey, ref actionableTileMap );
         }
 
         private bool RegisterAttackableTile( TileDynamicDataOverlay overlay, int dprtIdx, int prevTileIdx, int tgtTileIdx, ref int atkRng, Func<CHARACTER_TAG, bool> isTargetTag, ActionableTileData actionableTileMap, TileReachabilityPredicate reachability )
@@ -592,8 +612,8 @@ namespace Frontier.Stage
             // 高低差などにより到達できない場合は攻撃できない(判定内容はスキルによって差し替えられる)
             if( !reachability( dprtIdx, prevTileIdx, tgtTileIdx, atkRng ) ) { return false; }
 
-            // 出発地点でなければ登録
-            if( tgtTileIdx != dprtIdx )
+            // 出発地点でなく、最小攻撃レンジより近くなければ登録
+            if( tgtTileIdx != dprtIdx && IsBeyondMinAttackRange( dprtIdx, tgtTileIdx ) )
             {
                 var tgtTileData = overlay.GetWritable( tgtTileIdx );
                 Methods.SetBitFlag( ref tgtTileData.Flag, TileBitFlag.ATTACKABLE ); // 攻撃可能地点であることをフラグに記述
@@ -612,6 +632,17 @@ namespace Frontier.Stage
             if( --atkRng <= 0 ) { return false; }   // 負の値であれば終了
 
             return true;
+        }
+
+        /// <summary>
+        /// 出発タイルからの距離が、最小攻撃レンジ以上かを判定します
+        /// </summary>
+        private bool IsBeyondMinAttackRange( int dprtIdx, int tgtTileIdx )
+        {
+            if( _minAttackRange <= 1 ) { return true; }
+
+            var ( colRange, rowRange ) = CalcurateRanges( dprtIdx, tgtTileIdx );
+            return _minAttackRange <= colRange + rowRange;
         }
 
         /// <summary>

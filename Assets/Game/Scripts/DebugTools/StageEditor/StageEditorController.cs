@@ -61,6 +61,7 @@ namespace Frontier.DebugTools.StageEditor
             public int CharacterMoveRange     = 4;
             public int CharacterJumpForce     = 2;
             public int CharacterAtkRange      = 1;
+            public int CharacterMinAtkRange   = 1;
             public int CharacterSkillGaugeMax   = 100;
             public int CharacterSkillGaugeRecovery   = 10;
             public int CharacterPrefab        = 0;
@@ -218,7 +219,7 @@ namespace Frontier.DebugTools.StageEditor
             public static readonly string[] CharacterParamNames =
             {
                 "Prefab", "Level", "Max_HP", "Atk", "Def", "Move_Range",
-                "Jump_Force", "Atk_Range", "Skill_Gauge_Max", "Skill_Gauge_Recovery",
+                "Jump_Force", "Atk_Range", "Min_Atk_Range", "Skill_Gauge_Max", "Skill_Gauge_Recovery",
                 "Think_Type", "Intercept_Type", "Intercept_Group_Id", "Init_Grid_Index", "Init_Dir",
                 "Skill1", "Skill2", "Skill3", "Skill4",
                 "Passive1", "Passive2"
@@ -269,7 +270,8 @@ namespace Frontier.DebugTools.StageEditor
                     new CharacterParamDescriptor( 0, 999,         () => CharacterDef,                 v => CharacterDef                 = v ),
                     new CharacterParamDescriptor( 1, 10,          () => CharacterMoveRange,           v => CharacterMoveRange           = v ),
                     new CharacterParamDescriptor( 0, 10,          () => CharacterJumpForce,           v => CharacterJumpForce           = v ),
-                    new CharacterParamDescriptor( 1, 10,          () => CharacterAtkRange,            v => CharacterAtkRange            = v ),
+                    new CharacterParamDescriptor( 1, 10,          () => CharacterAtkRange,            v => { CharacterAtkRange = v; CharacterMinAtkRange = Mathf.Min( CharacterMinAtkRange, v ); } ),
+                    new CharacterParamDescriptor( 1, 10,          () => CharacterMinAtkRange,         v => CharacterMinAtkRange         = Mathf.Min( v, CharacterAtkRange ) ),    // 最大レンジを超えない
                     new CharacterParamDescriptor( 1, 9999,        () => CharacterSkillGaugeMax,       v => CharacterSkillGaugeMax       = v ),
                     new CharacterParamDescriptor( 0, 999,         () => CharacterSkillGaugeRecovery,  v => CharacterSkillGaugeRecovery  = v ),
                     new CharacterParamDescriptor( 0, ( int ) ThinkingType.NUM - 1,  () => CharacterThinkType,  v => CharacterThinkType  = v ),
@@ -300,6 +302,7 @@ namespace Frontier.DebugTools.StageEditor
                     ( int ) EditorCharacterParamTag.MOVE_RANGE     => CharacterMoveRange,
                     ( int ) EditorCharacterParamTag.JUMP_FORCE     => CharacterJumpForce,
                     ( int ) EditorCharacterParamTag.ATK_RANGE      => CharacterAtkRange,
+                    ( int ) EditorCharacterParamTag.MIN_ATK_RANGE  => CharacterMinAtkRange,
                     ( int ) EditorCharacterParamTag.SKILL_GAUGE_MAX  => CharacterSkillGaugeMax,
                     ( int ) EditorCharacterParamTag.SKILL_GAUGE_RECOVERY   => CharacterSkillGaugeRecovery,
                     ( int ) EditorCharacterParamTag.THINK_TYPE     => CharacterThinkType,

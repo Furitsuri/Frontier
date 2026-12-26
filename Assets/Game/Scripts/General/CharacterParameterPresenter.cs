@@ -112,6 +112,11 @@ public class CharacterParameterPresenter : PhasePresenterBase
     public bool HasCharacter => null != _character;
 
     /// <summary>
+    /// 指定のキャラクターを表示しているかを取得します
+    /// </summary>
+    public bool IsShowing( Character character ) => null != _character && _character == character;
+
+    /// <summary>
     /// 背景色をキャラクターに応じて決定する処理を差し込みます。未設定(null)のままなら背景色は変更しません。
     /// 「勢力」や「戦闘」といった概念はこのクラスの外(呼び出し元)で完結させてください。
     /// </summary>
@@ -372,6 +377,9 @@ public class CharacterParameterPresenter : PhasePresenterBase
 
     public void RefreshParamRender( Character selectCharacter, in Status status, in ModifiedParameter modifiedParam )
     {
+        // 以前に表示していたキャラクターからの更新で、表示中の別のキャラクターの内容を書き換えない
+        if( !IsShowing( selectCharacter ) ) { return; }
+
         var skillUsePlan = GetSkillUsePlan( selectCharacter );
         Debug.Assert( skillUsePlan.gaugeConsumption <= status.CurSkillGauge );
 

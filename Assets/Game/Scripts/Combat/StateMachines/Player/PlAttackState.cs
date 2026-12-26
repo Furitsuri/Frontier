@@ -5,6 +5,7 @@ using Frontier.Stage;
 using Frontier.UI;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Zenject;
 using static Constants;
@@ -24,9 +25,11 @@ namespace Frontier.Battle
         {
             CHARACTER_STATUS = 0,
             CONFIRM_KILL_RESERVED_TARGET = 1,
+            CONFIRM_CANCEL_RESERVATION = 2,
         }
 
         [Inject] private SequenceFacade _sequenceFcd = null;
+        [Inject] private MoraleCooperativeLimiter _cooperativeLimiter = null;
 
         protected PlAttackPhase _phase = PlAttackPhase.PL_ATTACK_SELECT_GRID;
         protected int _curentGridIndex = -1;
@@ -34,6 +37,7 @@ namespace Frontier.Battle
         protected Character _targetCharacter = null;
         protected Func<InputContext, bool>[] AccespuSubs;
         protected bool _isWaitingForKillConfirmResult;
+        protected bool _isWaitingForCancelReservationConfirmResult;
 
         protected void PlPhaseStateInit()
         {
@@ -52,6 +56,7 @@ namespace Frontier.Battle
             _curentGridIndex    = _stageCtrl.GetCurrentGridIndex();
             _targetCharacter    = null;
             _isWaitingForKillConfirmResult = false;
+            _isWaitingForCancelReservationConfirmResult = false;
             AccespuSubs         = new Func<InputContext, bool>[]
             {
                 ( context ) => base.AcceptSub1( context ),
@@ -122,6 +127,7 @@ namespace Frontier.Battle
 
         public override object ExitState()
         {
+            _defencePlanner.Clear();
             CleanupTargetSelectionState( _plOwner, _targetCharacter );
 
             return base.ExitState();
@@ -158,12 +164,12 @@ namespace Frontier.Battle
             List<CharacterKey> attackTargetCharaKeys = null;
             NormalAttackTargetingRange.RefreshFocusTarget( targetingContext, isMoving, ref attackTargetCharaKeys, ref _targetCharacter );
 
-            TargetingPreviewHelper.RefreshPredictionGauges( targetingContext, attackTargetCharaKeys );
+            TargetingPreviewHelper.RefreshPredictionGauges( targetingContext, attackTargetCharaKeys, _targetCharacter );
         }
 
         private TargetingRangeContext BuildTargetingContext()
         {
-            return new TargetingRangeContext { BtlRtnCtrl = _btlRtnCtrl, Presenter = _presenter, Owner = _plOwner, StageCtrl = _stageCtrl };
+            return new TargetingRangeContext { BtlRtnCtrl = _btlRtnCtrl, Presenter = _presenter, Owner = _plOwner, StageCtrl = _stageCtrl, DefencePlanner = _defencePlanner };
         }
 
         /// <summary>
@@ -194,6 +200,15 @@ namespace Frontier.Battle
                     ExecuteAttack();
                 }
             }
+            else if( _isWaitingForCancelReservationConfirmResult )
+            {
+                _isWaitingForCancelReservationConfirmResult = false;
+                var confirmState = GetChildren<PlConfirmCancelReservationState>( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
+                if( confirmState != null && confirmState.Confirmed )
+                {
+                    ExecuteAttack();
+                }
+            }
         }
 
         /// <summary>
@@ -218,12 +233,12 @@ namespace Frontier.Battle
 
             _plOwner.BattleLogic.ConsumeSkillGauge();  // キャラクターのスキルゲージを消費
             _plOwner.BattleLogic.ActionRangeCtrl.ActionableRangeRdr.ClearTileMeshesByType( TileMapType.ATTACKABLE | TileMapType.TARGETABLE | TileMapType.QUEUED );
-            _targetCharacter.BattleLogic.ConsumeSkillGauge();
 
             FinalizeTargetSelection( ParameterWindowType.Left, false );                   // カメラズームの解除は攻撃シーケンス側で行う
             UnregisterInputCodes( Hash.GetStableHash( GetType().Name ) );                 // 現在の入力コードを登録解除
 
             RegisterSelfBuffIfNeeded();
+            _defencePlanner.Commit();
 
             _sequenceFcd.RegistAttack( _plOwner, _targetCharacter );          // 攻撃シーケンスの開始
 
@@ -322,6 +337,17 @@ namespace Frontier.Battle
                     return true;
                 }
 
+                // 反撃で倒れることで士気が下がり、他のキャラクターの連携予約が取り消される場合は、確認ダイアログを挟む
+                int moraleChange = _defencePlanner.ForecastMoraleChangeByCounter( _plOwner, _targetCharacter );
+                var cancelled    = _cooperativeLimiter.GetAttackersCancelledBySkillUse( Array.Empty<ActiveSkillID>(), Array.Empty<CharacterKey>(), moraleChange );
+                if( moraleChange < 0 && 0 < cancelled.Count )
+                {
+                    _isWaitingForCancelReservationConfirmResult = true;
+                    SetSendTransitionContext( cancelled.Select( chara => chara.GetStatusRef.Name ).ToArray() );
+                    TransitState( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
+                    return true;
+                }
+
                 ExecuteAttack();
 
                 return true;
@@ -374,6 +400,12 @@ namespace Frontier.Battle
             _plOwner.BattleLogic.ToggleEquipSkill( index );
             // 使用可能スキルの更新
             _plOwner.RefreshUseableSkillFlags( SituationType.OWN_PHASE, UseableSkillScope.COMBAT_MODIFIER );
+
+            // 攻撃側のスキルで予測ダメージと、それに応じて敵が使用する防御スキルが変わるため、更新する
+            if( _targetCharacter != null )
+            {
+                TargetingPreviewHelper.RefreshPredictionGauges( BuildTargetingContext(), new List<CharacterKey> { _targetCharacter.GetCharacterKey() }, _targetCharacter );
+            }
 
             return true;
         }

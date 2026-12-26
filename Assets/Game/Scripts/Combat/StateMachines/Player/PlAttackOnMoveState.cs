@@ -29,6 +29,7 @@ namespace Frontier.Battle
             _curentGridIndex    = _plOwner.BattleParams.TmpParam.CurrentTileIndex;
             _targetCharacter    = null;
             _isWaitingForKillConfirmResult = false;
+            _isWaitingForCancelReservationConfirmResult = false;
             AccespuSubs         = new Func<InputContext, bool>[]
             {
                 ( context ) => AcceptSub1Core( context ),

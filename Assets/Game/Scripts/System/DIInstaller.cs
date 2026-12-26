@@ -43,6 +43,7 @@ namespace Frontier
             Container.Bind<Frontier.Battle.StatusEffectRegistry>().AsSingle();
             Container.Bind<Frontier.Battle.MoraleHandler>().AsSingle();
             Container.Bind<Frontier.Battle.MoraleCooperativeLimiter>().AsSingle();
+            Container.Bind<Frontier.Battle.EnemyDefenceSkillPlanner>().AsSingle();
             Container.Bind<Frontier.Battle.GroundworkDisplay>().AsSingle();
             Container.Bind<Frontier.Battle.TrapTrigger>().AsTransient();
             Container.Bind<CharacterPortraitRegistry>().AsSingle();

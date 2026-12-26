@@ -146,4 +146,8 @@ public enum LocKey
 
     // 自陣営のHPを吸い取るスキル説明文
     EXPL_SKILL_NUISANCE_SWORD,
+
+    // 攻撃した味方が反撃で倒れて士気が下がり、連携の人数の上限を超えた予約が取り消される場合の確認ダイアログ
+    // {0}に、予約が取り消されるキャラクター名(複数の場合は区切り文字で連結)が入る書式文字列です
+    UI_CONFIRM_COUNTER_CANCEL_RESERVATION_MESSAGE,
 }

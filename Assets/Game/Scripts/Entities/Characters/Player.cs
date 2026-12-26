@@ -96,6 +96,9 @@ namespace Frontier.Entities
         /// </summary>
         public void FinalizeCommand( COMMAND_TAG commandTag )
         {
+            // 攻撃した敵の反撃で倒れた場合は、既に戦闘から退出しているため、確定するものがない
+            if( _battleLogic == null ) { return; }
+
             ( ( PlayerBattleLogic ) _battleLogic ).FinalizeCommand( commandTag );
         }
 

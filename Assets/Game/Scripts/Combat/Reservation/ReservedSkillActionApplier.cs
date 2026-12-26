@@ -1,6 +1,7 @@
 ﻿using Frontier.Combat;
 using Frontier.Entities;
 using Frontier.Stage;
+using System.Collections.Generic;
 
 namespace Frontier.Battle
 {
@@ -29,13 +30,7 @@ namespace Frontier.Battle
             }
 
             // 予約時に実データから取り除いた使用ONのスキルを、予約データから適用し直す(スキルの効果・ゲージ消費量も併せて適用される)
-            for( int i = 0; i < data.AttackerSkillsToggledON.Length; ++i )
-            {
-                if( data.AttackerSkillsToggledON[i] && !attacker.BattleParams.TmpParam.IsSkillsToggledON[i] )
-                {
-                    attacker.BattleLogic.ToggleEquipSkill( i );
-                }
-            }
+            ToggleReservedSkills( data, attacker );
             attacker.BattleParams.TmpParam.IsSkillQueued = false;
 
             // 予約時に表示した範囲と、移動を伴うスキルの経路の表示(矢印・点の軌跡)は、実行が決まった時点で不要になるため消去する
@@ -55,6 +50,24 @@ namespace Frontier.Battle
             }
 
             return target;
+        }
+
+        /// <summary>
+        /// 予約時に使用ONだったスキルを、攻撃者に適用し直します(既に使用ONのスキルは除く)
+        /// </summary>
+        /// <returns>使用ONにしたスキルの装備枠</returns>
+        public static List<int> ToggleReservedSkills( SkillActionReservationData data, Character attacker )
+        {
+            var slots = new List<int>();
+            for( int i = 0; i < data.AttackerSkillsToggledON.Length; ++i )
+            {
+                if( !data.AttackerSkillsToggledON[i] || attacker.BattleParams.TmpParam.IsSkillsToggledON[i] ) { continue; }
+
+                attacker.BattleLogic.ToggleEquipSkill( i );
+                slots.Add( i );
+            }
+
+            return slots;
         }
     }
 }

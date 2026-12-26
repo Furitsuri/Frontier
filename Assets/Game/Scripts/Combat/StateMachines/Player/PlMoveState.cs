@@ -128,9 +128,9 @@ namespace Frontier.Battle
             // 実体が最終的に止まるタイル(歩いている途中であれば経路の終点、止まっていれば現在立っているタイル)と、
             // 指定位置との差が攻撃レンジ以内であることが条件。
             // 歩いている途中に攻撃対象を指定した場合は、向かっている先まで歩いてからそこで攻撃するため、止まるタイルを基準とする
-            (int, int) ranges = _stageCtrl.CalcurateRanges( _moveOperation.GetStoppingTileIndex(), _stageCtrl.GetCurrentGridIndex() );
+            int distance = _stageCtrl.CalculateTotalRange( _moveOperation.GetStoppingTileIndex(), _stageCtrl.GetCurrentGridIndex() );
 
-            return ranges.Item1 + ranges.Item2 <= _plOwner.GetStatusRef.attackRange;
+            return _plOwner.GetStatusRef.IsWithinAttackRange( distance );
         }
 
         public override void Init( object context )

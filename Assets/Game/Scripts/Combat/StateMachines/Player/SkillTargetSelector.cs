@@ -95,7 +95,7 @@ namespace Frontier.Battle
             _refreshFocusTargetCallbacks[( int ) _targetingMode]?.Invoke(
                 context, _isMovingSkill, ref _attackTargetCharaKeys, ref _targetCharacter );
 
-            TargetingPreviewHelper.RefreshPredictionGauges( context, _attackTargetCharaKeys );
+            TargetingPreviewHelper.RefreshPredictionGauges( context, _attackTargetCharaKeys, _targetCharacter );
         }
 
         /// <summary>
@@ -109,7 +109,7 @@ namespace Frontier.Battle
             _refreshFocusTargetCallbacks[( int ) _targetingMode]?.Invoke(
                 context, _isMovingSkill, ref _attackTargetCharaKeys, ref _targetCharacter );
 
-            TargetingPreviewHelper.RefreshPredictionGauges( context, _attackTargetCharaKeys );
+            TargetingPreviewHelper.RefreshPredictionGauges( context, _attackTargetCharaKeys, _targetCharacter );
         }
 
         /// <summary>
@@ -124,7 +124,7 @@ namespace Frontier.Battle
 
             if( changed )
             {
-                TargetingPreviewHelper.RefreshPredictionGauges( context, _attackTargetCharaKeys );
+                TargetingPreviewHelper.RefreshPredictionGauges( context, _attackTargetCharaKeys, _targetCharacter );
             }
 
             return changed;
@@ -142,7 +142,7 @@ namespace Frontier.Battle
                 _refreshFocusTargetCallbacks[( int ) _targetingMode]?.Invoke(
                     context, _isMovingSkill, ref _attackTargetCharaKeys, ref _targetCharacter );
 
-                TargetingPreviewHelper.RefreshPredictionGauges( context, _attackTargetCharaKeys );
+                TargetingPreviewHelper.RefreshPredictionGauges( context, _attackTargetCharaKeys, _targetCharacter );
                 return;
             }
 

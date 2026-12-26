@@ -309,8 +309,12 @@ protected Character _opponent                                       = null;
                     owner.BattleParams.TmpParam.IsSkillsUsed[i]      = true;
                     owner.BattleParams.TmpParam.IsSkillsToggledON[i] = false;
 
-                    _presenter.CharaParamView( _paramWinType ).RefreshParamRender( owner, owner.GetStatusRef, owner.BattleParams.ModifiedParam );
-                    _presenter.CharaParamView( _paramWinType ).SetSkillBoxToUsing( i );
+                    // 他のキャラクターを表示しているウィンドウには反映しない(複数の対象が同時に防御スキルを使用する場合等)
+                    var paramView = _presenter.CharaParamView( _paramWinType );
+                    if( !paramView.IsShowing( owner ) ) { continue; }
+
+                    paramView.RefreshParamRender( owner, owner.GetStatusRef, owner.BattleParams.ModifiedParam );
+                    paramView.SetSkillBoxToUsing( i );
                 }
             }
         }
@@ -681,6 +685,14 @@ protected Character _opponent                                       = null;
         /// 戦闘に使用するスキルを選択します
         /// </summary>
         virtual public void SelectUseSkills( SituationType type ) { }
+
+        /// <summary>
+        /// 攻撃を受ける際に使用する防御スキルを選択し、使用ONにします(プレイヤーは操作で選択するため何もしません)
+        /// </summary>
+        /// <param name="context">攻撃を受ける状況</param>
+        /// <param name="useableScope">その攻撃に対して使用可能なスキルの範囲</param>
+        /// <param name="reservedSkillGauge">他の用途のために残しておくスキルゲージの量</param>
+        virtual public void SelectDefenceSkills( in DefenceSkillContext context, UseableSkillScope useableScope, int reservedSkillGauge ) { }
 
         /// <summary>
         /// 攻撃可能範囲の表示・非表示を切り替えます

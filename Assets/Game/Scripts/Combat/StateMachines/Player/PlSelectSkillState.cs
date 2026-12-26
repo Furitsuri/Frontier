@@ -96,7 +96,8 @@ namespace Frontier.Battle
             // カーソルハイライトを解除する
             _presenter.SetSkillBoxCursorIndex( ParameterWindowType.Left, -1 );
             // 効果範囲表示を消去する(AcceptCancel以外の退避経路でも確実にクリアするため)
-            _plOwner.BattleLogic.ActionRangeCtrl.ClearActionableRangeDataWithRender();
+            // 操作対象が反撃で倒れた場合は、範囲の表示も破棄されているため消去は不要
+            if( !IsOwnerDefeated ) { _plOwner.BattleLogic.ActionRangeCtrl.ClearActionableRangeDataWithRender(); }
             // スキル詳細情報パネルを非表示にする
             _presenter.SetActiveSkillDetail( false );
             // 布石の予告の表示を消去する

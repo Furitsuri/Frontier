@@ -43,6 +43,7 @@
     "UI_FACILITY_SHOP": "Shop",
     "UI_BATTLE_GUIDE_SELECT_GROUP_MEMBERS": "Select units to move together",
     "UI_CONFIRM_BLOCK_UNDO_MOVE_MESSAGE": "{0} can no longer undo the move.\nProceed?",
+    "UI_CONFIRM_COUNTER_CANCEL_RESERVATION_MESSAGE": "A fatal counter will lower morale and the cooperation limit.\n{0} will lose the reservation\nand end their action. Proceed?",
     "UI_CONFIRM_CANCEL_RESERVATION_MESSAGE": "Using this skill lowers morale and the cooperation limit.\n{0} will lose the reservation\nand end their action. Proceed?",
     "UI_SKILL_EQUIP_WARNING_BECOME_UNUSABLE": "Equipping this leaves too little skill gauge to use: {0}",
     "UI_SKILL_EQUIP_WARNING_UNUSABLE": "Not enough skill gauge to use: {0}",

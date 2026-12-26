@@ -128,8 +128,17 @@ namespace Frontier.StateMachine
                     return true;
                 }
 
+                bool isBackToTop  = CurrentNode.IsBackToTop;
                 transitionContext = CurrentNode.ExitState();
                 CurrentNode = _returnStack.Pop();
+
+                // 途中のステートを再開せずに終了させながら、フェーズの最初の操作ステートまで戻る
+                while( isBackToTop && 0 < _returnStack.Count && !( _returnStack.Peek() is PhaseAnimationStateBase ) )
+                {
+                    if( !CurrentNode.IsExitReserved ) { CurrentNode.ExitState(); }
+                    CurrentNode         = _returnStack.Pop();
+                    transitionContext   = null;
+                }
 
                 // Exit処理が行われたノードはRunを実行。それ以外はPause処理が行われたためRestartを実行
                 if( CurrentNode.IsExitReserved ) { CurrentNode.OnEnter( transitionContext ); }

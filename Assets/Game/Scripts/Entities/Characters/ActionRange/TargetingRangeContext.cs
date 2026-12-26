@@ -18,4 +18,8 @@ public class TargetingRangeContext
         /// 攻撃を受ける側が使用可能なスキルの範囲(省略時は通常攻撃を受ける場合)
         /// </summary>
         public UseableSkillScope DefenceScope = UseableSkillScope.COMBAT_MODIFIER;
+        /// <summary>
+        /// 攻撃を受ける敵が使用する防御スキルを決める処理(プレイヤーが攻撃する場合のみ設定してください)
+        /// </summary>
+        public EnemyDefenceSkillPlanner DefencePlanner = null;
     }

@@ -22,6 +22,7 @@ namespace Frontier.Battle
         private enum TransitTag
         {
             CONFIRM_CANCEL_RESERVATION = 0,
+            CONFIRM_COUNTER_CANCEL_RESERVATION = 1,
         }
 
         private enum Phase
@@ -35,6 +36,8 @@ namespace Frontier.Battle
         [Inject] private MoraleCooperativeLimiter _cooperativeLimiter  = null;
 
         private bool _isWaitingForConfirmResult;
+        private int _counterMoraleChange;       // 反撃で倒れる場合の、士気の変動値
+        private TransitTag _confirmTag;         // 表示中の確認の種類
         private CommandList _commandList = new CommandList();
         private CommandList.CommandIndexedValue _cmdIdxVal;
         private Phase _phase;
@@ -47,6 +50,7 @@ namespace Frontier.Battle
             _phase  = Phase.SELECT_OPTION;
             _target = null;
             _isWaitingForConfirmResult = false;
+            _counterMoraleChange       = 0;
 
             _cmdIdxVal = new CommandList.CommandIndexedValue( 0, 0 );
 
@@ -63,6 +67,16 @@ namespace Frontier.Battle
             if( _reservationQueue.TryPeekByAttackerKey( _plOwner.GetCharacterKey(), out var data ) )
             {
                 _presenter.MoraleView.ShowPredictedChange( _plOwner.GetStatusRef.characterTag, new[] { data.UseSkillID } );
+
+                // 実行を決める前に、攻撃対象の敵が使用する防御スキルと予測ダメージを確認出来るようにする
+                _counterMoraleChange = _defencePlanner.RefreshForReservation( data, _plOwner );
+                var target = data.FocusedTargetCharaKey.IsValid() ? _btlRtnCtrl.BtlCharaCdr.GetCharacter( data.FocusedTargetCharaKey ) : null;
+                if( target != null )
+                {
+                    ShowParameterWindow( ParameterWindowType.Right, target );
+                    _presenter.SetActiveActionDirectionAndResultExpect( true, ParameterWindowType.Left );
+                    _presenter.SetPredictedDamageOnCharacter( target, -target.BattleParams.TmpParam.TotalExpectedHpChange );
+                }
             }
         }
 
@@ -100,19 +114,27 @@ namespace Frontier.Battle
             if( !_isWaitingForConfirmResult ) { return; }
 
             _isWaitingForConfirmResult = false;
-            var confirmState = GetChildren<PlConfirmCancelReservationState>( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
+            var confirmState = GetChildren<PlConfirmCancelReservationState>( ( int ) _confirmTag );
             if( confirmState != null && confirmState.Confirmed ) { ExecuteReservedAction(); }
         }
 
         public override object ExitState()
         {
             _presenter.ExitReservedActionOptionView();
+            _defencePlanner.Clear();
             _presenter.ClearAllPredictions();
+            _presenter.SetActiveActionDirectionAndResultExpect( false, ParameterWindowType.Left );
 
             // 実行フェーズまで進んでいた場合のみ、対象選択の後始末(カーソル復帰、カメラフォーカス等)を行う
             if( _phase != Phase.SELECT_OPTION )
             {
                 CleanupTargetSelectionState( _plOwner, _target );
+            }
+            // 実行しなかった場合は、選択中に表示していた攻撃対象の表示と予測を戻す
+            else if( _reservationQueue.TryPeekByAttackerKey( _plOwner.GetCharacterKey(), out var data ) && data.FocusedTargetCharaKey.IsValid() )
+            {
+                _btlRtnCtrl.BtlCharaCdr.GetCharacter( data.FocusedTargetCharaKey )?.BattleParams.TmpParam.SetExpectedHpChange( 0, 0 );
+                CloseParameterWindow( ParameterWindowType.Right );
             }
 
             return base.ExitState();
@@ -182,12 +204,13 @@ namespace Frontier.Battle
             var ownerKey = _plOwner.GetCharacterKey();
             if( _reservationQueue.TryPeekByAttackerKey( ownerKey, out var data ) )
             {
-                var cancelled = _cooperativeLimiter.GetAttackersCancelledBySkillUse( new[] { data.UseSkillID }, new[] { ownerKey } );
+                var cancelled = _cooperativeLimiter.GetAttackersCancelledBySkillUse( new[] { data.UseSkillID }, new[] { ownerKey }, _counterMoraleChange );
                 if( 0 < cancelled.Count )
                 {
                     _isWaitingForConfirmResult = true;
                     SetSendTransitionContext( cancelled.Select( chara => chara.GetStatusRef.Name ).ToArray() );
-                    TransitState( ( int ) TransitTag.CONFIRM_CANCEL_RESERVATION );
+                    _confirmTag = ( _counterMoraleChange < 0 ) ? TransitTag.CONFIRM_COUNTER_CANCEL_RESERVATION : TransitTag.CONFIRM_CANCEL_RESERVATION;
+                    TransitState( ( int ) _confirmTag );
                     return;
                 }
             }
@@ -207,7 +230,9 @@ namespace Frontier.Battle
             }
 
             _presenter.ClearAllPredictions();
+            _presenter.SetActiveActionDirectionAndResultExpect( false, ParameterWindowType.Left );
             _target = ReservedSkillActionApplier.Apply( data, _plOwner, _stageCtrl, _btlRtnCtrl.BtlCharaCdr, isCooperative: false );
+            _defencePlanner.Commit();
 
             var attackTargetKeys = new List<CharacterKey>( data.AttackTargetCharaKeys );
             _sequenceFcd.RegistSkillAction( _plOwner, _target, data.UseSkillID, attackTargetKeys );

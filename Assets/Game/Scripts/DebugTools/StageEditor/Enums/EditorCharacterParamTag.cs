@@ -12,6 +12,7 @@ namespace Frontier.DebugTools.StageEditor
         MOVE_RANGE,
         JUMP_FORCE,
         ATK_RANGE,
+        MIN_ATK_RANGE,
         SKILL_GAUGE_MAX,
         SKILL_GAUGE_RECOVERY,
         THINK_TYPE,

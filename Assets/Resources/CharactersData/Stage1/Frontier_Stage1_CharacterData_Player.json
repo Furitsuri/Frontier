@@ -34,6 +34,7 @@
                 "moveRange": 4,
                 "jumpForce": 4,
                 "attackRange": 3,
+                "minAttackRange": 2,
                 "maxSkillGauge": 3,
                 "recoverySkillGauge": 2,
                 "PrefabIndex": 1,

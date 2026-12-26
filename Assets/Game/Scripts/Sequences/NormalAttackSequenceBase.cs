@@ -69,8 +69,8 @@ namespace Frontier.Sequences
 
             _counterConditions = ( 0 <= _targetCharacter.BattleLogic.GetUsingSkillSlotIndexById( ActiveSkillID.COUNTER ) ); // カウンター条件の設定
 
-            // 攻撃更新処理の条件別設定
-            if( _counterConditions && _attackCharacter.GetBullet() != null ) _counterConditions = _targetCharacter.GetBullet() != null;
+            _counterConditions &= CounterSkillRule.CanReach( _attackCharacter, _targetCharacter );
+
             // キャラクターの攻撃タイプによって動作するアニメーションを変更する
             _attackCharacter.BattleLogic.RegisterCombatAnimation( _attackCharacter.GetBullet() == null ? ClosedAnimationType : COMBAT_ANIMATION_TYPE.RANGED );
             _updateAttackerAttack = _attackCharacter.BattleLogic.CombatAnimSeq.UpdateSequence;
@@ -193,6 +193,8 @@ namespace Frontier.Sequences
                     if( _updateTargetAttack( _departure, _destination ) )
                     {
                         OnAttackTurnFinished();
+                        // ダメージUIを非表示（パリィ成功 → 攻撃キャラがダメージを受けた）
+                        _btlRtnCtrl.BtlPresenter.HideDamageOnCharacter( _attackCharacter );
 
                         if( _attackCharacter.GetStatusRef.IsDead() )
                         {
@@ -202,9 +204,6 @@ namespace Frontier.Sequences
                         }
                         else
                         {
-                            // ダメージUIを非表示（パリィ成功 → 攻撃キャラがダメージを受けた）
-                            _btlRtnCtrl.BtlPresenter.HideDamageOnCharacter( _attackCharacter );
-
                             _phase = Phase.WAIT_END;
                         }
                     }
@@ -213,6 +212,8 @@ namespace Frontier.Sequences
                     if( _updateTargetAttack( _departure, _destination ) )
                     {
                         OnAttackTurnFinished();
+                        // ダメージUIを非表示（カウンター → 攻撃キャラがダメージを受けた）
+                        _btlRtnCtrl.BtlPresenter.HideDamageOnCharacter( _attackCharacter );
 
                         if( _attackCharacter.GetStatusRef.IsDead() )
                         {
@@ -222,8 +223,6 @@ namespace Frontier.Sequences
                         }
                         else
                         {
-                            _btlRtnCtrl.BtlPresenter.HideDamageOnCharacter( _attackCharacter );  // ダメージUIを非表示（カウンター → 攻撃キャラがダメージを受けた）
-
                             _phase = Phase.WAIT_END;
                         }
                     }

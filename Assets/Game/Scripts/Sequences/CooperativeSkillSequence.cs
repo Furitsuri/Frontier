@@ -148,6 +148,8 @@ namespace Frontier.Sequences
             // ACTIVATING に入った最初のフレームで先頭の組を即時発動
             if( _phase == Phase.ACTIVATING && _nextWaveIndex == 0 )
             {
+                // 攻撃対象がガードスキルを使用している場合はガードモーションを再生(単独のスキル攻撃と同様)
+                foreach( var participant in _participants ) { participant.BattleLogic.SetGuardMotion( true ); }
                 ActivateWave( 0 );
             }
 
@@ -241,10 +243,14 @@ namespace Frontier.Sequences
                 if( null != entry.Attacker ) { entry.Attacker.OrderRotateToNearestAxis(); }
             }
 
-            // 確認画面で設定された合計ダメージの予測値を取り除く
+            // 確認画面で設定された合計ダメージの予測値と、ガードモーションを取り除く
             foreach( var participant in _participants )
             {
-                if( null != participant ) { participant.BattleParams.TmpParam.SetExpectedHpChange( 0, 0 ); }
+                if( null == participant ) { continue; }
+
+                participant.BattleParams.TmpParam.SetExpectedHpChange( 0, 0 );
+                // ガードスキルを使用していた場合はガードモーションを戻す(使用情報のリセットより先に行う)
+                participant.BattleLogic.SetGuardMotion( false );
             }
 
             // 連携に参加した全キャラクターの行動終了を、連携攻撃が完全に終わったこのタイミングでまとめて確定する

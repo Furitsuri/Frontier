@@ -13,14 +13,15 @@ namespace Frontier.Combat
         /// attacker が target を攻撃した場合の結果を予測します。
         /// useSkillID を指定した場合は、現在の状態に加えてそのスキルを使用したものとして予測します
         /// (既に適用中のスキルを指定した場合は、二重には加算しません)。
-        /// MEMO : 防御側が攻撃を受ける際に使用するスキル(ガード等)は、適用済みのものだけが反映されます
+        /// 防御側が攻撃を受ける際に使用するスキル(ガード等)は、適用済みのものに加え、targetUseSkillIDで指定したものが反映されます
         /// </summary>
         /// <param name="attacker">攻撃キャラクター</param>
         /// <param name="target">標的キャラクター</param>
         /// <param name="useSkillID">攻撃時に使用するスキル。ActiveSkillID.NONEの場合は現在の状態のまま予測します</param>
         /// <param name="addAtk">倍率等の補正とは別に、攻撃力へそのまま加算する値(吸い取ったHPを変換した攻撃力等)</param>
+        /// <param name="targetUseSkillID">標的が攻撃を受ける際に使用するスキル。ActiveSkillID.NONEの場合は現在の状態のまま予測します</param>
         /// <returns>攻撃結果の予測</returns>
-        static public AttackForecast Forecast( Character attacker, Character target, ActiveSkillID useSkillID = ActiveSkillID.NONE, int addAtk = 0 )
+        static public AttackForecast Forecast( Character attacker, Character target, ActiveSkillID useSkillID = ActiveSkillID.NONE, int addAtk = 0, ActiveSkillID targetUseSkillID = ActiveSkillID.NONE )
         {
             var attackerParams      = attacker.BattleParams;
             var skillModified       = attackerParams.SkillModifiedParam;
@@ -38,7 +39,14 @@ namespace Frontier.Combat
                 skillGaugeCost                    += skillData.Cost;
             }
 
-            int targetDef   = target.GetStatusRef.Def + target.BattleParams.ModifiedParam.Def;
+            int modifiedDef = target.BattleParams.ModifiedParam.Def;
+            if( ActiveSkillsData.IsValidSkill( targetUseSkillID ) && !target.BattleParams.IsSkillApplied( targetUseSkillID ) )
+            {
+                float defMagnification = target.BattleParams.SkillModifiedParam.DefMagnification + ActiveSkillsData.data[( int ) targetUseSkillID].AddDefMag;
+                modifiedDef = target.BattleParams.CalculateModifiedDef( target.GetStatusRef, defMagnification );
+            }
+
+            int targetDef   = target.GetStatusRef.Def + modifiedDef;
             int attackerAtk = attacker.GetStatusRef.Atk + modifiedAtk + addAtk;
             int damage      = attackerAtk - targetDef;
 
