@@ -53,6 +53,10 @@ namespace Frontier.UI
             [NonSerialized] public float ChangeFrom;
             [NonSerialized] public float ChangeTo;
             [NonSerialized] public float ChangeElapsed;
+
+            // 士気の予測変動量の表示の状態。1度の行動で両陣営の士気が変動する場合があるため、陣営ごとに持つ
+            [NonSerialized] public bool IsPredicting;
+            [NonSerialized] public float PredictionBaseRatio;   // 予測の表示を解除した際に戻す、現在の割合
         }
 
         /// <summary>
@@ -84,9 +88,6 @@ namespace Frontier.UI
         [SerializeField, Tooltip( "下降した場合の変動量の文字色。能力が下がる効果の文字色にも使用します" )] private Color _decreaseColor = Color.red;
         [SerializeField, Tooltip( "変動分を示してから、ゲージが伸び縮みし始めるまでの秒数" )] private float _changeDelay = 0.4f;
         [SerializeField, Tooltip( "ゲージが伸び縮みする秒数" )] private float _changeDuration = 0.6f;
-
-        private SideView _predictingSide;   // 予測変動量を表示中の陣営(表示中でない場合はnull)
-        private float _predictionBaseRatio; // 予測の表示を解除した際に戻す、現在の割合
 
         /// <summary>
         /// いずれかの陣営の、士気の変動の表示中であるか
@@ -121,7 +122,7 @@ namespace Frontier.UI
         public void SetRatio( CHARACTER_TAG tag, float ratio )
         {
             var side = GetSide( tag );
-            if( side == _predictingSide ) { ClearPrediction(); }
+            ClearPrediction( side );
 
             // 変動後の割合に向けて表示中であれば、そのまま続ける(もう一方の陣営の変動時にも呼ばれるため)
             if( side.IsChanging && Mathf.Approximately( side.ChangeTo, ratio ) ) { return; }
@@ -163,7 +164,7 @@ namespace Frontier.UI
         }
 
         /// <summary>
-        /// 指定した陣営の士気の予測変動量を表示します。ClearPredictionを呼ぶまで、数値を出しつつ変動分のゲージを点滅させ続けます
+        /// 指定した陣営の士気の予測変動量を表示します。両陣営の予測は同時に表示出来ます。ClearPredictionを呼ぶまで、数値を出しつつ変動分のゲージを点滅させ続けます
         /// (HPゲージの予測ダメージと同じく、手前のゲージは少ない方の割合で静止させ、変動分のみを点滅させます)。
         /// 色は変動後の状態に合わせるため、最大に達する場合はゲージ全体を最大の場合の色にし、最大から下がる場合は通常の色に戻します
         /// </summary>
@@ -174,43 +175,53 @@ namespace Frontier.UI
         /// <param name="isIncrease">上昇するか</param>
         public void ShowPrediction( CHARACTER_TAG tag, float from, float to, string text, bool isIncrease )
         {
+            var side = GetSide( tag );
             FinishAllChanges();
-            ClearPrediction();
+            ClearPrediction( side );
 
-            _predictingSide         = GetSide( tag );
-            _predictionBaseRatio    = from;
+            side.IsPredicting           = true;
+            side.PredictionBaseRatio    = from;
 
-            ApplyGauge( _predictingSide, Mathf.Min( from, to ), Mathf.Max( from, to ), IsMaxRatio( to ), IsMaxRatio( to ) );
+            ApplyGauge( side, Mathf.Min( from, to ), Mathf.Max( from, to ), IsMaxRatio( to ), IsMaxRatio( to ) );
 
-            _predictingSide.PredictionText.text     = text;
-            _predictingSide.PredictionText.color    = isIncrease ? _increaseColor : _decreaseColor;
-            _predictingSide.PredictionText.gameObject.SetActive( true );
+            side.PredictionText.text    = text;
+            side.PredictionText.color   = isIncrease ? _increaseColor : _decreaseColor;
+            side.PredictionText.gameObject.SetActive( true );
 
-            UpdatePredictionBlink();
+            UpdatePredictionBlink( side );
         }
 
         /// <summary>
-        /// 予測変動量の表示を解除し、ゲージを現在の割合に戻します(表示中でない場合は何もしません)
+        /// 両陣営の予測変動量の表示を解除し、ゲージを現在の割合に戻します(表示中でない場合は何もしません)
         /// </summary>
         public void ClearPrediction()
         {
-            if( null == _predictingSide ) { return; }
-
-            bool isMax = IsMaxRatio( _predictionBaseRatio );
-            ApplyGauge( _predictingSide, _predictionBaseRatio, _predictionBaseRatio, isMax, isMax );
-            _predictingSide.ChangeFill.canvasRenderer.SetAlpha( 1f );
-            _predictingSide.PredictionText.gameObject.SetActive( false );
-            _predictingSide = null;
+            ClearPrediction( _player );
+            ClearPrediction( _enemy );
         }
 
-        private void UpdatePredictionBlink()
+        private void ClearPrediction( SideView side )
         {
-            _predictingSide.ChangeFill.canvasRenderer.SetAlpha( Mathf.PingPong( Time.time * Constants.GAUGE_PREDICTION_BLINK_SPEED, 1f ) );
+            if( !side.IsPredicting ) { return; }
+
+            bool isMax = IsMaxRatio( side.PredictionBaseRatio );
+            ApplyGauge( side, side.PredictionBaseRatio, side.PredictionBaseRatio, isMax, isMax );
+            side.ChangeFill.canvasRenderer.SetAlpha( 1f );
+            side.PredictionText.gameObject.SetActive( false );
+            side.IsPredicting = false;
+        }
+
+        private static void UpdatePredictionBlink( SideView side )
+        {
+            if( !side.IsPredicting ) { return; }
+
+            side.ChangeFill.canvasRenderer.SetAlpha( Mathf.PingPong( Time.time * Constants.GAUGE_PREDICTION_BLINK_SPEED, 1f ) );
         }
 
         private void Update()
         {
-            if( null != _predictingSide ) { UpdatePredictionBlink(); }
+            UpdatePredictionBlink( _player );
+            UpdatePredictionBlink( _enemy );
 
             UpdateChange( _player );
             UpdateChange( _enemy );

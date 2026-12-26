@@ -1,4 +1,6 @@
 ﻿using Frontier.Battle;
+using Frontier.Combat;
+using System;
 using System.Collections.Generic;
 
 namespace Frontier.Entities
@@ -9,7 +11,7 @@ namespace Frontier.Entities
     /// 呼び出してください。呼び出しの都度、全キャラクターの点滅表示を一旦クリアしてから現在の対象リストへ
     /// 改めて反映し直すため、対象の増減を個別に追跡する必要はありません。
     /// 自陣営のHPを吸い取るスキルを使用する場合は、吸い取られる味方のゲージにも減少分を反映し、
-    /// 士気が変動するスキルを使用する場合は、士気ゲージに変動分を反映します。
+    /// 士気が変動する場合(士気が変動するスキル、攻撃による撃破、反撃による撃破)は、両陣営の士気ゲージに変動分を反映します。
     /// 攻撃対象の敵が使用する防御スキルもここで決め直し、反撃される場合は攻撃者自身のゲージにも減少分を反映します。
     /// </summary>
     public static class TargetingPreviewHelper
@@ -44,10 +46,10 @@ namespace Frontier.Entities
                 context.Presenter.SetPredictedDamageOnCharacter( drain.Victim, drain.Amount );
             }
 
-            if( BattleCharacterCoordinator.TryGetToggledTransitSkill( context.Owner, out var skillID ) )
-            {
-                context.Presenter.MoraleView.ShowPredictedChange( context.Owner.GetStatusRef.characterTag, new[] { skillID } );
-            }
+            var useSkillIDs = BattleCharacterCoordinator.TryGetToggledTransitSkill( context.Owner, out var skillID ) ? new[] { skillID } : Array.Empty<ActiveSkillID>();
+            var defeats     = context.DefencePlanner?.ForecastDefeatMorale( context.Owner, attackTargetCharaKeys, focusedTarget )
+                              ?? context.BtlRtnCtrl.BtlCharaCdr.ForecastDefeatMorale( context.Owner, attackTargetCharaKeys );
+            context.Presenter.MoraleView.ShowPredictedChange( context.Owner.GetStatusRef.characterTag, useSkillIDs, defeats );
         }
     }
 }

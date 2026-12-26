@@ -1,4 +1,5 @@
-﻿using Frontier.Entities;
+﻿using Frontier.Combat;
+using Frontier.Entities;
 using Frontier.Stage;
 using Frontier.StateMachine;
 using Frontier.UI;
@@ -90,6 +91,7 @@ namespace Frontier.Battle
 
         /// <summary>
         /// 通常攻撃の予測ダメージを算出し、攻撃対象のHPゲージに予測ダメージ分の点滅を反映します。
+        /// 攻撃対象が倒れる場合は、撃破による士気の変動の予測も士気ゲージに反映します。
         /// 攻撃側・防御側のスキルの使用切り替えで予測値が変わるため、切り替えの度に呼び出してください。
         /// </summary>
         protected void RefreshNormalAttackDamageExpect( Character attacker, Character target )
@@ -98,6 +100,9 @@ namespace Frontier.Battle
 
             var expectedChange = _btlRtnCtrl.BtlCharaCdr.CalculateExpectedHpChange( attacker, target );
             _presenter.SetPredictedDamageOnCharacter( target, -expectedChange.total );
+
+            var defeats = _btlRtnCtrl.BtlCharaCdr.ForecastDefeatMorale( attacker, new[] { target.GetCharacterKey() } );
+            _presenter.MoraleView.ShowPredictedChange( attacker.GetStatusRef.characterTag, System.Array.Empty<ActiveSkillID>(), defeats );
         }
 
         /// <summary>

@@ -98,18 +98,22 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 指定の陣営の士気を増減させた場合に、実際に変化する量を求めます(士気は変化させません)。
+        /// 指定の陣営の士気を順に増減させた場合に、実際に変化する量の合計を求めます(士気は変化させません)。
+        /// 増減の度に0～最大値の範囲に収めるため、合計が同じでも、順番によって結果が変わる場合があります。
         /// 士気を持たない陣営(OTHER)を指定した場合は0を返します
         /// </summary>
         /// <param name="tag">対象の陣営</param>
-        /// <param name="amount">変化量(正の値で上昇、負の値で下降)</param>
+        /// <param name="amounts">変化量(正の値で上昇、負の値で下降)。複数ある場合は、反映される順に指定します</param>
         /// <returns>実際に変化する量(上限・下限に達した分は含みません)</returns>
-        public int PredictChange( CHARACTER_TAG tag, int amount )
+        public int PredictChange( CHARACTER_TAG tag, params int[] amounts )
         {
             if( !HasMorale( tag ) ) { return 0; }
 
             int current = GetMorale( tag );
-            return Mathf.Clamp( current + amount, 0, MORALE_MAX ) - current;
+            int morale  = current;
+            foreach( int amount in amounts ) { morale = Mathf.Clamp( morale + amount, 0, MORALE_MAX ); }
+
+            return morale - current;
         }
 
         /// <summary>

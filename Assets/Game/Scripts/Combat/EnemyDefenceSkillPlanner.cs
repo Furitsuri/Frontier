@@ -48,8 +48,9 @@ namespace Frontier.Battle
         /// <param name="reservations">連携に参加する予約(予約中は攻撃者のスキルが使用ONになっていないため、判断と予測の間だけ適用する)</param>
         /// <param name="owner">予約せずに連携を行うキャラクター(使用するスキルは使用ONにしておくこと)。居ない場合はnull</param>
         /// <param name="ownerTargetKeys">ownerの攻撃対象</param>
+        /// <param name="defeats">指定した場合、倒れる攻撃対象を、撃破による士気の変動の予測として加える</param>
         /// <returns>防御スキルの効果を含めた、攻撃対象ごとのHPの予測変動量の合計</returns>
-        public Dictionary<CharacterKey, int> RefreshForCooperative( IReadOnlyList<SkillActionReservationData> reservations, Character owner = null, IEnumerable<CharacterKey> ownerTargetKeys = null )
+        public Dictionary<CharacterKey, int> RefreshForCooperative( IReadOnlyList<SkillActionReservationData> reservations, Character owner = null, IEnumerable<CharacterKey> ownerTargetKeys = null, DefeatMoraleTally defeats = null )
         {
             var btlCharaCdr         = _btlRtnCtrl.BtlCharaCdr;
             var toggledSlots        = new List<( Character attacker, List<int> slots )>();
@@ -92,7 +93,10 @@ namespace Frontier.Battle
                 var target = btlCharaCdr.GetCharacter( pair.Key );
                 if( target == null ) { continue; }
 
-                totalHpChanges[pair.Key] = pair.Value.Sum( attacker => btlCharaCdr.CalculateExpectedHpChange( attacker, target ).total );
+                int total = pair.Value.Sum( attacker => btlCharaCdr.CalculateExpectedHpChange( attacker, target ).total );
+                totalHpChanges[pair.Key] = total;
+                // 攻撃者のレベルは、実際に倒した場合と同じく、その対象を攻撃する参加者の平均とする(CooperativeSkillSequence参照)
+                defeats?.AddIfDefeated( target, total, pair.Value[0].GetStatusRef.characterTag, ( float ) pair.Value.Average( attacker => attacker.GetStatusRef.Level ) );
             }
 
             foreach( var ( attacker, slots ) in toggledSlots )
@@ -138,11 +142,11 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 予約した攻撃を単独で実行する場合に、攻撃対象の敵に防御スキルを選択させます。
+        /// 予約した攻撃を単独で実行する場合に、攻撃対象の敵に防御スキルを選択させ、撃破による士気の変動を予測します。
         /// 予約中は攻撃者のスキルが使用ONになっていないため、判断と予測の間だけ適用します
         /// </summary>
-        /// <returns>反撃で攻撃者が倒れることによる、味方の士気の変動値</returns>
-        public int RefreshForReservation( SkillActionReservationData data, Character attacker )
+        /// <returns>反撃で攻撃者が倒れることによる味方の士気の変動値と、倒れるキャラクター(反撃で倒れる攻撃者を含む)の集計</returns>
+        public ( int counterMoraleChange, DefeatMoraleTally defeats ) RefreshForReservation( SkillActionReservationData data, Character attacker )
         {
             var slots = ReservedSkillActionApplier.ToggleReservedSkills( data, attacker );
 
@@ -152,10 +156,11 @@ namespace Frontier.Battle
             btlCharaCdr.ApplyDamageExpect( attacker, target );
             ShowCounterPreview( attacker, target );
             int moraleChange = ForecastMoraleChangeByCounter( attacker, target );
+            var defeats      = ForecastDefeatMorale( attacker, data.AttackTargetCharaKeys, target );
 
             foreach( int slot in slots ) { attacker.BattleLogic.ToggleEquipSkill( slot ); }
 
-            return moraleChange;
+            return ( moraleChange, defeats );
         }
 
         /// <summary>
@@ -179,10 +184,34 @@ namespace Frontier.Battle
         /// <returns>士気の変動値(負の値)。倒れない場合は0</returns>
         public int ForecastMoraleChangeByCounter( Character attacker, Character target )
         {
-            var ( _, total ) = ForecastCounterHpChange( attacker, target );
-            if( 0 <= total || 0 < attacker.GetStatusRef.CurHP + total ) { return 0; }
+            var defeats = _btlRtnCtrl.BtlCharaCdr.CreateDefeatMoraleTally();
+            AddDefeatByCounter( defeats, attacker, target );
 
-            return -MoraleGainData.CalcDefeatedLoss( attacker.GetStatusRef.Level, target.GetStatusRef.Level );
+            return defeats.GetChange( attacker.GetStatusRef.characterTag );
+        }
+
+        /// <summary>
+        /// 単独の攻撃で倒れる攻撃対象と、反撃で倒れる攻撃者を予測し、撃破による士気の変動として集計します。
+        /// 敵の防御スキルを決めた後(Refreshの後)に呼び出してください
+        /// </summary>
+        /// <param name="focusedTarget">反撃を行い得る攻撃対象</param>
+        public DefeatMoraleTally ForecastDefeatMorale( Character attacker, IEnumerable<CharacterKey> targetKeys, Character focusedTarget )
+        {
+            var defeats = _btlRtnCtrl.BtlCharaCdr.ForecastDefeatMorale( attacker, targetKeys );
+            AddDefeatByCounter( defeats, attacker, focusedTarget );
+
+            return defeats;
+        }
+
+        /// <summary>
+        /// 攻撃対象の反撃で攻撃者が倒れる場合に、撃破として集計に加えます
+        /// </summary>
+        private void AddDefeatByCounter( DefeatMoraleTally defeats, Character attacker, Character target )
+        {
+            var ( _, total ) = ForecastCounterHpChange( attacker, target );
+            if( 0 == total ) { return; }    // 反撃されない場合(攻撃対象が居ない場合を含む)
+
+            defeats.AddIfDefeated( attacker, total, target.GetStatusRef.characterTag, target.GetStatusRef.Level );
         }
 
         /// <summary>

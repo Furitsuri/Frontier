@@ -707,13 +707,14 @@ namespace Frontier.Battle
         /// <summary>
         /// 連携攻撃確定前に、参加する全攻撃(自分自身の現在の攻撃 + 各連携攻撃者の予約)を
         /// 対象キャラクターごとに合算し、確認画面でのパラメータ表示(TotalExpectedHpChange)と、頭上のHPゲージの予測ダメージ表示に反映します。
-        /// 士気の変動量も、参加者全員分のスキルの合計を士気ゲージに反映します。
+        /// 士気の変動量も、参加者全員分のスキル・連携・合計ダメージによる撃破の合計を、両陣営の士気ゲージに反映します。
         /// 敵が連携に対して使用する防御スキル(ガード等)もここで決め、その効果を含めた値を表示します。
         /// </summary>
         private void ApplyCooperativeTotalDamagePreview()
         {
             var reservations        = _candidateFinder.GetCooperativeReservations( _targetSelector.AttackTargetCharaKeys );
-            var totalDamageByTarget = _defencePlanner.RefreshForCooperative( reservations, _plOwner, _targetSelector.AttackTargetCharaKeys );
+            var defeats             = _btlRtnCtrl.BtlCharaCdr.CreateDefeatMoraleTally();
+            var totalDamageByTarget = _defencePlanner.RefreshForCooperative( reservations, _plOwner, _targetSelector.AttackTargetCharaKeys, defeats );
             var skillIDs            = reservations.Select( reservation => reservation.UseSkillID ).Append( _useSkillID ).ToList();
 
             foreach( var pair in totalDamageByTarget )
@@ -726,7 +727,7 @@ namespace Frontier.Battle
                 _presenter.SetPredictedDamageOnCharacter( target, -pair.Value );
             }
 
-            _presenter.MoraleView.ShowPredictedChange( _plOwner.GetStatusRef.characterTag, skillIDs );
+            _presenter.MoraleView.ShowPredictedChange( _plOwner.GetStatusRef.characterTag, skillIDs, defeats );
         }
 
         /// <summary>

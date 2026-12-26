@@ -41,20 +41,31 @@ namespace Frontier.UI
         public bool IsPlayingChange => _uiSystem.BattleUi.MoraleGauge.IsPlayingChange;
 
         /// <summary>
-        /// スキルを使用した場合の士気の変動量を、使用前の予測として士気ゲージに点滅表示します。
-        /// 変動しない場合(変動の無いスキル、既に上限・下限に達している場合等)は、表示中の予測を解除します
+        /// 行動した場合の両陣営の士気の変動量を、実行前の予測として士気ゲージに点滅表示します。
+        /// 陣営ごとに、実際に反映される順(連携 → スキル自体の変動 → 撃破)で求めた、最終的な変動量を表示します。
+        /// 変動しない陣営(既に上限・下限に達している場合等を含む)は、表示中の予測を解除します
         /// </summary>
-        /// <param name="tag">スキルの使用者の陣営</param>
-        /// <param name="skillIDs">使用するスキル(連携の場合は参加者全員分)</param>
-        public void ShowPredictedChange( CHARACTER_TAG tag, IEnumerable<ActiveSkillID> skillIDs )
+        /// <param name="tag">行動するキャラクターの陣営</param>
+        /// <param name="skillIDs">使用するスキル(連携の場合は参加者全員分。通常攻撃の場合は空)</param>
+        /// <param name="defeats">行動によって倒れるキャラクターの集計。撃破を考慮しない場合はnull</param>
+        public void ShowPredictedChange( CHARACTER_TAG tag, IReadOnlyCollection<ActiveSkillID> skillIDs, DefeatMoraleTally defeats = null )
         {
             ClearPredictedChange();
 
-            int amount = _moraleHdlr.PredictChange( tag, MoraleGainData.CalcSkillUseChange( skillIDs ) );
-            if( 0 == amount ) { return; }
+            ShowPredictedChangeOfSide( CHARACTER_TAG.PLAYER );
+            ShowPredictedChangeOfSide( CHARACTER_TAG.ENEMY );
 
-            float ratio = _moraleHdlr.GetMoraleRatio( tag );
-            _uiSystem.BattleUi.MoraleGauge.ShowPrediction( tag, ratio, ratio + ( float ) amount / MORALE_MAX, ToChangeText( amount ), 0 < amount );
+            void ShowPredictedChangeOfSide( CHARACTER_TAG side )
+            {
+                bool isUser     = side == tag;
+                int cooperative = isUser ? MoraleGainData.CalcCooperativeGain( skillIDs.Count ) : 0;
+                int skill       = isUser ? ActiveSkillsData.GetTotalMoraleChange( skillIDs ) : 0;
+                int amount      = _moraleHdlr.PredictChange( side, cooperative, skill, defeats?.GetChange( side ) ?? 0 );
+                if( 0 == amount ) { return; }
+
+                float ratio = _moraleHdlr.GetMoraleRatio( side );
+                _uiSystem.BattleUi.MoraleGauge.ShowPrediction( side, ratio, ratio + ( float ) amount / MORALE_MAX, ToChangeText( amount ), 0 < amount );
+            }
         }
 
         /// <summary>

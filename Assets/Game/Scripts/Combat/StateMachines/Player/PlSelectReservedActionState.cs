@@ -66,10 +66,11 @@ namespace Frontier.Battle
 
             if( _reservationQueue.TryPeekByAttackerKey( _plOwner.GetCharacterKey(), out var data ) )
             {
-                _presenter.MoraleView.ShowPredictedChange( _plOwner.GetStatusRef.characterTag, new[] { data.UseSkillID } );
-
                 // 実行を決める前に、攻撃対象の敵が使用する防御スキルと予測ダメージを確認出来るようにする
-                _counterMoraleChange = _defencePlanner.RefreshForReservation( data, _plOwner );
+                DefeatMoraleTally defeats;
+                ( _counterMoraleChange, defeats ) = _defencePlanner.RefreshForReservation( data, _plOwner );
+                _presenter.MoraleView.ShowPredictedChange( _plOwner.GetStatusRef.characterTag, new[] { data.UseSkillID }, defeats );
+
                 var target = data.FocusedTargetCharaKey.IsValid() ? _btlRtnCtrl.BtlCharaCdr.GetCharacter( data.FocusedTargetCharaKey ) : null;
                 if( target != null )
                 {
