@@ -9,6 +9,7 @@
         DOG_KNIGHT = 0, // 剣士
         TIGER_ARCHER,   // 弓兵
         CAT_MAGE,       // 猫魔術師
+        BIRD_BARD,      // 鳥の吟遊詩人
 
         NUM,
     }
