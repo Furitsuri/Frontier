@@ -21,8 +21,8 @@ namespace Frontier
         public const int Def         = 5;
         public const int MoveRange   = 4;
         public const int JumpForce   = 2;
-        public const int AtkRange    = 1;
         public const int MinAtkRange = 1;
+        public const int MaxAtkRange = 1;
         public const int SkillGaugeMax = 100;
         public const int SkillGaugeRecovery = 10;
 
@@ -46,8 +46,8 @@ namespace Frontier
             status.Def                 = Def;
             status.moveRange           = MoveRange;
             status.jumpForce           = JumpForce;
-            status.attackRange         = AtkRange;
             status.minAttackRange      = MinAtkRange;
+            status.maxAttackRange      = MaxAtkRange;
             status.CurSkillGauge      = status.maxSkillGauge = Math.Min( SkillGaugeMax, Constants.SKILL_GAUGE_MAX );
             status.recoverySkillGauge = SkillGaugeRecovery;
             for( int i = 0; i < EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i ) { status.EquipSkills[i] = ActiveSkillID.NONE; }

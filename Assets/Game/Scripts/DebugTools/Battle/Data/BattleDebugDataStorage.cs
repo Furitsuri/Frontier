@@ -71,7 +71,7 @@ namespace Frontier.DebugTools.Battle
 
             try
             {
-                var data = JsonUtility.FromJson<BattleDebugData>( File.ReadAllText( path ) );
+                var data = JsonUtility.FromJson<BattleDebugData>( SaveDataKeyMigrator.Migrate( File.ReadAllText( path ) ) );
                 if( data == null || data.Stage == null )
                 {
                     Debug.LogWarning( $"[BattleDebugDataStorage] 戦闘デバッグ用のデータを読み込めませんでした: {path}" );

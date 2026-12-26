@@ -246,8 +246,8 @@ namespace Frontier.DebugTools.StageEditor
             _refParams.CharacterDef                 = data.status.Def;
             _refParams.CharacterMoveRange           = data.status.moveRange;
             _refParams.CharacterJumpForce           = data.status.jumpForce;
-            _refParams.CharacterAtkRange            = data.status.attackRange;
             _refParams.CharacterMinAtkRange         = data.status.EffectiveMinAttackRange;
+            _refParams.CharacterMaxAtkRange         = data.status.maxAttackRange;
             _refParams.CharacterSkillGaugeMax       = data.status.maxSkillGauge;
             _refParams.CharacterSkillGaugeRecovery  = data.status.recoverySkillGauge;
             _refParams.CharacterPrefab              = data.status.PrefabIndex;
@@ -276,8 +276,8 @@ namespace Frontier.DebugTools.StageEditor
             data.status.Def                 = _refParams.CharacterDef;
             data.status.moveRange           = _refParams.CharacterMoveRange;
             data.status.jumpForce           = _refParams.CharacterJumpForce;
-            data.status.attackRange         = _refParams.CharacterAtkRange;
             data.status.minAttackRange      = _refParams.CharacterMinAtkRange;
+            data.status.maxAttackRange      = _refParams.CharacterMaxAtkRange;
             data.status.CurSkillGauge       = data.status.maxSkillGauge = Math.Min( _refParams.CharacterSkillGaugeMax, Constants.SKILL_GAUGE_MAX );
             data.status.recoverySkillGauge  = _refParams.CharacterSkillGaugeRecovery;
             data.status.PrefabIndex         = _refParams.CharacterPrefab;

@@ -33,8 +33,8 @@ namespace Frontier.DebugTools
             public int    def               = 5;
             public int    moveRange          = 4;
             public int    jumpForce          = 2;
-            public int    attackRange        = 1;
             public int    minAttackRange     = 1;
+            public int    maxAttackRange     = 1;
             public int    maxSkillGauge     = 100;
             public int    recoverySkillGauge = 10;
 
@@ -63,8 +63,8 @@ namespace Frontier.DebugTools
                 status.Def                  = def;
                 status.moveRange            = moveRange;
                 status.jumpForce            = jumpForce;
-                status.attackRange          = attackRange;
                 status.minAttackRange       = minAttackRange;
+                status.maxAttackRange       = maxAttackRange;
                 status.CurSkillGauge       = status.maxSkillGauge = Math.Min( maxSkillGauge, Constants.SKILL_GAUGE_MAX );
                 status.recoverySkillGauge  = recoverySkillGauge;
                 status.StatusPoint          = Constants.STATUS_POINT_MAX;

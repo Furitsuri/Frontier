@@ -24,8 +24,8 @@ namespace Frontier.Entities
         public int Def;                     // 防御力
         public int moveRange;               // 移動レンジ
         public int jumpForce;               // ジャンプレンジ
-        public int attackRange;             // 攻撃レンジ( 高低差にもそのまま適用される )
         public int minAttackRange;          // 最小攻撃レンジ( これより近い相手には通常攻撃出来ない。未設定(0)は1として扱うため、参照はEffectiveMinAttackRangeを用いる )
+        public int maxAttackRange;          // 最大攻撃レンジ( 高低差にもそのまま適用される )
         public int maxSkillGauge;          // 素のスキルゲージ最大値(パッシブスキルの装備コストを差し引く前の値。実際の最大値はEffectiveMaxSkillGaugeを参照)
         public int CurSkillGauge;          // スキルゲージ現在値
         public int recoverySkillGauge;     // スキルゲージ回復値
@@ -63,7 +63,7 @@ namespace Frontier.Entities
         /// <summary>
         /// 指定の距離が、通常攻撃のレンジ(最小～最大)に含まれるかを取得します。
         /// </summary>
-        public bool IsWithinAttackRange( int distance ) => EffectiveMinAttackRange <= distance && distance <= attackRange;
+        public bool IsWithinAttackRange( int distance ) => EffectiveMinAttackRange <= distance && distance <= maxAttackRange;
 
         /// <summary>
         /// 装備中のパッシブスキルの装備コストの合計です。
@@ -177,8 +177,8 @@ namespace Frontier.Entities
             Def                 = 0;
             moveRange           = 0;
             jumpForce           = 0;
-            attackRange         = 0;
             minAttackRange      = 0;
+            maxAttackRange      = 0;
             maxSkillGauge      = 0;
             CurSkillGauge      = 0;
             recoverySkillGauge = 0;
@@ -268,4 +268,4 @@ namespace Frontier.Entities
             return names;
         }
     }
-}
+}

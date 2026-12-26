@@ -93,7 +93,7 @@ namespace Frontier.Entities
             var charaParam  = _owner.GetStatusRef;
             var mvRng       = charaParam.moveRange;
             var jmp         = charaParam.jumpForce;
-            var atkRng      = !_owner.BattleParams.TmpParam.IsEndCommand[( int ) COMMAND_TAG.ATTACK] ? _owner.GetStatusRef.attackRange : 0;
+            var atkRng      = !_owner.BattleParams.TmpParam.IsEndCommand[( int ) COMMAND_TAG.ATTACK] ? _owner.GetStatusRef.maxAttackRange : 0;
 
             _stageCtrl.TileDataHdlr().ExtractActionableRangeData( dprtTileIdx, mvRng, jmp, atkRng, dprtTileHeight, _owner.BattleLogic.TileCostTable, _owner.GetCharacterKey(), ref targetTileData, occupancyOverride, charaParam.EffectiveMinAttackRange );
         }
@@ -107,7 +107,7 @@ namespace Frontier.Entities
             _actionableTileData.Init();
             _skillRangeRules = SkillRangeRules.Default;
 
-            var atkRng = !_owner.BattleParams.TmpParam.IsEndCommand[( int ) COMMAND_TAG.ATTACK] ? _owner.GetStatusRef.attackRange : 0;
+            var atkRng = !_owner.BattleParams.TmpParam.IsEndCommand[( int ) COMMAND_TAG.ATTACK] ? _owner.GetStatusRef.maxAttackRange : 0;
 
             _stageCtrl.TileDataHdlr().ExtractAttackableData( dprtTileIdx, atkRng, RangeShape.FROM_MYSELF, _owner.GetCharacterKey(), ref _actionableTileData, minAtkRng: _owner.GetStatusRef.EffectiveMinAttackRange );
         }
@@ -119,7 +119,7 @@ namespace Frontier.Entities
         public void ExtractAttackableRangeDataForNormalAttack( int dprtTileIdx, ActionableTileData targetTileData )
         {
             targetTileData.Init();
-            _stageCtrl.TileDataHdlr().ExtractAttackableData( dprtTileIdx, _owner.GetStatusRef.attackRange, RangeShape.FROM_MYSELF, _owner.GetCharacterKey(), ref targetTileData, minAtkRng: _owner.GetStatusRef.EffectiveMinAttackRange );
+            _stageCtrl.TileDataHdlr().ExtractAttackableData( dprtTileIdx, _owner.GetStatusRef.maxAttackRange, RangeShape.FROM_MYSELF, _owner.GetCharacterKey(), ref targetTileData, minAtkRng: _owner.GetStatusRef.EffectiveMinAttackRange );
         }
 
         /// <summary>
@@ -226,7 +226,7 @@ namespace Frontier.Entities
             if( rules.MaxRangeResolver != null ) { return rules.MaxRangeResolver( dprtTileIdx ); }
 
             ActiveSkillsData.Data skillData = ActiveSkillsData.data[( int ) useSkillID];
-            return ( skillData.RangeValue < 0 ) ? _owner.GetStatusRef.attackRange : skillData.RangeValue;
+            return ( skillData.RangeValue < 0 ) ? _owner.GetStatusRef.maxAttackRange : skillData.RangeValue;
         }
 
         /// <summary>
