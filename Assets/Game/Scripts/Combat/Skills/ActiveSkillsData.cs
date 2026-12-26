@@ -116,7 +116,7 @@ namespace Frontier.Combat
                 { ActiveSkillID.DASH_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<DashSlashSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.JUMP_SLASH,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<JumpSlashSA>( new object[] { owner, targets }, false ) },
                 { ActiveSkillID.NUISANCE_SWORD, ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<NuisanceSwordSA>( new object[] { owner, targets }, false ) },
-                { ActiveSkillID.WIND_BLADE,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<WindBladeSA>( new object[] { owner, targets }, false ) },
+                { ActiveSkillID.TACHIKAZE,    ( owner, targets, hierarchyBld ) => hierarchyBld.InstantiateWithDiContainer<TachikazeSA>( new object[] { owner, targets }, false ) },
             };
 
         // MEMO : TargetingMode.PART_OF_RANGEのスキルの実行処理です。生成する型をPartOfRangeSABase(の派生)に限定するため、別の表としています。

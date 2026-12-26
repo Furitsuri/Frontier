@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// 発射地点から目標地点まで直線的に飛び、到達した時点でコールバックを呼ぶ弾です(風刃(WindBladeSA)等)。
+/// 発射地点から目標地点まで直線的に飛び、到達した時点でコールバックを呼ぶ弾です(太刀風(TachikazeSA)等)。
 /// 見た目(パーティクル等)はプレハブ側で設定してください。1グリッドあたりの飛行時間はプレハブの _flightTimePerGrid で調整します
 /// </summary>
 public class LinearBullet : Bullet

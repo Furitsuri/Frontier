@@ -7,7 +7,7 @@
     "EXPL_SKILL_TRAP": "Sets a trap within 2 tiles that deals 10 damage to an enemy stepping on it (lasts 3 turns, one per unit)",
     "EXPL_SKILL_FIRE_BALL": "Hurls a fireball at a tile within 5 tiles, blasting everything within 2 tiles of the impact",
     "EXPL_SKILL_NUISANCE_SWORD": "Drains 1/5 of max HP from every other ally, adds half the total to ATK, and strikes an adjacent enemy. Lowers morale by 10 afterwards",
-    "EXPL_SKILL_WIND_BLADE": "Launches a blade of wind that pierces everything up to 5 tiles ahead. Its ATK multiplier drops by 0.2 with each enemy hit",
+    "EXPL_SKILL_TACHIKAZE": "Swings the sword so hard that the wind pressure pierces everything up to 5 tiles ahead. Its ATK multiplier drops by 0.2 with each enemy hit",
     "EXPL_PASSIVE_ATK_UP": "Increases ATK by 20%",
     "EXPL_PASSIVE_DEF_UP": "Increases DEF by 20%",
     "EXPL_UNIQUE_IRON_WILL": "Increases DEF by 10% (20% at Lv10+)",

@@ -314,7 +314,7 @@
             "ExplainTextKey": "EXPL_SKILL_NUISANCE_SWORD"
         },
         {
-            "Name": "WIND_BLADE",
+            "Name": "TACHIKAZE",
             "Cost": 3,
             "MoraleChange": 0,
             "SituationType": 0,
@@ -335,7 +335,7 @@
             "Param2": null,
             "Param3": null,
             "Param4": null,
-            "ExplainTextKey": "EXPL_SKILL_WIND_BLADE"
+            "ExplainTextKey": "EXPL_SKILL_TACHIKAZE"
         }
     ]
 }

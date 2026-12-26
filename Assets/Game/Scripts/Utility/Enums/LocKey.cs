@@ -152,5 +152,5 @@ public enum LocKey
     UI_CONFIRM_COUNTER_CANCEL_RESERVATION_MESSAGE,
 
     // 直線状に貫通する攻撃スキル説明文
-    EXPL_SKILL_WIND_BLADE,
+    EXPL_SKILL_TACHIKAZE,
 }

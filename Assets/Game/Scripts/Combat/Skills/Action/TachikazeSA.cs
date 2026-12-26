@@ -11,34 +11,34 @@ using Zenject;
 namespace Frontier.Combat
 {
     /// <summary>
-    /// 風刃の実行処理です。
-    /// 使用者はその場で通常攻撃のモーションを再生し、攻撃のタイミングで、向いている方向へ風の刃(PrefabRegistry.WindBladePrefab)を放ちます。
-    /// 風の刃は射程の端まで相手を貫通しながら飛び、通過した対象から順にダメージを与えます
+    /// 太刀風の実行処理です。
+    /// 使用者はその場で通常攻撃のモーションを再生し、攻撃のタイミングで、向いている方向へ風圧(PrefabRegistry.TachikazePrefab)を放ちます。
+    /// 風圧は射程の端まで相手を貫通しながら飛び、通過した対象から順にダメージを与えます
     /// (貫通する度にダメージが下がる計算は、BattleCharacterCoordinator.ForecastAttackを参照)。
-    /// 風の刃のプレハブが未設定の場合は、放った時点で対象全員にダメージを与えます
+    /// 風圧のプレハブが未設定の場合は、放った時点で対象全員にダメージを与えます
     /// </summary>
-    public class WindBladeSA : StationarySABase
+    public class TachikazeSA : StationarySABase
     {
         [Inject] private HierarchyBuilderBase _hierarchyBld = null;
         [Inject] private PrefabRegistry _prefabReg          = null;
         [Inject] private SoundEffectPlayer _sePlayer        = null;
 
-        private readonly List<Character> _remainingTargets = new List<Character>();    // まだ風の刃が通過していない対象
-        private Vector3 _direction;                 // 風の刃が飛ぶ方向(水平)
-        private int _endTileIndex;                  // 風の刃が消えるタイル(射程の端)
-        private LinearBullet _blade = null;         // 放った風の刃(終了時に破棄する)
-        private bool _isLaunched    = false;        // 風の刃を放ったか
-        private bool _isArrived     = false;        // 風の刃が射程の端に達したか
+        private readonly List<Character> _remainingTargets = new List<Character>();    // まだ風圧が通過していない対象
+        private Vector3 _direction;                 // 風圧が飛ぶ方向(水平)
+        private int _endTileIndex;                  // 風圧が消えるタイル(射程の端)
+        private LinearBullet _wind = null;         // 放った風圧(終了時に破棄する)
+        private bool _isLaunched    = false;        // 風圧を放ったか
+        private bool _isArrived     = false;        // 風圧が射程の端に達したか
 
         public override int HitNumPerTarget => 1;
 
         protected override AnimDatas.AnimeConditionsTag UseMotionTag => AnimDatas.AnimeConditionsTag.SINGLE_ATTACK;
 
         [Inject]
-        public WindBladeSA( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
+        public TachikazeSA( Character owner, List<CharacterKey> targetCharaKeys, BattleRoutineController btlRtnCtrl, StageController stageCtrl )
             : base( owner, targetCharaKeys, btlRtnCtrl, stageCtrl )
         {
-            _skillID = ActiveSkillID.WIND_BLADE;
+            _skillID = ActiveSkillID.TACHIKAZE;
         }
 
         protected override void BeginEffect()
@@ -75,12 +75,12 @@ namespace Frontier.Combat
         {
             base.EndAction();
 
-            if( _blade != null ) { _blade.Dispose(); }
-            _blade = null;
+            if( _wind != null ) { _wind.Dispose(); }
+            _wind = null;
         }
 
         /// <summary>
-        /// 風の刃が飛ぶ方向と、消えるタイルを決めます。
+        /// 風圧が飛ぶ方向と、消えるタイルを決めます。
         /// 予約してから実行するまでの間に使用者の向きが変わっている場合があるため、対象がいればその方向を用います
         /// </summary>
         private void DecideCourse()
@@ -111,40 +111,40 @@ namespace Frontier.Combat
         }
 
         /// <summary>
-        /// 風の刃を放ちます
+        /// 風圧を放ちます
         /// </summary>
         private void Launch()
         {
             _isLaunched = true;
-            _sePlayer.Play( _prefabReg?.WindBladeSe );
+            _sePlayer.Play( _prefabReg?.TachikazeSe );
 
-            var prefab = _prefabReg?.WindBladePrefab;
+            var prefab = _prefabReg?.TachikazePrefab;
             if( prefab == null )
             {
                 Arrive();
                 return;
             }
 
-            var bladeObj = _hierarchyBld.CreateGameObject( prefab, true, prefab.name );
-            _blade = bladeObj.GetComponent<LinearBullet>();
-            if( _blade == null )
+            var windObj = _hierarchyBld.CreateGameObject( prefab, true, prefab.name );
+            _wind = windObj.GetComponent<LinearBullet>();
+            if( _wind == null )
             {
                 Debug.LogWarning( $"{prefab.name} に LinearBullet が付いていないため、放たずにダメージを与えます。" );
-                Object.Destroy( bladeObj );
+                Object.Destroy( windObj );
                 Arrive();
                 return;
             }
 
             int ownerTileIndex = _owner.BattleParams.TmpParam.CurrentTileIndex;
             var height         = Vector3.up * _owner.CameraParam.UICameraLookAtCorrectY;
-            _blade.SetFiringPoint( _owner.transform.position + height );
-            _blade.SetTargetCoordinate( _stageCtrl.GetTileStaticData( _endTileIndex ).CharaStandPos + height );
-            _blade.SetFlightTimeFromGridLength( _stageCtrl.CalcurateGridLength( ownerTileIndex, _endTileIndex ) );
-            _blade.StartUpdateCoroutine( Arrive );
+            _wind.SetFiringPoint( _owner.transform.position + height );
+            _wind.SetTargetCoordinate( _stageCtrl.GetTileStaticData( _endTileIndex ).CharaStandPos + height );
+            _wind.SetFlightTimeFromGridLength( _stageCtrl.CalcurateGridLength( ownerTileIndex, _endTileIndex ) );
+            _wind.StartUpdateCoroutine( Arrive );
         }
 
         /// <summary>
-        /// 風の刃が射程の端に達した時の処理です。まだダメージを与えていない対象(端のタイルにいる対象等)が残らないようにします
+        /// 風圧が射程の端に達した時の処理です。まだダメージを与えていない対象(端のタイルにいる対象等)が残らないようにします
         /// </summary>
         private void Arrive()
         {
@@ -155,14 +155,14 @@ namespace Frontier.Combat
         }
 
         /// <summary>
-        /// 風の刃が通過した対象にダメージを与えます
+        /// 風圧が通過した対象にダメージを与えます
         /// </summary>
         private void HitPassedTargets()
         {
             for( int i = _remainingTargets.Count - 1; 0 <= i; --i )
             {
                 var target = _remainingTargets[i];
-                if( !Methods.IsPassedPosition( _blade.transform.position, target.GetPosition(), _direction ) ) { continue; }
+                if( !Methods.IsPassedPosition( _wind.transform.position, target.GetPosition(), _direction ) ) { continue; }
 
                 _remainingTargets.RemoveAt( i );
                 ApplyDamageToTarget( target );
