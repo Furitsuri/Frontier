@@ -69,7 +69,7 @@ namespace Frontier.Sequences
 
             _counterConditions = ( 0 <= _targetCharacter.BattleLogic.GetUsingSkillSlotIndexById( ActiveSkillID.COUNTER ) ); // カウンター条件の設定
 
-            _counterConditions &= CounterSkillRule.CanReach( _attackCharacter, _targetCharacter );
+            _counterConditions &= CounterUsageRule.CanReach( _attackCharacter, _targetCharacter );
 
             // キャラクターの攻撃タイプによって動作するアニメーションを変更する
             _attackCharacter.BattleLogic.RegisterCombatAnimation( _attackCharacter.GetBullet() == null ? ClosedAnimationType : COMBAT_ANIMATION_TYPE.RANGED );

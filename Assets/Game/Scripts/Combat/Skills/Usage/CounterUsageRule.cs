@@ -6,11 +6,11 @@ namespace Frontier.Combat
     /// カウンターを、NPCが使用する条件です。
     /// 攻撃に耐えられ、かつ反撃でダメージを与えられる場合に使用します
     /// </summary>
-    public sealed class CounterSkillRule : DefenceSkillRule
+    public sealed class CounterUsageRule : SkillUsageRule
     {
         private const int PRIORITY = 50;
 
-        public override int EvaluatePriority( ActiveSkillID skillID, in DefenceSkillContext context )
+        public override int EvaluateDefencePriority( in DefenceSkillContext context )
         {
             if( !CanReach( context.Attacker, context.Defender ) ) { return NOT_USE; }
             if( context.IsLethal( context.ForecastDamage() ) )    { return NOT_USE; }

@@ -222,7 +222,7 @@ namespace Frontier.Battle
         /// </summary>
         private ( int single, int total ) ForecastCounterHpChange( Character attacker, Character target )
         {
-            if( target == null || !target.BattleParams.IsSkillApplied( ActiveSkillID.COUNTER ) || !CounterSkillRule.CanReach( attacker, target ) ) { return ( 0, 0 ); }
+            if( target == null || !target.BattleParams.IsSkillApplied( ActiveSkillID.COUNTER ) || !CounterUsageRule.CanReach( attacker, target ) ) { return ( 0, 0 ); }
 
             var ( _, total ) = _btlRtnCtrl.BtlCharaCdr.CalculateExpectedHpChange( attacker, target );
             if( target.GetStatusRef.CurHP + total <= 0 ) { return ( 0, 0 ); }

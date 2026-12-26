@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace Frontier.Combat
 {
     /// <summary>
-    /// NPCが攻撃を受ける際に、防御スキルを使用するかを判断するための状況です(DefenceSkillRule参照)。
+    /// NPCが攻撃を受ける際に、防御スキルを使用するかを判断するための状況です(SkillUsageRule参照)。
     /// 既に使用ONにした防御スキルの効果は、予測に含まれます
     /// </summary>
     public readonly struct DefenceSkillContext

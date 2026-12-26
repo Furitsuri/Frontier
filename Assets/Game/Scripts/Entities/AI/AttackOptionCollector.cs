@@ -108,6 +108,8 @@ namespace Frontier.Entities.Ai
 
             foreach( var skillID in CollectTelegraphSkills( owner, expectedSkillGauge ) )
             {
+                if( !SkillUsageRule.Get( skillID ).CanUseInOwnPhase( CreateSkillContext( owner, skillID ) ) ) { continue; }
+
                 EnumerateSkillAttack( owner, standTileIdx, skillID, tileData, option => { options.Add( option ); return false; } );
             }
 
@@ -339,12 +341,8 @@ namespace Frontier.Entities.Ai
                     continue;
                 }
 
-                // 回復スキルは、HPが減っているキャラクターが対象とする勢力に1体もいなければ候補になり得ない(TryNotifyを参照)。
-                // そのため、使用する位置ごとの範囲の計算(射程が広く重い)を行う前に除外する
-                if( ActionType.HEAL == skillData.ActionType && !HasAnyDamagedCharacter( owner, SkillRangeRules.Get( skillID, _stageCtrl, owner ).TargetFaction ) )
-                {
-                    continue;
-                }
+                // スキルごとの使用条件のうち、位置や対象によらないもの。使用する位置ごとの範囲の計算(射程が広いと重い)を行う前に除外する
+                if( !SkillUsageRule.Get( skillID ).CanUseInOwnPhase( CreateSkillContext( owner, skillID ) ) ) { continue; }
 
                 skillIDs.Add( skillID );
             }
@@ -352,25 +350,9 @@ namespace Frontier.Entities.Ai
             return skillIDs;
         }
 
-        /// <summary>
-        /// 指定のキャラクターから見て対象とする勢力に、HPが減っているキャラクターが1体でもいるかを取得します
-        /// </summary>
-        /// <param name="owner">基準となるキャラクター</param>
-        /// <param name="targetFaction">対象とする勢力</param>
-        /// <returns>いるか否か</returns>
-        private bool HasAnyDamagedCharacter( Character owner, TargetFaction targetFaction )
+        private OwnPhaseSkillContext CreateSkillContext( Character owner, ActiveSkillID skillID )
         {
-            var isTargetTag = BattleLogicBase.GetTargetFactionPredicate( targetFaction, owner.GetCharacterTag() );
-
-            foreach( var chara in _btlRtnCtrl.BtlCharaCdr.GetCharacterEnumerable( CHARACTER_TAG.PLAYER, CHARACTER_TAG.ENEMY, CHARACTER_TAG.OTHER ) )
-            {
-                if( !isTargetTag( chara.GetCharacterTag() ) ) { continue; }
-
-                var status = chara.GetStatusRef;
-                if( status.CurHP < status.MaxHP ) { return true; }
-            }
-
-            return false;
+            return new OwnPhaseSkillContext( owner, skillID, _btlRtnCtrl.BtlCharaCdr, _stageCtrl );
         }
 
         /// <summary>
@@ -384,7 +366,7 @@ namespace Frontier.Entities.Ai
         }
 
         /// <summary>
-        /// 指定の位置から指定のスキルで攻撃を行う場合の候補を列挙します
+        /// 指定の位置から指定のスキルで攻撃を行う場合の候補を列挙します(スキルごとの使用条件を満たさない候補は除きます)
         /// </summary>
         private bool EnumerateSkillAttack( Character owner, int standTileIdx, ActiveSkillID skillID, ActionableTileData tileData, Func<AttackOption, bool> onFound )
         {
@@ -394,18 +376,22 @@ namespace Frontier.Entities.Ai
 
             actionRangeCtrl.ExtractAttackableRangeDataForSkill( standTileIdx, skillID, rules, ref tileData );
 
+            var usageRule   = SkillUsageRule.Get( skillID );
+            var context     = CreateSkillContext( owner, skillID );
+            Func<AttackOption, bool> onUsableFound = option => usageRule.CanUseOption( in context, in option ) && onFound( option );
+
             switch( skillData.TargetingMode )
             {
                 case TargetingMode.NORMAL_ATTACK:
-                    return EnumerateSingleTargets( owner, standTileIdx, skillID, tileData, onFound );
+                    return EnumerateSingleTargets( owner, standTileIdx, skillID, tileData, onUsableFound );
                 case TargetingMode.PART_OF_RANGE:
-                    return EnumeratePartOfRangeTargets( owner, standTileIdx, skillID, skillData.TargetingRange, rules.TargetFaction, tileData, onFound );
+                    return EnumeratePartOfRangeTargets( owner, standTileIdx, skillID, skillData.TargetingRange, rules.TargetFaction, tileData, onUsableFound );
                 case TargetingMode.DIRECTIONAL:
                     // NPCは射程を調整せず、常に最大の射程で使用する(移動を伴うスキルでは、最も遠くへ着地する)
                     int maxRange = actionRangeCtrl.ResolveSkillMaxRange( standTileIdx, skillID, rules );
-                    return EnumerateDirectionalTargets( owner, standTileIdx, skillID, maxRange, skillData.IsMovingSkill, rules, tileData, onFound );
+                    return EnumerateDirectionalTargets( owner, standTileIdx, skillID, maxRange, skillData.IsMovingSkill, rules, tileData, onUsableFound );
                 case TargetingMode.ALL:
-                    return EnumerateAllTargets( owner, standTileIdx, skillID, tileData, onFound );
+                    return EnumerateAllTargets( owner, standTileIdx, skillID, tileData, onUsableFound );
                 default:
                     return false;
             }

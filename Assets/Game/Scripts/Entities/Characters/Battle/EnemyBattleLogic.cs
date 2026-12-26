@@ -105,7 +105,7 @@ namespace Frontier.Entities
 
         /// <summary>
         /// 使用する防御スキルを選択し、使用ONにします。
-        /// スキルごとの使用条件(DefenceSkillRule)が返す優先度の最も高いものを1つずつ使用ONにし、
+        /// スキルごとの使用条件(SkillUsageRule)が返す優先度の最も高いものを1つずつ使用ONにし、
         /// その効果を踏まえて判断し直すことを、使用するものが無くなるまで繰り返します
         /// </summary>
         public override void SelectDefenceSkills( in DefenceSkillContext context, UseableSkillScope useableScope, int reservedSkillGauge )
@@ -118,17 +118,16 @@ namespace Frontier.Entities
                 EmDefenceSkillSelectState.RefreshDefenceUseableSkillFlags( owner, useableScope );
 
                 int bestSlot        = -1;
-                int bestPriority    = DefenceSkillRule.NOT_USE;
+                int bestPriority    = SkillUsageRule.NOT_USE;
                 for( int i = 0; i < EQUIPABLE_ACTIVE_SKILL_MAX_NUM; ++i )
                 {
                     var tmpParam = owner.BattleParams.TmpParam;
                     if( !tmpParam.IsUseableSkill[i] || tmpParam.IsSkillsToggledON[i] ) { continue; }
 
                     var skillID = owner.GetEquipSkillID( i );
-                    if( !DefenceSkillRule.TryGet( skillID, out var rule ) ) { continue; }
                     if( owner.GetStatusRef.CurSkillGauge < reservedSkillGauge + tmpParam.SkillGaugeConsumption + ActiveSkillsData.data[( int ) skillID].Cost ) { continue; }
 
-                    int priority = rule.EvaluatePriority( skillID, in context );
+                    int priority = SkillUsageRule.Get( skillID ).EvaluateDefencePriority( in context );
                     if( priority <= bestPriority ) { continue; }
 
                     bestSlot        = i;
