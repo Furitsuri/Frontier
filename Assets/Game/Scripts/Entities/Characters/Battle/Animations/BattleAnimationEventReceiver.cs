@@ -1,5 +1,6 @@
 ﻿using Frontier.Battle;
 using Frontier.Combat;
+using Frontier.Sound;
 using Frontier.Stage;
 using UnityEngine;
 using Zenject;
@@ -12,12 +13,13 @@ namespace Frontier.Entities
         [Inject] private StageController _stageCtrl                         = null;
         [Inject] private CombatSkillEventController _combatSkillEventCtrl   = null;
         [Inject] private BattleRoutineController _btlRtnCtrl                = null;
+        [Inject] private SoundEffectPlayer _sePlayer                        = null;
 
         private ReadOnlyReference<Character> _readOnlyOwner                         = null;
         private ReadOnlyReference<Bullet> _readOnlyBullet                           = null;
         private ReadOnlyReference<BattleLogicBase> _readOnlyBattleLogic             = null;
         private ReadOnlyReference<BattleCameraController> _readOnlyBattleCameraCtrl = null;
-
+        private SoundEffectHandle _bulletFireSeHandle;                              // 次の弾を撃つ際に消すための、直前の弾の発射音
 
         public bool IsAttacked { get; set; } = false;                               // 攻撃対象にダメージを与えたか
         public bool IsAttackTimingReached { get; set; } = false;                    // 攻撃アニメーションの攻撃のタイミング(近接は当たる瞬間、遠隔は弾を撃つ瞬間)に達したか。攻撃対象の設定の有無を問わない
@@ -85,6 +87,10 @@ namespace Frontier.Entities
             if( _readOnlyBullet.Value == null || _readOnlyBattleLogic.Value.GetOpponent() == null ) { return; }
 
             _readOnlyBullet.Value.gameObject.SetActive( true );
+
+            // 複数回攻撃で長い発射音が重なって濁らないよう、直前の弾の発射音を消してから鳴らす
+            _sePlayer.FadeOut( _bulletFireSeHandle, Constants.BULLET_FIRE_SE_FADE_TIME );
+            _bulletFireSeHandle = _sePlayer.Play( _readOnlyOwner.Value.BulletFireSe );
 
             // 射出地点、目標地点などを設定して弾を発射
             var firingPoint = transform.position;

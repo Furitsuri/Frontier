@@ -175,6 +175,8 @@ static public class Constants
     public const float HEAL_SKILL_END_WAIT_TIME     = 0.2f;     // 回復エフェクトの再生完了後、スキルを終了するまで
     // 攻撃時に向きを定める際の待ち時間
     public const float ATTACK_ROTATIION_TIME = 0.2f;
+    // 複数回攻撃で次の弾を撃った際に、直前の弾の発射音を消すまでの時間(秒)
+    public const float BULLET_FIRE_SE_FADE_TIME             = 0.08f;
     // 攻撃時に相手に近接するまでの時間
     public const float ATTACK_CLOSING_TIME = 0.55f;
     // 攻撃後に相手から距離を取るまでの時間

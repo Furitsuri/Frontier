@@ -14,7 +14,7 @@ TagManager:
   - UI
   - ParamRenderDeploymentGrid
   - ParamRenderDeploymentFocus
-  - ParamRenderPlayer
+  - ParamRenderAlly
   - ParamRenderEnemy
   - PostProcessing
   - CharacterStatus

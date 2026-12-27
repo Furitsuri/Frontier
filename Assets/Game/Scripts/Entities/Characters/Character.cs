@@ -20,6 +20,9 @@ namespace Frontier.Entities
         [Header( "攻撃が命中した際の効果音" )]
         [SerializeField] private SoundEffectData _attackHitSe;
 
+        [Header( "弾を撃った瞬間の効果音(弾を持つキャラクターのみ。不要な場合は未設定)" )]
+        [SerializeField] private SoundEffectData _bulletFireSe;
+
         [Header( "ステータス" )]
         [SerializeField] protected Status _status;
 
@@ -62,6 +65,7 @@ namespace Frontier.Entities
         public BattleParameters BattleParams => _btlParams;                         // パラメータ群の取得(※CharacterParametersはstructなので参照渡しにする)
         public BattleLogicBase BattleLogic => _battleLogic;
         public SoundEffectData AttackHitSe => _attackHitSe;                         // 攻撃が命中した際の効果音の取得
+        public SoundEffectData BulletFireSe => _bulletFireSe;                       // 弾を撃った瞬間の効果音の取得
         public BattleAnimationEventReceiver BtlAnimReceiver => _animReceiver;
         public ref Status GetStatusRef => ref _status;
         public ref CameraParameter CameraParam => ref _camParam;

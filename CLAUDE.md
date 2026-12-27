@@ -89,9 +89,10 @@ RecruitMain (RecruitScene のエントリポイント)
 
 ### キャラクターシステム
 
+- **呼称の使い分け**: 味方陣営のキャラクターは **Ally**、ゲームを操作する人とその手番・操作は **Player** と呼びます(例: `CHARACTER_TAG.ALLY`、`PlayerPhaseHandler`、`PlayerMoveOperation`、`PlayerCommandUI`)。使用者から見た自軍(敵が使えば敵側)は Ally ではなく **OwnSide** と呼びます(例: `TargetFaction.OWN_SIDE`、`IsOwnSideTargetSkill()`)。
 - **`Character`**（基底 MonoBehaviour）— `Status`（シリアライズ済みステータス）、`BattleParameters`（戦闘一時データ）、`CameraParameter`、`TransformHandler`、`AnimationController`、`BattleLogicBase` を保持します。
-- 具体型: `Player`、`Enemy`、`Npc`、`Other`。
-- **`BattleLogicBase`**（実行時にコンポーネントとして追加）— 戦闘中のロジックをすべて担います。サブクラス: `PlayerBattleLogic`、`EnemyBattleLogic`、`OtherBattleLogic`。`ActionRangeController`、`SkillNotifierBase[]`、対戦相手参照を保持します。
+- 具体型: `Ally`、`Enemy`、`Npc`、`Other`。
+- **`BattleLogicBase`**（実行時にコンポーネントとして追加）— 戦闘中のロジックをすべて担います。サブクラス: `AllyBattleLogic`、`EnemyBattleLogic`、`OtherBattleLogic`。`ActionRangeController`、`SkillNotifierBase[]`、対戦相手参照を保持します。
 - `BattleLogicBase` はシーンロード後に追加されるため `[SerializeField]` が使えません。そのため戦闘一時パラメータ (`BattleParameters`) は `Character` 自身にシリアライズされています。
 
 ### ステージ・グリッド
@@ -111,7 +112,7 @@ RecruitMain (RecruitScene のエントリポイント)
 - パッシブスキルの定義は静的クラス **`PassiveSkillsData`** (`Resources/SkillData/PassiveSkillData.json`) にあり、`PassiveSkillID` enum でインデックスされます。装備枠は `Status.PassiveSkills` (`EQUIPABLE_PASSIVE_SKILL_MAX_NUM` 枠)。
 - キャラクターの種別(`Status.characterTag` + `Status.PrefabIndex`)ごとに1つの**固有スキル**を持ちます。性質は常時効果ですがパッシブスキルとは独立した別物で、ID は **`UniqueSkillID`**、定義と種別との対応表は **`UniqueSkillsData`** (`Resources/SkillData/UniqueSkillData.json`) にあります。効果の表現(`PassiveEffect`: 効果の種類+強化段階ごとの効果量)のみをパッシブスキルと共有します。強化段階はレベルから決まり(`GradeUpLevels`、全種別共通)、固有スキル・段階とも Status には保存せず毎回求めます。型が別のため、所持・装備枠・売買の対象には構造上なりません。
 - スキルIDは「系統」を表し、強化版(例: 攻撃力アップ+)は別IDにせず強化段階で表現します(同一系統の複数装備禁止をIDの比較で判定するため)。パッシブスキルのデータは強化段階ごとの配列 `Grades` を持ちます。
-- 各スキル(アクティブ・パッシブ)は、装備出来る種別(1種別=1ジョブ)を `EquipablePlayers` / `EquipableEnemies` に種別名(`PLAYERS` / `ENEMIES` enum、`"ALL"` で全種別、空でその陣営は装備不可)で持ちます。判定は **`SkillEquipCondition`**(陣営ごとのビット列)が担い、`ActiveSkillsData.IsEquipable()` / `PassiveSkillsData.IsEquipable()` から呼びます。種別のenumは `PrefabRegistry` のプレハブの並び順と一致させます。
+- 各スキル(アクティブ・パッシブ)は、装備出来る種別(1種別=1ジョブ)を `EquipableAllies` / `EquipableEnemies` に種別名(`ALLIES` / `ENEMIES` enum、`"ALL"` で全種別、空でその陣営は装備不可)で持ちます。判定は **`SkillEquipCondition`**(陣営ごとのビット列)が担い、`ActiveSkillsData.IsEquipable()` / `PassiveSkillsData.IsEquipable()` から呼びます。種別のenumは `PrefabRegistry` のプレハブの並び順と一致させます。
 - `SkillNotifierBase` がスキルごとの通知を担い、ファクトリは `ActiveSkillsData.BuildSkillNotifierFactory()` で一度だけ構築されます。
 - スキルアクションは `SkillActionBase` を継承します。
 
