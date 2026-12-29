@@ -17,8 +17,8 @@
       "equipSkills": [
         1,
         6,
-        4,
-        10
+        10,
+        -1
       ],
       "passiveSkills": [
         0,
@@ -40,8 +40,8 @@
       "equipSkills": [
         2,
         1,
-        4,
-        10
+        10,
+        -1
       ],
       "passiveSkills": [
         1,
@@ -61,10 +61,10 @@
       "maxSkillGauge": 10,
       "recoverySkillGauge": 10,
       "equipSkills": [
-        5,
         0,
-        4,
-        10
+        10,
+        -1,
+        -1
       ],
       "passiveSkills": [
         0,
@@ -86,8 +86,8 @@
       "equipSkills": [
         1,
         6,
-        4,
-        10
+        10,
+        -1
       ],
       "passiveSkills": [
         1,
@@ -109,8 +109,8 @@
       "equipSkills": [
         7,
         0,
-        4,
-        10
+        10,
+        -1
       ],
       "passiveSkills": [
         0,

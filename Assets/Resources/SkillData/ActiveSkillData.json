@@ -94,8 +94,8 @@
         },
         {
             "Name": "DOUBLE_STRIKE",
-            "EquipableAllies": [ "ALL" ],
-            "EquipableEnemies": [ "ALL" ],
+            "EquipableAllies": [ "TIGER_ARCHER" ],
+            "EquipableEnemies": [ ],
             "Cost": 3,
             "MoraleChange": 0,
             "SituationType": 0,
@@ -118,8 +118,8 @@
         },
         {
             "Name": "TRIPLE_STRIKE",
-            "EquipableAllies": [ "ALL" ],
-            "EquipableEnemies": [ "ALL" ],
+            "EquipableAllies": [ "TIGER_ARCHER" ],
+            "EquipableEnemies": [ ],
             "Cost": 5,
             "MoraleChange": 0,
             "SituationType": 0,
