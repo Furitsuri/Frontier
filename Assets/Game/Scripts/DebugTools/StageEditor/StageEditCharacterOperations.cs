@@ -254,12 +254,7 @@ namespace Frontier.DebugTools.StageEditor
             _refParams.CharacterInterceptGroupId    = data.InterceptGroupId;
             _refParams.CharacterInitGridIndex       = data.InitGridIndex;
             _refParams.CharacterInitDir             = data.InitDir;
-            _refParams.CharacterSkill1              = GetSlot( data.status.EquipSkills, 0, ActiveSkillID.NONE );
-            _refParams.CharacterSkill2              = GetSlot( data.status.EquipSkills, 1, ActiveSkillID.NONE );
-            _refParams.CharacterSkill3              = GetSlot( data.status.EquipSkills, 2, ActiveSkillID.NONE );
-            _refParams.CharacterSkill4              = GetSlot( data.status.EquipSkills, 3, ActiveSkillID.NONE );
-            _refParams.CharacterPassive1            = GetSlot( data.status.PassiveSkills, 0, PassiveSkillID.NONE );
-            _refParams.CharacterPassive2            = GetSlot( data.status.PassiveSkills, 1, PassiveSkillID.NONE );
+            _refParams.LoadSkills( data.status );
             return true;
         }
 
@@ -277,8 +272,8 @@ namespace Frontier.DebugTools.StageEditor
             data.status.CurSkillGauge       = data.status.maxSkillGauge = Math.Min( _refParams.CharacterSkillGaugeMax, Constants.SKILL_GAUGE_MAX );
             data.status.recoverySkillGauge  = _refParams.CharacterSkillGaugeRecovery;
             data.status.PrefabIndex         = _refParams.CharacterPrefab;
-            data.status.EquipSkills         = new ActiveSkillID[] { ( ActiveSkillID ) _refParams.CharacterSkill1, ( ActiveSkillID ) _refParams.CharacterSkill2, ( ActiveSkillID ) _refParams.CharacterSkill3, ( ActiveSkillID ) _refParams.CharacterSkill4 };
-            data.status.PassiveSkills       = new PassiveSkillID[] { ( PassiveSkillID ) _refParams.CharacterPassive1, ( PassiveSkillID ) _refParams.CharacterPassive2 };
+            data.status.EquipSkills         = ( ActiveSkillID[] ) _refParams.CharacterSkills.Clone();      // 続けて編集するテンプレートと配列を共有しないよう複製する
+            data.status.PassiveSkills       = ( PassiveSkillID[] ) _refParams.CharacterPassives.Clone();
             data.status.EnsureSkillSlots();     // 枠数を定数に揃える
 
             // 思考タイプ・迎撃の設定は敵の AI のための項目のため、味方では使わない
@@ -311,11 +306,6 @@ namespace Frontier.DebugTools.StageEditor
 
                 _refParams.GridIndexToCharacter[data.InitGridIndex] = chara;
             }
-        }
-
-        private static int GetSlot<T>( T[] slots, int index, T none ) where T : Enum
-        {
-            return Convert.ToInt32( slots != null && index < slots.Length ? slots[index] : none );
         }
     }
 }

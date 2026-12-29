@@ -46,6 +46,7 @@ namespace Frontier.DebugTools.StageEditor
 
         virtual public bool CanAcceptConfirm() { return false; }
         virtual public bool CanAcceptCancel() { return false; }
+        virtual public bool CanAcceptTool() { return false; }
         virtual public bool CanAcceptSub1() { return false; }
         virtual public bool CanAcceptSub2() { return false; }
         virtual public bool CanAcceptSub3() { return false; }
@@ -53,10 +54,17 @@ namespace Frontier.DebugTools.StageEditor
 
         virtual public bool AcceptConfirm( InputContext context )   { return context.GetButton( GameButton.Confirm ); }
         virtual public bool AcceptCancel( InputContext context )    { return context.GetButton( GameButton.Cancel ); }
+        virtual public bool AcceptTool( InputContext context )      { return context.GetButton( GameButton.Tool ); }
         virtual public bool AcceptSub1( InputContext context )      { return context.GetButton( GameButton.Sub1 ); }
         virtual public bool AcceptSub2( InputContext context )      { return context.GetButton( GameButton.Sub2 ); }
         virtual public bool AcceptSub3( InputContext context )      { return context.GetButton( GameButton.Sub3 ); }
         virtual public bool AcceptSub4( InputContext context )      { return context.GetButton( GameButton.Sub4 ); }
+
+        /// <summary>
+        /// Tool ガイドラベル。null の場合は登録しない。
+        /// Tool はモードの切り替えと同じボタンのため、null 以外を返す間はモードを切り替えられません(StageEditModeController.CreateInputCodes)。
+        /// </summary>
+        virtual public string GetToolLabel() { return null; }
 
         /// <summary>Sub1/Sub2 ガイドラベル。null の場合は登録しない。</summary>
         virtual public string GetSub12Label() { return null; }

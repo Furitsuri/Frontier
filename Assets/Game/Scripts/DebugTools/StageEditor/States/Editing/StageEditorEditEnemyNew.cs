@@ -14,7 +14,7 @@ namespace Frontier.DebugTools.StageEditor
     /// <summary>
     /// 新規敵キャラクターを配置するクラス。
     /// カーソル移動に合わせてプレビューを追従させ、InitGridIndex をリアルタイム更新します。
-    /// Sub1/Sub2 で選択パラメータを前後に移動し、Sub3/Sub4 で値を増減します。
+    /// Sub1/Sub2 で選択パラメータを前後に移動し、Sub3/Sub4 で値を増減します。Tool で選択中の枠のスキルを外します。
     /// Confirm で敵データを登録してプレビューをその場に固定し、新しいプレビューを生成します。
     /// Cancel (StageEditorEditEnemyCursor 経由) でカーソルモードに戻り、固定済みキャラクターをすべて破棄します。
     /// </summary>
@@ -32,6 +32,7 @@ namespace Frontier.DebugTools.StageEditor
         // グリッドインデックス → キャラクター の逆引きマップ
         private Dictionary<int, Character>  _placedCharacterMap  = new Dictionary<int, Character>();
 
+        public override string GetToolLabel()  => "REMOVE\nSKILL";
         public override string GetSub12Label() => "PREV/NEXT\nPARAM";
         public override string GetSub34Label() => "DEC/INC\nVALUE";
 
@@ -174,6 +175,8 @@ namespace Frontier.DebugTools.StageEditor
             return _refParams.CanPlaceCharacterAt( _refParams.CharacterInitGridIndex );
         }
 
+        public override bool CanAcceptTool() => _refParams.CanRemoveSelectedSkill();
+
         public override bool CanAcceptSub1()
         {
             return _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, -1 ) != _refParams.SelectedCharacterParamIndex;
@@ -213,6 +216,14 @@ namespace Frontier.DebugTools.StageEditor
             FreezePreviewAndSpawnNext( _placedCharacters.Count );
 
             OnCompleted?.Invoke();
+            return true;
+        }
+
+        public override bool AcceptTool( InputContext context )
+        {
+            if ( !base.AcceptTool( context ) ) return false;
+
+            _refParams.RemoveSelectedSkill();
             return true;
         }
 

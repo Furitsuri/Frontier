@@ -85,8 +85,13 @@ namespace Frontier.DebugTools.StageEditor
         /// <param name="hashCode">登録するステートの入力コードのハッシュ値</param>
         public InputCode[] CreateInputCodes( int hashCode )
         {
+            string toolLabel  = _currentEdit.GetToolLabel();
             string sub12Label = _currentEdit.GetSub12Label();
             string sub34Label = _currentEdit.GetSub34Label();
+
+            InputCode toolCode = toolLabel != null
+                ? (InputCode)(GuideIcon.TOOL, toolLabel, _currentEdit.CanAcceptTool, new AcceptContextInput( AcceptTool ), 0.0f, hashCode)
+                : null;
 
             InputCode sub12Code = sub12Label != null
                 ? (InputCode)(new GuideIcon[] { GuideIcon.SUB1, GuideIcon.SUB2 }, sub12Label,
@@ -103,8 +108,8 @@ namespace Frontier.DebugTools.StageEditor
                     STAGE_EDITOR_VALUE_REPEAT_INTERVAL, hashCode, InputTriggerMode.DownRepeat)
                 : null;
 
-            // 切り替える先のモードが無い場合(モードが1つだけの場合)は、モードの切り替えを表示しない
-            InputCode modeChangeCode = 1 < _modes.Length
+            // 切り替える先のモードが無い場合(モードが1つだけの場合)と、Tool を編集の操作に使っている間は、モードの切り替えを表示しない
+            InputCode modeChangeCode = 1 < _modes.Length && toolCode == null
                 ? (InputCode)(new GuideIcon[] { GuideIcon.TOOL, GuideIcon.INFO }, "MODE\nCHANGE", new EnableCallback[] { CanGoToPreviousMode, CanGoToNextMode }, new IAcceptInputBase[] { new AcceptContextInput( AcceptPreviousMode ), new AcceptContextInput( AcceptNextMode ) }, 0.0f, hashCode)
                 : null;
 
@@ -113,6 +118,7 @@ namespace Frontier.DebugTools.StageEditor
                 (_currentEdit.DirectionGuideIcon, "SELECT",    CanAcceptInputAlways, new AcceptContextInput( AcceptDirection ), 0.1f, hashCode),
                 (GuideIcon.CONFIRM, "APPLY",        CanAcceptInputAlways, new AcceptContextInput( AcceptConfirm ), 0.0f, hashCode),
                 modeChangeCode,
+                toolCode,
                 sub12Code,
                 sub34Code,
             };
@@ -215,6 +221,7 @@ namespace Frontier.DebugTools.StageEditor
 
         private bool AcceptDirection( InputContext context ) { return _currentEdit.AcceptDirection( context ); }
         private bool AcceptConfirm( InputContext context ) { return _currentEdit.AcceptConfirm( context ); }
+        private bool AcceptTool( InputContext context ) { return _currentEdit.AcceptTool( context ); }
         private bool AcceptSub1( InputContext context ) { return _currentEdit.AcceptSub1( context ); }
         private bool AcceptSub2( InputContext context ) { return _currentEdit.AcceptSub2( context ); }
         private bool AcceptSub3( InputContext context ) { return _currentEdit.AcceptSub3( context ); }

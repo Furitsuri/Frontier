@@ -13,7 +13,7 @@ namespace Frontier.DebugTools.StageEditor
 {
     /// <summary>
     /// 配置済み敵キャラクターのパラメータを編集するクラス。
-    /// Sub1/Sub2 で選択パラメータを前後に移動し、Sub3/Sub4 で値を増減します。
+    /// Sub1/Sub2 で選択パラメータを前後に移動し、Sub3/Sub4 で値を増減します。Tool で選択中の枠のスキルを外します。
     /// Confirm で編集内容をコールバックに渡して反映し、カーソルモードへ戻ります。
     /// Cancel で編集前の状態に完全復元してカーソルモードへ戻ります。
     /// ExtraIntValues[0]=旧グリッドインデックス、[1]=新グリッドインデックス。
@@ -35,9 +35,9 @@ namespace Frontier.DebugTools.StageEditor
         private int     _snapSkillGaugeMax, _snapSkillGaugeRecovery, _snapPrefab;
         private int     _snapThinkType, _snapInitGridIndex, _snapInitDir;
         private int     _snapInterceptType, _snapInterceptGroupId;
-        private int     _snapSkill1, _snapSkill2, _snapSkill3, _snapSkill4;
-        private int     _snapPassive1, _snapPassive2;
+        private Status  _snapSkills;    // 装備スキルのみを保持する
 
+        public override string GetToolLabel()  => "REMOVE\nSKILL";
         public override string GetSub12Label() => "PREV/NEXT\nPARAM";
         public override string GetSub34Label() => "DEC/INC\nVALUE";
 
@@ -69,12 +69,11 @@ namespace Frontier.DebugTools.StageEditor
             _snapInterceptGroupId = _refParams.CharacterInterceptGroupId;
             _snapInitGridIndex = _refParams.CharacterInitGridIndex;
             _snapInitDir       = _refParams.CharacterInitDir;
-            _snapSkill1            = _refParams.CharacterSkill1;
-            _snapSkill2            = _refParams.CharacterSkill2;
-            _snapSkill3            = _refParams.CharacterSkill3;
-            _snapSkill4            = _refParams.CharacterSkill4;
-            _snapPassive1          = _refParams.CharacterPassive1;
-            _snapPassive2          = _refParams.CharacterPassive2;
+            _snapSkills            = new Status
+            {
+                EquipSkills     = ( ActiveSkillID[] ) _refParams.CharacterSkills.Clone(),
+                PassiveSkills   = ( PassiveSkillID[] ) _refParams.CharacterPassives.Clone(),
+            };
             _snapCursorTileIndex   = _gridCursorCtrl != null ? _gridCursorCtrl.GetCurrentGridIndex() : 0;
             _snapCharacterPosition = _boundCharacter != null
                 ? _boundCharacter.transform.position
@@ -102,12 +101,7 @@ namespace Frontier.DebugTools.StageEditor
                 _refParams.CharacterInterceptGroupId = _snapInterceptGroupId;
                 _refParams.CharacterInitGridIndex = _snapInitGridIndex;
                 _refParams.CharacterInitDir       = _snapInitDir;
-                _refParams.CharacterSkill1        = _snapSkill1;
-                _refParams.CharacterSkill2        = _snapSkill2;
-                _refParams.CharacterSkill3        = _snapSkill3;
-                _refParams.CharacterSkill4        = _snapSkill4;
-                _refParams.CharacterPassive1      = _snapPassive1;
-                _refParams.CharacterPassive2      = _snapPassive2;
+                _refParams.LoadSkills( _snapSkills );
 
                 if ( prefabChanged )
                 {
@@ -160,6 +154,8 @@ namespace Frontier.DebugTools.StageEditor
             return _refParams.CanPlaceCharacterAt( newGridIndex, _refParams.EditingCharacterGridIndex );
         }
 
+        public override bool CanAcceptTool() => _refParams.CanRemoveSelectedSkill();
+
         public override bool CanAcceptSub1()
         {
             return _refParams.FindEnabledCharacterParamIndex( _refParams.SelectedCharacterParamIndex, -1 ) != _refParams.SelectedCharacterParamIndex;
@@ -194,6 +190,14 @@ namespace Frontier.DebugTools.StageEditor
             OwnCallback( _context );
             _boundCharacter = null;
             OnCompleted?.Invoke();
+            return true;
+        }
+
+        public override bool AcceptTool( InputContext context )
+        {
+            if ( !base.AcceptTool( context ) ) return false;
+
+            _refParams.RemoveSelectedSkill();
             return true;
         }
 

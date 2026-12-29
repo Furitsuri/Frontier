@@ -85,6 +85,16 @@ namespace Frontier.DebugTools.StageEditor
 
         // ──── ラベル ──────────────────────────────────────────────────────
 
+        public override string GetToolLabel()
+        {
+            return _subMode switch
+            {
+                SubMode.NewPlacement => _newEdit?.GetToolLabel(),
+                SubMode.EditExisting => _existingEdit?.GetToolLabel(),
+                _                    => null,
+            };
+        }
+
         public override string GetSub12Label()
         {
             return _subMode switch
@@ -123,6 +133,13 @@ namespace Frontier.DebugTools.StageEditor
         public override bool CanAcceptCancel()
         {
             return _subMode != SubMode.Cursor;
+        }
+
+        public override bool CanAcceptTool()
+        {
+            if ( _subMode == SubMode.NewPlacement )      return _newEdit?.CanAcceptTool() ?? false;
+            if ( _subMode == SubMode.EditExisting )      return _existingEdit?.CanAcceptTool() ?? false;
+            return false;
         }
 
         public override bool CanAcceptSub1()
@@ -200,6 +217,14 @@ namespace Frontier.DebugTools.StageEditor
             ReturnToCursor();
             if ( returnsToSelectTag ) EnterSelectTag();
             return true;
+        }
+
+        /// <summary>配置・編集中: 選択中の枠のスキルを外す。</summary>
+        public override bool AcceptTool( InputContext context )
+        {
+            if ( _subMode == SubMode.NewPlacement )      return _newEdit?.AcceptTool( context ) ?? false;
+            if ( _subMode == SubMode.EditExisting )      return _existingEdit?.AcceptTool( context ) ?? false;
+            return false;
         }
 
         /// <summary>カーソルモード: 新規配置サブモードへ遷移。その他: 前のパラメータへ。</summary>

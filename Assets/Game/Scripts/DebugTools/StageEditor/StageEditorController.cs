@@ -68,12 +68,10 @@ namespace Frontier.DebugTools.StageEditor
             public int CharacterInterceptGroupId = 0;                           // InterceptType が GROUP の場合のみ有効
             public int CharacterInitGridIndex = 0;
             public int CharacterInitDir       = ( int ) Direction.BACK;
-            public int CharacterSkill1        = ( int ) ActiveSkillID.NONE;
-            public int CharacterSkill2        = ( int ) ActiveSkillID.NONE;
-            public int CharacterSkill3        = ( int ) ActiveSkillID.NONE;
-            public int CharacterSkill4        = ( int ) ActiveSkillID.NONE;
-            public int CharacterPassive1      = ( int ) PassiveSkillID.NONE;
-            public int CharacterPassive2      = ( int ) PassiveSkillID.NONE;
+            /// <summary>装備スキル(先頭の枠から詰めて並べ、途中に空き枠を持たない。Status.PackSkillSlots参照)</summary>
+            public ActiveSkillID[] CharacterSkills      = null;
+            /// <summary>パッシブスキル(並べ方は CharacterSkills と同じ)</summary>
+            public PassiveSkillID[] CharacterPassives   = null;
             public int SelectedCharacterParamIndex = 0;
 
             /// <summary>
@@ -254,10 +252,6 @@ namespace Frontier.DebugTools.StageEditor
             {
                 var prefabs     = GetCharacterPrefabs( prefabReg );
                 int maxPrefab   = prefabs != null ? Mathf.Max( 0, prefabs.Length - 1 ) : 0;
-                int skillMin    = ( int ) ActiveSkillID.NONE;
-                int skillMax    = ( int ) ActiveSkillID.NUM - 1;
-                int passiveMin  = ( int ) PassiveSkillID.NONE;
-                int passiveMax  = ( int ) PassiveSkillID.NUM - 1;
 
                 return new List<CharacterParamDescriptor>
                 {
@@ -280,35 +274,96 @@ namespace Frontier.DebugTools.StageEditor
                     // InitGridIndex はカーソル位置から自動設定されるため読み取り専用(Sub3/Sub4 は無効)
                     CharacterParamDescriptor.CreateReadOnly( () => CharacterInitGridIndex ),
                     new CharacterParamDescriptor( 0, 3,           () => CharacterInitDir,             v => CharacterInitDir             = v ),
-                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill1,          v => CharacterSkill1              = v, IsActiveSkillSelectable ),
-                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill2,          v => CharacterSkill2              = v, IsActiveSkillSelectable ),
-                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill3,          v => CharacterSkill3              = v, IsActiveSkillSelectable ),
-                    new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill4,          v => CharacterSkill4              = v, IsActiveSkillSelectable ),
-                    new CharacterParamDescriptor( passiveMin, passiveMax, () => CharacterPassive1,    v => CharacterPassive1            = v, IsPassiveSkillSelectable ),
-                    new CharacterParamDescriptor( passiveMin, passiveMax, () => CharacterPassive2,    v => CharacterPassive2            = v, IsPassiveSkillSelectable ),
+                    CreateActiveSkillDescriptor( 0 ),
+                    CreateActiveSkillDescriptor( 1 ),
+                    CreateActiveSkillDescriptor( 2 ),
+                    CreateActiveSkillDescriptor( 3 ),
+                    CreatePassiveSkillDescriptor( 0 ),
+                    CreatePassiveSkillDescriptor( 1 ),
                 };
             }
 
             /// <summary>
-            /// 編集中の種別の条件では装備出来ないスキルを、未装備に戻します(陣営・Prefab の変更時に使います)
+            /// 装備スキルの枠の編集項目を作成します。
+            /// 未装備(NONE)は増減では選べません(外す場合は RemoveSelectedSkill を使います)
+            /// </summary>
+            private CharacterParamDescriptor CreateActiveSkillDescriptor( int slot )
+                => new CharacterParamDescriptor( 0, ( int ) ActiveSkillID.NUM - 1, () => ( int ) CharacterSkills[slot], v => CharacterSkills[slot] = ( ActiveSkillID ) v,
+                    v => ActiveSkillsData.IsEquipable( ( ActiveSkillID ) v, EditingCharacterType ) );
+
+            /// <summary>
+            /// パッシブスキルの枠の編集項目を作成します(未装備の扱いは CreateActiveSkillDescriptor と同じ)
+            /// </summary>
+            private CharacterParamDescriptor CreatePassiveSkillDescriptor( int slot )
+                => new CharacterParamDescriptor( 0, ( int ) PassiveSkillID.NUM - 1, () => ( int ) CharacterPassives[slot], v => CharacterPassives[slot] = ( PassiveSkillID ) v,
+                    v => PassiveSkillsData.IsEquipable( ( PassiveSkillID ) v, EditingCharacterType ) );
+
+            public StageEditRefParams()
+            {
+                LoadSkills( new Status() );
+            }
+
+            /// <summary>
+            /// 指定のステータスの装備スキルを複製して読み込みます(元の配列は書き換えません)
+            /// </summary>
+            public void LoadSkills( in Status status )
+            {
+                var copy = new Status
+                {
+                    EquipSkills     = ( ActiveSkillID[] ) status.EquipSkills?.Clone(),
+                    PassiveSkills   = ( PassiveSkillID[] ) status.PassiveSkills?.Clone(),
+                };
+                copy.EnsureSkillSlots();
+
+                CharacterSkills     = copy.EquipSkills;
+                CharacterPassives   = copy.PassiveSkills;
+            }
+
+            /// <summary>
+            /// 編集中の種別の条件では装備出来ないスキルを外し、空いた枠を詰めます(陣営・Prefab の変更時に使います)
             /// </summary>
             public void ClearUnequipableSkills()
             {
-                CharacterSkill1   = IsActiveSkillSelectable( CharacterSkill1 )    ? CharacterSkill1   : ( int ) ActiveSkillID.NONE;
-                CharacterSkill2   = IsActiveSkillSelectable( CharacterSkill2 )    ? CharacterSkill2   : ( int ) ActiveSkillID.NONE;
-                CharacterSkill3   = IsActiveSkillSelectable( CharacterSkill3 )    ? CharacterSkill3   : ( int ) ActiveSkillID.NONE;
-                CharacterSkill4   = IsActiveSkillSelectable( CharacterSkill4 )    ? CharacterSkill4   : ( int ) ActiveSkillID.NONE;
-                CharacterPassive1 = IsPassiveSkillSelectable( CharacterPassive1 ) ? CharacterPassive1 : ( int ) PassiveSkillID.NONE;
-                CharacterPassive2 = IsPassiveSkillSelectable( CharacterPassive2 ) ? CharacterPassive2 : ( int ) PassiveSkillID.NONE;
+                var status              = EditingCharacterType;
+                status.EquipSkills      = CharacterSkills;
+                status.PassiveSkills    = CharacterPassives;
+                status.RemoveUnequipableSkills();
             }
 
-            /// <summary>編集中の種別で選べるアクティブスキル(未装備を含む)かを返します</summary>
-            private bool IsActiveSkillSelectable( int skillID )
-                => skillID == ( int ) ActiveSkillID.NONE || ActiveSkillsData.IsEquipable( ( ActiveSkillID ) skillID, EditingCharacterType );
+            /// <summary>選択中の項目が、スキルを装備している枠(外せる枠)かを返します</summary>
+            public bool CanRemoveSelectedSkill()
+            {
+                if ( TryGetActiveSkillSlot( SelectedCharacterParamIndex, out int slot ) )  return CharacterSkills[slot] != ActiveSkillID.NONE;
+                if ( TryGetPassiveSkillSlot( SelectedCharacterParamIndex, out slot ) )     return CharacterPassives[slot] != PassiveSkillID.NONE;
+                return false;
+            }
 
-            /// <summary>編集中の種別で選べるパッシブスキル(未装備を含む)かを返します</summary>
-            private bool IsPassiveSkillSelectable( int skillID )
-                => skillID == ( int ) PassiveSkillID.NONE || PassiveSkillsData.IsEquipable( ( PassiveSkillID ) skillID, EditingCharacterType );
+            /// <summary>選択中の枠のスキルを外し、以降の枠のスキルを前に詰めます</summary>
+            public void RemoveSelectedSkill()
+            {
+                if ( TryGetActiveSkillSlot( SelectedCharacterParamIndex, out int slot ) )
+                {
+                    CharacterSkills[slot] = ActiveSkillID.NONE;
+                    Status.PackSkillSlots( CharacterSkills, ActiveSkillsData.IsValidSkill, ActiveSkillID.NONE );
+                }
+                else if ( TryGetPassiveSkillSlot( SelectedCharacterParamIndex, out slot ) )
+                {
+                    CharacterPassives[slot] = PassiveSkillID.NONE;
+                    Status.PackSkillSlots( CharacterPassives, PassiveSkillsData.IsValidSkill, PassiveSkillID.NONE );
+                }
+            }
+
+            private bool TryGetActiveSkillSlot( int index, out int slot )
+            {
+                slot = index - ( int ) EditorCharacterParamTag.SKILL_1;
+                return 0 <= slot && slot < CharacterSkills.Length;
+            }
+
+            private bool TryGetPassiveSkillSlot( int index, out int slot )
+            {
+                slot = index - ( int ) EditorCharacterParamTag.PASSIVE_1;
+                return 0 <= slot && slot < CharacterPassives.Length;
+            }
 
             /// <summary>編集中の種別(陣営・Prefab)のみを設定したステータス(装備条件の判定・種別ごとに決まる値の取得用)</summary>
             private Status EditingCharacterType => new Status { characterTag = EditingCharacterTag, PrefabIndex = CharacterPrefab };
@@ -321,6 +376,9 @@ namespace Frontier.DebugTools.StageEditor
 
             public int GetCharacterParamValue( int index )
             {
+                if ( TryGetActiveSkillSlot( index, out int slot ) )  return ( int ) CharacterSkills[slot];
+                if ( TryGetPassiveSkillSlot( index, out slot ) )     return ( int ) CharacterPassives[slot];
+
                 return index switch
                 {
                     ( int ) EditorCharacterParamTag.PREFAB         => CharacterPrefab,
@@ -339,12 +397,6 @@ namespace Frontier.DebugTools.StageEditor
                     ( int ) EditorCharacterParamTag.INTERCEPT_GROUP_ID => CharacterInterceptGroupId,
                     ( int ) EditorCharacterParamTag.INIT_GRID_INDEX => CharacterInitGridIndex,
                     ( int ) EditorCharacterParamTag.INIT_DIR       => CharacterInitDir,
-                    ( int ) EditorCharacterParamTag.SKILL_1        => CharacterSkill1,
-                    ( int ) EditorCharacterParamTag.SKILL_2        => CharacterSkill2,
-                    ( int ) EditorCharacterParamTag.SKILL_3        => CharacterSkill3,
-                    ( int ) EditorCharacterParamTag.SKILL_4        => CharacterSkill4,
-                    ( int ) EditorCharacterParamTag.PASSIVE_1      => CharacterPassive1,
-                    ( int ) EditorCharacterParamTag.PASSIVE_2      => CharacterPassive2,
                     _                                          => 0,
                 };
             }
@@ -361,12 +413,8 @@ namespace Frontier.DebugTools.StageEditor
                 if ( index == ( int ) EditorCharacterParamTag.PREFAB      ) return EditingCharacterTag == CHARACTER_TAG.ALLY ? ( ( ALLIES ) CharacterPrefab ).ToString() : ( ( ENEMIES ) CharacterPrefab ).ToString();
                 if ( index == ( int ) EditorCharacterParamTag.THINK_TYPE  ) return ( ( ThinkingType ) CharacterThinkType ).ToString();
                 if ( index == ( int ) EditorCharacterParamTag.INIT_DIR    ) return ( ( Direction ) CharacterInitDir ).ToString();
-                if ( index == ( int ) EditorCharacterParamTag.SKILL_1  ) return ( ( ActiveSkillID ) CharacterSkill1 ).ToString();
-                if ( index == ( int ) EditorCharacterParamTag.SKILL_2  ) return ( ( ActiveSkillID ) CharacterSkill2 ).ToString();
-                if ( index == ( int ) EditorCharacterParamTag.SKILL_3  ) return ( ( ActiveSkillID ) CharacterSkill3 ).ToString();
-                if ( index == ( int ) EditorCharacterParamTag.SKILL_4  ) return ( ( ActiveSkillID ) CharacterSkill4 ).ToString();
-                if ( index == ( int ) EditorCharacterParamTag.PASSIVE_1 ) return ( ( PassiveSkillID ) CharacterPassive1 ).ToString();
-                if ( index == ( int ) EditorCharacterParamTag.PASSIVE_2 ) return ( ( PassiveSkillID ) CharacterPassive2 ).ToString();
+                if ( TryGetActiveSkillSlot( index, out int slot ) )  return CharacterSkills[slot].ToString();
+                if ( TryGetPassiveSkillSlot( index, out slot ) )     return CharacterPassives[slot].ToString();
                 return GetCharacterParamValue( index ).ToString();
             }
 
@@ -387,6 +435,7 @@ namespace Frontier.DebugTools.StageEditor
             /// 指定のパラメータが、現在の設定において有効(編集対象となる)かを返します。
             /// InterceptType は ThinkType が INTERCEPT の場合のみ、
             /// InterceptGroupId は更に InterceptType が GROUP の場合のみ有効です。
+            /// スキルの2つ目以降の枠は、1つ前の枠が設定されている場合のみ有効です。
             /// </summary>
             public bool IsCharacterParamEnabled( int index )
             {
@@ -396,6 +445,9 @@ namespace Frontier.DebugTools.StageEditor
 
                 if ( index == ( int ) EditorCharacterParamTag.INTERCEPT_TYPE )     return isIntercept;
                 if ( index == ( int ) EditorCharacterParamTag.INTERCEPT_GROUP_ID ) return isIntercept && CharacterInterceptType == ( int ) InterceptType.GROUP;
+
+                if ( TryGetActiveSkillSlot( index, out int slot ) )  return slot == 0 || CharacterSkills[slot - 1] != ActiveSkillID.NONE;
+                if ( TryGetPassiveSkillSlot( index, out slot ) )     return slot == 0 || CharacterPassives[slot - 1] != PassiveSkillID.NONE;
                 return true;
             }
 
