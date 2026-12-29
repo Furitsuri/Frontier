@@ -24,6 +24,7 @@ namespace Frontier.Entities
         public bool IsAttacked { get; set; } = false;                               // 攻撃対象にダメージを与えたか
         public bool IsAttackTimingReached { get; set; } = false;                    // 攻撃アニメーションの攻撃のタイミング(近接は当たる瞬間、遠隔は弾を撃つ瞬間)に達したか。攻撃対象の設定の有無を問わない
         public bool IsMagicCast { get; set; } = false;                              // 魔法の発動タイミング(CastMagicOnAnimEvent)に達したか
+        private bool _usesMeleeAttackAnim = false;                                  // 弾を持つキャラクターが近接攻撃を行う際の、専用の攻撃アニメーションを用いるか
         public int AtkRemainingNum { get; private set; } = 0;                       // 攻撃シーケンスにおける残り攻撃回数
 
         /// <summary>
@@ -31,13 +32,27 @@ namespace Frontier.Entities
         /// 近接・遠隔を問わず、攻撃アニメーションを再生する前に呼び出してください
         /// </summary>
         /// <param name="addAtkNum">追加の攻撃回数(SkillModifiedParameter.AddAtkNum)</param>
+        /// <param name="isMelee">近接攻撃か(falseの場合は弾を撃つ遠隔攻撃)</param>
         /// <returns>最初に再生する攻撃アニメーションのタグ</returns>
-        public AnimDatas.AnimeConditionsTag BeginAttack( int addAtkNum )
+        public AnimDatas.AnimeConditionsTag BeginAttack( int addAtkNum, bool isMelee )
         {
             IsAttacked      = false;
             AtkRemainingNum = addAtkNum;
+            // 弾を持つキャラクターの通常の攻撃アニメーションは弾を撃つものであるため、近接攻撃では専用のものを用いる
+            _usesMeleeAttackAnim = isMelee && _readOnlyBullet.Value != null;
 
-            return AnimDatas.GetAttackTag( AtkRemainingNum );
+            return AnimDatas.GetAttackTag( AtkRemainingNum, _usesMeleeAttackAnim );
+        }
+
+        /// <summary>
+        /// BeginAttackで開始した攻撃(複数回攻撃の場合は、その一連の攻撃)のアニメーションが終了したかを判定します
+        /// </summary>
+        public bool IsEndAttackAnimation()
+        {
+            var animCtrl = _readOnlyOwner.Value.AnimCtrl;
+
+            return animCtrl.IsEndAnimationOnConditionTag( AnimDatas.GetAttackTag( 0, _usesMeleeAttackAnim ) ) ||         // 複数回攻撃では、最後の攻撃の終了をもって終了とする
+                ( _readOnlyBattleLogic.Value.GetOpponent().BattleLogic.IsDeclaredDead && animCtrl.IsEndCurrentAnimation() );   // 複数回攻撃時でも、途中で相手が死亡することが確約される場合は攻撃を終了する
         }
 
         /// <summary>
@@ -134,7 +149,7 @@ namespace Frontier.Entities
             if( 0 < AtkRemainingNum )
             {
                 --AtkRemainingNum;
-                _readOnlyOwner.Value.AnimCtrl.SetAnimator( AnimDatas.GetAttackTag( AtkRemainingNum ) );
+                _readOnlyOwner.Value.AnimCtrl.SetAnimator( AnimDatas.GetAttackTag( AtkRemainingNum, _usesMeleeAttackAnim ) );
             }
         }
 

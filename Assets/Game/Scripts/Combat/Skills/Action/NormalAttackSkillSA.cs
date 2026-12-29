@@ -116,7 +116,7 @@ namespace Frontier.Combat
             var logic = _owner.BattleLogic;
             logic.SetOpponentCharacter( _target );
             logic.SetAttackTargets( new[] { _target }, GetHpChange, DAMAGE_DISPLAY_TIME );
-            logic.RegisterCombatAnimation( _owner.GetBullet() == null ? COMBAT_ANIMATION_TYPE.CLOSED_IN_PLACE : COMBAT_ANIMATION_TYPE.RANGED );
+            logic.RegisterCombatAnimation( logic.IsRangedAttackTo( _target ) ? COMBAT_ANIMATION_TYPE.RANGED : COMBAT_ANIMATION_TYPE.CLOSED_IN_PLACE );
             logic.CombatAnimSeq.StartSequence();
 
             _phase = Phase.ATTACK;

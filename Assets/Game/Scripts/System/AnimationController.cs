@@ -16,6 +16,9 @@ namespace Frontier
             AnimDatas.AnimeConditionsTag.SINGLE_ATTACK,
             AnimDatas.AnimeConditionsTag.DOUBLE_ATTACK,
             AnimDatas.AnimeConditionsTag.TRIPLE_ATTACK,
+            AnimDatas.AnimeConditionsTag.MELEE_SINGLE_ATTACK,
+            AnimDatas.AnimeConditionsTag.MELEE_DOUBLE_ATTACK,
+            AnimDatas.AnimeConditionsTag.MELEE_TRIPLE_ATTACK,
         };
 
         ReadOnlyReference<Animator> _readOnlyAnimator = null;

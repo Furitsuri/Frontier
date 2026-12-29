@@ -72,9 +72,9 @@ namespace Frontier.Sequences
             _counterConditions &= CounterUsageRule.CanReach( _attackCharacter, _targetCharacter );
 
             // キャラクターの攻撃タイプによって動作するアニメーションを変更する
-            _attackCharacter.BattleLogic.RegisterCombatAnimation( _attackCharacter.GetBullet() == null ? ClosedAnimationType : COMBAT_ANIMATION_TYPE.RANGED );
+            _attackCharacter.BattleLogic.RegisterCombatAnimation( _attackCharacter.BattleLogic.IsRangedAttackTo( _targetCharacter ) ? COMBAT_ANIMATION_TYPE.RANGED : ClosedAnimationType );
             _updateAttackerAttack = _attackCharacter.BattleLogic.CombatAnimSeq.UpdateSequence;
-            _targetCharacter.BattleLogic.RegisterCombatAnimation( _targetCharacter.GetBullet() == null ? ClosedAnimationType : COMBAT_ANIMATION_TYPE.RANGED );
+            _targetCharacter.BattleLogic.RegisterCombatAnimation( _targetCharacter.BattleLogic.IsRangedAttackTo( _attackCharacter ) ? COMBAT_ANIMATION_TYPE.RANGED : ClosedAnimationType );
             _updateTargetAttack = _targetCharacter.BattleLogic.CombatAnimSeq.UpdateSequence;
 
             OnStart();

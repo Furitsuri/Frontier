@@ -60,8 +60,6 @@ namespace Frontier.DebugTools.StageEditor
             public int CharacterDef           = 5;
             public int CharacterMoveRange     = 4;
             public int CharacterJumpForce     = 2;
-            public int CharacterMinAtkRange   = 1;
-            public int CharacterMaxAtkRange   = 1;
             public int CharacterSkillGaugeMax   = 100;
             public int CharacterSkillGaugeRecovery   = 10;
             public int CharacterPrefab        = 0;
@@ -270,8 +268,9 @@ namespace Frontier.DebugTools.StageEditor
                     new CharacterParamDescriptor( 0, 999,         () => CharacterDef,                 v => CharacterDef                 = v ),
                     new CharacterParamDescriptor( 1, 10,          () => CharacterMoveRange,           v => CharacterMoveRange           = v ),
                     new CharacterParamDescriptor( 0, 10,          () => CharacterJumpForce,           v => CharacterJumpForce           = v ),
-                    new CharacterParamDescriptor( 1, 10,          () => CharacterMinAtkRange,         v => CharacterMinAtkRange         = Mathf.Min( v, CharacterMaxAtkRange ) ),    // 最大レンジを超えない
-                    new CharacterParamDescriptor( 1, 10,          () => CharacterMaxAtkRange,         v => { CharacterMaxAtkRange = v; CharacterMinAtkRange = Mathf.Min( CharacterMinAtkRange, v ); } ),
+                    // 攻撃レンジは種別(Prefab)から自動で決まるため読み取り専用(Sub3/Sub4 は無効)
+                    CharacterParamDescriptor.CreateReadOnly( () => CharacterMinAtkRange ),
+                    CharacterParamDescriptor.CreateReadOnly( () => CharacterMaxAtkRange ),
                     new CharacterParamDescriptor( 1, 9999,        () => CharacterSkillGaugeMax,       v => CharacterSkillGaugeMax       = v ),
                     new CharacterParamDescriptor( 0, 999,         () => CharacterSkillGaugeRecovery,  v => CharacterSkillGaugeRecovery  = v ),
                     new CharacterParamDescriptor( 0, ( int ) ThinkingType.NUM - 1,  () => CharacterThinkType,  v => CharacterThinkType  = v ),
@@ -279,7 +278,7 @@ namespace Frontier.DebugTools.StageEditor
                     new CharacterParamDescriptor( 0, ( int ) InterceptType.NUM - 1, () => CharacterInterceptType, v => CharacterInterceptType = v ),
                     new CharacterParamDescriptor( 0, 99,          () => CharacterInterceptGroupId,    v => CharacterInterceptGroupId    = v ),
                     // InitGridIndex はカーソル位置から自動設定されるため読み取り専用(Sub3/Sub4 は無効)
-                    new CharacterParamDescriptor( int.MaxValue, int.MinValue, () => CharacterInitGridIndex, v => { } ),
+                    CharacterParamDescriptor.CreateReadOnly( () => CharacterInitGridIndex ),
                     new CharacterParamDescriptor( 0, 3,           () => CharacterInitDir,             v => CharacterInitDir             = v ),
                     new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill1,          v => CharacterSkill1              = v, IsActiveSkillSelectable ),
                     new CharacterParamDescriptor( skillMin, skillMax, () => CharacterSkill2,          v => CharacterSkill2              = v, IsActiveSkillSelectable ),
@@ -311,8 +310,14 @@ namespace Frontier.DebugTools.StageEditor
             private bool IsPassiveSkillSelectable( int skillID )
                 => skillID == ( int ) PassiveSkillID.NONE || PassiveSkillsData.IsEquipable( ( PassiveSkillID ) skillID, EditingCharacterType );
 
-            /// <summary>編集中の種別(陣営・Prefab)のみを設定したステータス(装備条件の判定用)</summary>
+            /// <summary>編集中の種別(陣営・Prefab)のみを設定したステータス(装備条件の判定・種別ごとに決まる値の取得用)</summary>
             private Status EditingCharacterType => new Status { characterTag = EditingCharacterTag, PrefabIndex = CharacterPrefab };
+
+            /// <summary>最小攻撃レンジ(編集中の種別から自動で決まる)</summary>
+            public int CharacterMinAtkRange => EditingCharacterType.MinAttackRange;
+
+            /// <summary>最大攻撃レンジ(編集中の種別から自動で決まる)</summary>
+            public int CharacterMaxAtkRange => EditingCharacterType.MaxAttackRange;
 
             public int GetCharacterParamValue( int index )
             {

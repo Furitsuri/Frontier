@@ -1,0 +1,12 @@
+﻿{
+    "Allies": [
+        { "Type": "DOG_KNIGHT",   "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0 },
+        { "Type": "TIGER_ARCHER", "MinAttackRange": 2, "MaxAttackRange": 3, "MeleeAttackMaxRange": 0 },
+        { "Type": "CAT_MAGE",     "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0 },
+        { "Type": "BIRD_BARD",    "MinAttackRange": 1, "MaxAttackRange": 2, "MeleeAttackMaxRange": 1 }
+    ],
+    "Enemies": [
+        { "Type": "SLIME",        "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0 },
+        { "Type": "TURTLE",       "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0 }
+    ]
+}

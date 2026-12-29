@@ -10,16 +10,6 @@ namespace Frontier.Entities
         private Character _character;
         private BattleAnimationEventReceiver _animReceiver;
 
-        /// <summary>
-        /// 攻撃アニメーションの終了判定を返します
-        /// </summary>
-        /// <returns>攻撃アニメーションが終了しているか</returns>
-        private bool IsEndAttackAnimSequence()
-        {
-            return _character.AnimCtrl.IsEndAnimationOnStateName(AnimDatas.AtkEndStateName) ||                  // 最後の攻撃のState名は必ずAtkEndStateNameで一致させる
-                (_character.BattleLogic.GetOpponent().BattleLogic.IsDeclaredDead && _character.AnimCtrl.IsEndCurrentAnimation());  // 複数回攻撃時でも、途中で相手が死亡することが確約される場合は攻撃を終了する
-        }
-
         public void Init( Character character )
         {
             _character          = character;
@@ -46,8 +36,6 @@ namespace Frontier.Entities
         /// <returns>終了判定</returns>
         public bool UpdateSequence( in Vector3 departure, in Vector3 destination )
         {
-            if ( _character.GetBullet() != null ) return false;
-
             float t = 0f;
             bool isReservedParry = ( 0 <= _character.BattleLogic.GetOpponent().BattleLogic.GetUsingSkillSlotIndexById( ActiveSkillID.PARRY ) );
 
@@ -62,14 +50,14 @@ namespace Frontier.Entities
                     {
                         _character.ResetElapsedTime();
                         _character.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.MOVE, false );
-                        _character.AnimCtrl.SetAnimator( _animReceiver.BeginAttack( _character.BattleParams.SkillModifiedParam.AddAtkNum ) );
+                        _character.AnimCtrl.SetAnimator( _animReceiver.BeginAttack( _character.BattleParams.SkillModifiedParam.AddAtkNum, true ) );
 
                         _closingAttackPhase = CLOSED_ATTACK_PHASE.ATTACK;
                     }
                     break;
 
                 case CLOSED_ATTACK_PHASE.ATTACK:
-                    if ( IsEndAttackAnimSequence() )
+                    if ( _animReceiver.IsEndAttackAnimation() )
                     {
                         _character.AnimCtrl.SetAnimator( AnimDatas.AnimeConditionsTag.WAIT );
 

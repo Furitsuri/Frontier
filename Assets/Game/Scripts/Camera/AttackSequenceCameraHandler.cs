@@ -88,7 +88,7 @@ namespace Frontier
                 cameraToChara   = attacker;
             }
 
-            var cameraParamDatas = attacker.GetBullet() == null ? _closeParamDatas : _rangedParamDatas;
+            var cameraParamDatas = attacker.BattleLogic.IsRangedAttackTo( target ) ? _rangedParamDatas : _closeParamDatas;
 
             _phase                 = Phase.START;
             _cameraBaseTransform   = cameraFromChara.transform;

@@ -28,6 +28,14 @@ namespace Frontier.DebugTools.StageEditor
         }
 
         /// <summary>
+        /// 値の表示のみを行い、増減出来ない項目を作成します(他の項目等から自動で決まる値に使います)
+        /// </summary>
+        public static CharacterParamDescriptor CreateReadOnly( Func<int> getter )
+        {
+            return new CharacterParamDescriptor( 0, 0, getter, v => { }, v => false );
+        }
+
+        /// <summary>
         /// 値を指定量だけ増減させます(範囲内に収めます)。
         /// 選択出来ない値がある項目の場合は、増減の方向にある最も近い選択出来る値へ変更します(無ければ変更しません)
         /// </summary>

@@ -248,6 +248,20 @@ protected Character _opponent                                       = null;
             return false;
         }
 
+        /// <summary>
+        /// 指定の相手への通常攻撃(通常攻撃の動作を用いるスキルを含む)が、弾を撃つ遠隔攻撃となるかを判定します。
+        /// 弾を持つキャラクターでも、相手がStatus.MeleeAttackMaxRange以内にいる場合は近接攻撃となります
+        /// </summary>
+        /// <param name="target">攻撃する相手</param>
+        /// <returns>true : 遠隔攻撃, false : 近接攻撃</returns>
+        public bool IsRangedAttackTo( Character target )
+        {
+            var owner = _readOnlyOwner.Value;
+            if( owner.GetBullet() == null ) { return false; }
+
+            return owner.GetStatusRef.MeleeAttackMaxRange < _stageCtrl.CalculateTotalRange( owner.BattleParams.TmpParam.CurrentTileIndex, target.BattleParams.TmpParam.CurrentTileIndex );
+        }
+
         public void RegisterCombatAnimation( COMBAT_ANIMATION_TYPE type )
         {
             _combatAnimSeq = _animSeqfactories[( int ) type]();

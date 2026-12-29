@@ -28,6 +28,9 @@ namespace Frontier
             TELEGRAPH,      // 次のフェーズで使用する攻撃を予約した(予兆を表示した)ことを示す合図。全ての敵で共通して用いる短いモーション
             CAST,           // 魔法スキル(回復・火球等。攻撃・回復を問わず共通)や挑発の使用時のモーション。魔法の発動タイミングはアニメーションイベント(BattleAnimationEventReceiver.CastMagicOnAnimEvent)で指定する
             SET_TRAP,       // 罠(TrapSA)をタイルに仕掛ける際のモーション
+            MELEE_SINGLE_ATTACK,    // 弾を持つキャラクターが、近くの相手へ弾を撃たずに近接攻撃を行う際のモーション(Status.MeleeAttackMaxRange)。以下の2つは複数回攻撃用
+            MELEE_DOUBLE_ATTACK,
+            MELEE_TRIPLE_ATTACK,
 
             NUM,
         }
@@ -50,7 +53,10 @@ namespace Frontier
             "Die",
             "Telegraph",
             "Cast",
-            "SetTrap"
+            "SetTrap",
+            "MeleeSingleAttack",
+            "MeleeDoubleAttack",
+            "MeleeTripleAttack"
         };
 
         /// <summary>
@@ -74,6 +80,9 @@ namespace Frontier
             AnimeConditionsTag.NONE,            // TELEGRAPH (合図のモーションを持たないキャラクターは再生しない。予兆の範囲表示のみとなる)
             AnimeConditionsTag.NONE,            // CAST (モーションを持たないキャラクターは再生しない。スキルのエフェクトのみとなる)
             AnimeConditionsTag.CAST,            // SET_TRAP
+            AnimeConditionsTag.SINGLE_ATTACK,   // MELEE_SINGLE_ATTACK
+            AnimeConditionsTag.DOUBLE_ATTACK,   // MELEE_DOUBLE_ATTACK
+            AnimeConditionsTag.TRIPLE_ATTACK,   // MELEE_TRIPLE_ATTACK
         };
 
         // 攻撃アニメーションのタグ。添字は、その攻撃の後に残っている追加の攻撃回数を表す
@@ -84,10 +93,16 @@ namespace Frontier
             AnimeConditionsTag.TRIPLE_ATTACK,
         };
 
+        // 弾を持つキャラクターが近接攻撃を行う際の攻撃アニメーションのタグ。添字の意味はATTACK_TAGSと同じ
+        static private readonly AnimeConditionsTag[] MELEE_ATTACK_TAGS =
+        {
+            AnimeConditionsTag.MELEE_SINGLE_ATTACK,
+            AnimeConditionsTag.MELEE_DOUBLE_ATTACK,
+            AnimeConditionsTag.MELEE_TRIPLE_ATTACK,
+        };
+
         // アニメーション名ハッシュリスト
         static public List<int> AnimNameHashList;
-        // 攻撃遷移終了判定に用いる名称
-        static public string AtkEndStateName;
 
         /// <summary>
         /// 初期化します
@@ -97,8 +112,6 @@ namespace Frontier
             // タグとアニメーションの数は一致していること
             Debug.Assert(ANIME_CONDITIONS_NAMES.Length == (int)AnimeConditionsTag.NUM);
             Debug.Assert(FALLBACK_TAGS.Length == (int)AnimeConditionsTag.NUM);
-
-            AtkEndStateName = ANIME_CONDITIONS_NAMES[(int)AnimeConditionsTag.SINGLE_ATTACK];
 
             // ハッシュリストを初期化
             AnimNameHashList = new List<int>();
@@ -113,10 +126,12 @@ namespace Frontier
         /// 複数回攻撃では、最後の攻撃が必ずSINGLE_ATTACKとなります(例 : 2回攻撃であればDOUBLE_ATTACK→SINGLE_ATTACK)
         /// </summary>
         /// <param name="remainingAddAtkNum">その攻撃の後に残っている追加の攻撃回数(1回のみの攻撃、または最後の攻撃であれば0)</param>
+        /// <param name="usesMelee">弾を持つキャラクターが近接攻撃を行う際の、専用のアニメーションを用いるか</param>
         /// <returns>攻撃アニメーションのタグ</returns>
-        static public AnimeConditionsTag GetAttackTag( int remainingAddAtkNum )
+        static public AnimeConditionsTag GetAttackTag( int remainingAddAtkNum, bool usesMelee )
         {
-            return ATTACK_TAGS[Mathf.Clamp( remainingAddAtkNum, 0, ATTACK_TAGS.Length - 1 )];
+            var tags = usesMelee ? MELEE_ATTACK_TAGS : ATTACK_TAGS;
+            return tags[Mathf.Clamp( remainingAddAtkNum, 0, tags.Length - 1 )];
         }
     }
 }

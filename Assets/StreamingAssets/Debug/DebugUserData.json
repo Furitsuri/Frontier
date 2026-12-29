@@ -12,7 +12,6 @@
       "def": 4,
       "moveRange": 4,
       "jumpForce": 3,
-      "maxAttackRange": 1,
       "maxSkillGauge": 10,
       "recoverySkillGauge": 10,
       "equipSkills": [
@@ -36,7 +35,6 @@
       "def": 4,
       "moveRange": 4,
       "jumpForce": 3,
-      "maxAttackRange": 1,
       "maxSkillGauge": 4,
       "recoverySkillGauge": 1,
       "equipSkills": [
@@ -60,7 +58,6 @@
       "def": 3,
       "moveRange": 4,
       "jumpForce": 3,
-      "maxAttackRange": 1,
       "maxSkillGauge": 10,
       "recoverySkillGauge": 10,
       "equipSkills": [
@@ -84,7 +81,6 @@
       "def": 3,
       "moveRange": 4,
       "jumpForce": 3,
-      "maxAttackRange": 1,
       "maxSkillGauge": 4,
       "recoverySkillGauge": 1,
       "equipSkills": [
@@ -108,7 +104,6 @@
       "def": 3,
       "moveRange": 4,
       "jumpForce": 3,
-      "maxAttackRange": 1,
       "maxSkillGauge": 4,
       "recoverySkillGauge": 1,
       "equipSkills": [
@@ -132,8 +127,6 @@
       "def": 3,
       "moveRange": 4,
       "jumpForce": 4,
-      "minAttackRange": 2,
-      "maxAttackRange": 2,
       "maxSkillGauge": 10,
       "recoverySkillGauge": 10,
       "equipSkills": [
@@ -157,8 +150,6 @@
       "def": 2,
       "moveRange": 4,
       "jumpForce": 4,
-      "minAttackRange": 2,
-      "maxAttackRange": 2,
       "maxSkillGauge": 10,
       "recoverySkillGauge": 10,
       "equipSkills": [

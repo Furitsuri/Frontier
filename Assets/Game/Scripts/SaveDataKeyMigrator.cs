@@ -11,7 +11,6 @@ public static class SaveDataKeyMigrator
         ( "\"maxActionGauge\":",      "\"maxSkillGauge\":" ),
         ( "\"CurActionGauge\":",      "\"CurSkillGauge\":" ),
         ( "\"recoveryActionGauge\":", "\"recoverySkillGauge\":" ),
-        ( "\"attackRange\":",         "\"maxAttackRange\":" ),
         ( "\"Players\":",             "\"Allies\":" ),              // 戦闘デバッグ用のデータ(BattleDebugData)の味方の配置
     };
 

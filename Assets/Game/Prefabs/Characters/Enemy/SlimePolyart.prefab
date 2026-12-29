@@ -421,6 +421,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _bulletObject: {fileID: 0}
   _attackHitSe: {fileID: 11400000, guid: 11e40e2d1a88a6547bea1e67725f5213, type: 2}
+  _bulletFireSe: {fileID: 0}
   _status:
     characterTag: 0
     characterIndex: 0
@@ -435,8 +436,6 @@ MonoBehaviour:
     Def: 0
     moveRange: 0
     jumpForce: 0
-    minAttackRange: 0
-    maxAttackRange: 0
     maxSkillGauge: 0
     CurSkillGauge: 0
     recoverySkillGauge: 0

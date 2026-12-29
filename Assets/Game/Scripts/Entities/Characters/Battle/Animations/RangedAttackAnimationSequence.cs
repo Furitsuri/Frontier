@@ -10,16 +10,6 @@ namespace Frontier.Entities
         private Character _character;
         private BattleAnimationEventReceiver _animReceiver;
 
-        /// <summary>
-        /// 攻撃アニメーションの終了判定を返します
-        /// </summary>
-        /// <returns>攻撃アニメーションが終了しているか</returns>
-        private bool IsEndAttackAnimSequence()
-        {
-            return _character.AnimCtrl.IsEndAnimationOnStateName(AnimDatas.AtkEndStateName) ||                  // 最後の攻撃のState名は必ずAtkEndStateNameで一致させる
-                (_character.BattleLogic.GetOpponent().BattleLogic.IsDeclaredDead && _character.AnimCtrl.IsEndCurrentAnimation());  // 複数回攻撃時でも、途中で相手が死亡することが確約される場合は攻撃を終了する
-        }
-
         public void Init( Character character )
         {
             _character      = character;
@@ -31,7 +21,7 @@ namespace Frontier.Entities
         /// </summary>
         public void StartSequence()
         {
-            _character.AnimCtrl.SetAnimator( _animReceiver.BeginAttack( _character.BattleParams.SkillModifiedParam.AddAtkNum ) );
+            _character.AnimCtrl.SetAnimator( _animReceiver.BeginAttack( _character.BattleParams.SkillModifiedParam.AddAtkNum, false ) );
         }
 
         /// <summary>
@@ -43,7 +33,7 @@ namespace Frontier.Entities
         public bool UpdateSequence(in Vector3 departure, in Vector3 destination)
         {
             // 攻撃終了した場合はWaitに切り替え
-            if (IsEndAttackAnimSequence())
+            if (_animReceiver.IsEndAttackAnimation())
             {
                 _character.AnimCtrl.SetAnimator(AnimDatas.AnimeConditionsTag.WAIT);
             }
