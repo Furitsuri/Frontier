@@ -1,12 +1,18 @@
 ﻿{
     "Allies": [
-        { "Type": "DOG_KNIGHT",   "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0 },
-        { "Type": "TIGER_ARCHER", "MinAttackRange": 2, "MaxAttackRange": 3, "MeleeAttackMaxRange": 0 },
-        { "Type": "CAT_MAGE",     "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0 },
-        { "Type": "BIRD_BARD",    "MinAttackRange": 1, "MaxAttackRange": 2, "MeleeAttackMaxRange": 1 }
+        { "Type": "DOG_KNIGHT",   "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0,
+          "MaxLevelGains": { "MaxHP": 80, "Atk": 45, "Def": 45, "MaxSkillGauge": 4, "RecoverySkillGauge": 2 } },
+        { "Type": "TIGER_ARCHER", "MinAttackRange": 2, "MaxAttackRange": 3, "MeleeAttackMaxRange": 0,
+          "MaxLevelGains": { "MaxHP": 65, "Atk": 55, "Def": 30, "MaxSkillGauge": 5, "RecoverySkillGauge": 2 } },
+        { "Type": "CAT_MAGE",     "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0,
+          "MaxLevelGains": { "MaxHP": 50, "Atk": 60, "Def": 20, "MaxSkillGauge": 6, "RecoverySkillGauge": 4 } },
+        { "Type": "BIRD_BARD",    "MinAttackRange": 1, "MaxAttackRange": 2, "MeleeAttackMaxRange": 1,
+          "MaxLevelGains": { "MaxHP": 60, "Atk": 35, "Def": 30, "MaxSkillGauge": 6, "RecoverySkillGauge": 4 } }
     ],
     "Enemies": [
-        { "Type": "SLIME",        "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0 },
-        { "Type": "TURTLE",       "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0 }
+        { "Type": "SLIME",        "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0,
+          "MaxLevelGains": { "MaxHP": 60, "Atk": 40, "Def": 25, "MaxSkillGauge": 3, "RecoverySkillGauge": 2 } },
+        { "Type": "TURTLE",       "MinAttackRange": 1, "MaxAttackRange": 1, "MeleeAttackMaxRange": 0,
+          "MaxLevelGains": { "MaxHP": 75, "Atk": 30, "Def": 65, "MaxSkillGauge": 3, "RecoverySkillGauge": 2 } }
     ]
 }
