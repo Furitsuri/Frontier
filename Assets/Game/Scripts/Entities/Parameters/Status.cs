@@ -17,7 +17,7 @@ namespace Frontier.Entities
         public int PrefabIndex;             // 使用するプレハブのインデックス
         public string Name;                 // キャラクター名
         public int Level;                   // レベル
-        public int Exp;                     // 現在のレベル内で取得済みの経験値(レベルアップ時に0リセットされる。LevelExpDataと突き合わせて次のレベルまでの必要経験値を算出する)
+        public int Exp;                     // 現在のレベル内で取得済みの経験値(0〜Constants.EXP_MAX。最大値に到達するとレベルが上がり、0に戻る)
         public int StatusPoint;             // 未使用の成長ポイント(レベルアップ時に加算され、任意のステータスへ割り振れる。0〜Constants.STATUS_POINT_MAX)
         public int MaxHP;                   // 最大HP
         public int CurHP;                   // 現在HP
@@ -253,6 +253,21 @@ namespace Frontier.Entities
         {
             StatusPoint = Mathf.Clamp( StatusPoint + amount, 0, Constants.STATUS_POINT_MAX );
         }
+
+        /// <summary>
+        /// 経験値を加算します(値は0〜Constants.EXP_MAXに制限されます)。
+        /// MEMO : レベルアップは行いません。最大値に到達したかはIsExpMax()で判定してください。
+        /// </summary>
+        /// <param name="amount">加算する量</param>
+        public void AddExp( int amount )
+        {
+            Exp = Mathf.Clamp( Exp + amount, 0, Constants.EXP_MAX );
+        }
+
+        /// <summary>
+        /// 経験値が最大値(レベルアップに必要な量)に到達しているかを取得します
+        /// </summary>
+        public bool IsExpMax() => Constants.EXP_MAX <= Exp;
 
         /// <summary>
         /// 指定したキャラクタータグに合致するかを取得します
