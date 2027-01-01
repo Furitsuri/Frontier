@@ -252,7 +252,7 @@ namespace Frontier.Battle
             // そのため、ここに到達した時点でシーケンス側のキャラクター参照の使用は必ず完了しており安全に破棄できる。
             _btlCharaCdr.DisposePendingDeadCharacters();
 
-            // 保留していた撃破報酬(アニマ)を、倒した敵が立っていたタイルに落とす。上記と同じ理由でシーケンス完全終了後にのみ
+            // 保留していたアニマを、倒れたキャラクターが立っていたタイルに落とす。上記と同じ理由でシーケンス完全終了後にのみ
             // 呼ばれるため、攻撃・スキルシーケンスの最中に落ちることはない。
             // 落ちたアニマは、味方キャラクターが拾った際(PlPickUpAnimaState)に、吸収するか保存するかを選ぶ。
             _btlCharaCdr.DispensePendingAnimaRewards( _animaDropReg.Drop );

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Frontier.Battle
 {
     /// <summary>
-    /// 倒した敵のタイルに落ちているアニマを、タイル毎に保持します。落ちたアニマは取り除かれるまで残り続けます。
+    /// 倒れたキャラクターのタイルに落ちているアニマを、タイル毎に保持します。落ちたアニマは取り除かれるまで残り続けます。
     /// 表示はAnimaDropPresenterが担い、このクラスはステージ上の見た目に関知しません(内容の変化はOnChangedで通知します)。
     /// </summary>
     public class AnimaDropRegistry

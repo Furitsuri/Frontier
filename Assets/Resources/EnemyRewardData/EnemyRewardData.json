@@ -1,12 +1,6 @@
 {
     "Enemies": [
-        {
-            "BaseAnima": 10,
-            "AnimaPerLevel": 2.0
-        },
-        {
-            "BaseAnima": 12,
-            "AnimaPerLevel": 2.5
-        }
+        { "BaseAnima": 30 },
+        { "BaseAnima": 40 }
     ]
 }

@@ -36,7 +36,7 @@ namespace Frontier.Battle
         private List<Character> _pendingDisposalCharacters = new List<Character>();
         // この戦闘で倒れた味方のcharacterIndex(UserDomain.Members内の位置)の一覧。部隊から除くために、戦闘の終了まで保持する。
         private List<int> _diedAllyIndices = new List<int>();
-        // NotifyCharacterDied() で確定したが、まだタイルに落としていない撃破報酬(アニマ)の一覧。
+        // NotifyCharacterDied() で確定したが、まだタイルに落としていない、倒れたキャラクターのアニマの一覧。
         // 攻撃・スキルシーケンス実行中は落とさず、DispensePendingAnimaRewards() でシーケンス完全終了直後にまとめて放出する。
         private List<( int tileIndex, int amount )> _pendingAnimaRewards = new List<( int, int )>();
         // NotifyCharacterDied() で確定したが、まだ反映していない、撃破による士気の変動の集計。
@@ -173,18 +173,13 @@ namespace Frontier.Battle
             var chara = _characterDict.Get( characterKey );
             if( chara == null ) { return; } // 既に処理済みなどで多重通知になった場合はここで防止
 
-            // 倒した敵からのアニマ獲得を保留する(この時点では加算しない。演出がUIへ到達した時点で加算される)
-            if( chara.GetStatusRef.characterTag == CHARACTER_TAG.ENEMY )
+            // 倒れたキャラクターが落とすアニマを、陣営を問わず保留する(この時点ではまだタイルに落とさない)
+            int anima = AnimaDropFormula.CalcAmount( chara.GetStatusRef );
+            if( 0 < anima )
             {
-                var status = chara.GetStatusRef;
-                int anima = EnemyRewardData.CalcAnima( status.PrefabIndex, status.Level );
-                if( 0 < anima )
-                {
-                    // MEMO : chara.transform.positionは攻撃シーケンス演出用にステージ中央付近へ寄せられた
-                    // クローズアップ位置(TransitBattleField参照)であり、演出再生時(シーケンス完全終了後、
-                    // カメラが通常視点に戻った後)の座標変換には使えない。元々立っていたタイルを保持しておく。
-                    _pendingAnimaRewards.Add( ( chara.BattleParams.TmpParam.CurrentTileIndex, anima ) );
-                }
+                // MEMO : chara.transform.positionは攻撃シーケンス演出用にステージ中央付近へ寄せられた
+                // クローズアップ位置(TransitBattleField参照)の場合があるため使えない。元々立っていたタイルを保持しておく。
+                _pendingAnimaRewards.Add( ( chara.BattleParams.TmpParam.CurrentTileIndex, anima ) );
             }
 
             if( characterKey.CharacterTag == CHARACTER_TAG.ALLY ) { _diedAllyIndices.Add( characterKey.CharacterIndex ); }
@@ -223,11 +218,11 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// NotifyCharacterDied() で保留された撃破報酬(アニマ)を、まとめて放出します。
+        /// NotifyCharacterDied() で保留された、倒れたキャラクターのアニマを、まとめて放出します。
         /// DisposePendingDeadCharacters()と同様、シーケンス(攻撃・スキル等)が完全に終了したタイミングで
-        /// 呼び出すことを想定しています。放出した報酬の扱いはコールバック(onEachReward)に委ねます。
+        /// 呼び出すことを想定しています。放出したアニマの扱いはコールバック(onEachReward)に委ねます。
         /// </summary>
-        /// <param name="onEachReward">保留されていた報酬1件毎に呼ばれるコールバック(倒した敵が立っていたタイルのインデックス, 獲得量)</param>
+        /// <param name="onEachReward">保留されていたアニマ1件毎に呼ばれるコールバック(倒れたキャラクターが立っていたタイルのインデックス, 獲得量)</param>
         public void DispensePendingAnimaRewards( Action<int, int> onEachReward )
         {
             if( _pendingAnimaRewards.Count <= 0 ) { return; }

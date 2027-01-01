@@ -17,7 +17,7 @@ namespace Frontier.Entities
         public int PrefabIndex;             // 使用するプレハブのインデックス
         public string Name;                 // キャラクター名
         public int Level;                   // レベル
-        public int Exp;                     // 現在のレベル内で取得済みの経験値(0〜Constants.EXP_MAX。最大値に到達するとレベルが上がり、0に戻る)
+        public int Exp;                     // 現在のレベル内で取得済みの経験値(次のレベルへの必要量(LevelExpData)に到達するとレベルが上がり、超えた分を繰り越す)
         public int StatusPoint;             // 未使用の成長ポイント(レベルアップ時に加算され、任意のステータスへ割り振れる。0〜Constants.STATUS_POINT_MAX)
         public int MaxHP;                   // 最大HP
         public int CurHP;                   // 現在HP
@@ -30,6 +30,12 @@ namespace Frontier.Entities
         public int recoverySkillGauge;     // スキルゲージ回復値
         public ActiveSkillID[] EquipSkills;     // 装備しているアクティブスキル(EQUIPABLE_ACTIVE_SKILL_MAX_NUM枠)
         public PassiveSkillID[] PassiveSkills;  // 装備しているパッシブスキル(EQUIPABLE_PASSIVE_SKILL_MAX_NUM枠)
+
+        /// <summary>
+        /// これまでに獲得したアニマの総量(現在のレベルに到達するまでの必要量 + 現在のレベル内で取得済みの経験値)
+        /// MEMO : レベルと経験値から必ず求まるため、食い違いが起きないよう、別の値としては保持しません。
+        /// </summary>
+        public int TotalAnima => LevelExpData.data[Mathf.Clamp( Level, 1, Constants.MAX_LEVEL )].RequiredTotalExp + Exp;
 
         /// <summary>
         /// キャラクターパラメータを適応させます
@@ -263,8 +269,8 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 経験値を加算します。最大値(Constants.EXP_MAX)に到達する度にレベルを上げ、超えた分は次のレベルへ繰り越します。
-        /// 最大レベルに到達している場合、経験値は溜まりません(0のままとなります)。
+        /// 経験値を加算します。次のレベルへの必要量(LevelExpData)に到達する度にレベルを上げ、超えた分は次のレベルへ繰り越します。
+        /// 最大レベルに到達した後も、獲得したアニマの総量(TotalAnima)に含めるために加算を続けます。
         /// MEMO : 戦闘中のキャラクターに対しては、能力値の補正値も更新されるCharacter.GainExp()を使用してください。
         /// </summary>
         /// <param name="amount">加算する量</param>
@@ -274,14 +280,12 @@ namespace Frontier.Entities
             bool isLevelUp = false;
 
             Exp = Mathf.Max( 0, Exp + amount );
-            while( Constants.EXP_MAX <= Exp && !LevelExpData.IsMaxLevel( Level ) )
+            while( !LevelExpData.IsMaxLevel( Level ) && LevelExpData.GetRequiredExp( Level ) <= Exp )
             {
-                Exp -= Constants.EXP_MAX;
+                Exp -= LevelExpData.GetRequiredExp( Level );
                 LevelUp();
                 isLevelUp = true;
             }
-
-            if( LevelExpData.IsMaxLevel( Level ) ) { Exp = 0; }
 
             return isLevelUp;
         }

@@ -3,18 +3,17 @@
 namespace Frontier.Entities
 {
     /// <summary>
-    /// 敵種別ごとの撃破報酬(アニマ)テーブルです。Resources/EnemyRewardData/EnemyRewardData.json から読み込みます。
+    /// 敵種別ごとの、倒れた際に必ず落とす固定のアニマ量のテーブルです。Resources/EnemyRewardData/EnemyRewardData.json から読み込みます。
     /// 配列のインデックスは PrefabRegistry.EnemyPrefabs の並びと対応する敵種別を表します
     /// (Status.PrefabIndexは CHARACTER_TAG.ENEMY の場合にこの敵種別を指します)。
-    /// 報酬値はレベルに対して線形に算出します : BaseAnima + AnimaPerLevel × (Level - 1)
+    /// 実際に落とす量は、獲得したアニマの総量に応じた分を加えて、AnimaDropFormulaが求めます。
     /// </summary>
     static public class EnemyRewardData
     {
         [System.Serializable]
         public struct Data
         {
-            public int BaseAnima;        // Lv1時点の基礎アニマ
-            public float AnimaPerLevel;  // レベル1上昇あたりのアニマ増加量
+            public int BaseAnima;        // レベルによらず必ず落とす固定のアニマ量
         }
 
         // JsonUtility.FromJson()によるJSONデシリアライズでのみ値が設定されるフィールドのため、
@@ -59,16 +58,14 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 指定した敵種別・レベルを撃破した際に得られるアニマを算出します。
+        /// 指定した敵種別の、レベルによらず必ず落とす固定のアニマ量を取得します。
         /// </summary>
         /// <param name="enemyPrefabIndex">敵のプレハブインデックス(Status.PrefabIndex)</param>
-        /// <param name="level">敵のレベル(Status.Level)</param>
-        static public int CalcAnima( int enemyPrefabIndex, int level )
+        static public int GetBaseAnima( int enemyPrefabIndex )
         {
             if ( !IsValidIndex( enemyPrefabIndex ) ) { return 0; }
 
-            var d = data[enemyPrefabIndex];
-            return Mathf.FloorToInt( d.BaseAnima + d.AnimaPerLevel * ( level - 1 ) );
+            return data[enemyPrefabIndex].BaseAnima;
         }
 
         static private bool IsValidIndex( int enemyPrefabIndex )

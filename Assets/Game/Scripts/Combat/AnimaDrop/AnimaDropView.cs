@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Frontier.Battle
 {
     /// <summary>
-    /// 倒した敵のタイルに落ちるアニマの表示物です。光の球と、その上部に獲得量の数字を表示します。
+    /// 倒れたキャラクターのタイルに落ちるアニマの表示物です。光の球と、その上部に獲得量の数字を表示します。
     /// 見た目(形状・色・大きさ・数字の書体と位置)と上下の動きは、プレハブ側(子オブジェクトとAnimator)で設定してください。
     /// </summary>
     public class AnimaDropView : MonoBehaviour

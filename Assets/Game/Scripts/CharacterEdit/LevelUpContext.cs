@@ -49,9 +49,7 @@ namespace Frontier.CharacterEdit
         /// </summary>
         public int GetNextLevelCost()
         {
-            if ( LevelExpData.IsMaxLevel( TentativeLevel ) ) return 0;
-
-            return LevelExpData.data[TentativeLevel + 1].RequiredTotalExp - LevelExpData.data[TentativeLevel].RequiredTotalExp;
+            return LevelExpData.GetRequiredExp( TentativeLevel );
         }
 
         public bool CanIncrease()
@@ -100,9 +98,8 @@ namespace Frontier.CharacterEdit
             TentativeStatusPoint -= _grantedStatusPointHistory[lastIndex];
             _grantedStatusPointHistory.RemoveAt( lastIndex );
 
-            int refund = LevelExpData.data[TentativeLevel].RequiredTotalExp - LevelExpData.data[TentativeLevel - 1].RequiredTotalExp;
-            TentativeAnima += refund;
             TentativeLevel--;
+            TentativeAnima += GetNextLevelCost();   // 下げた後のレベルから上げ直すための必要量が、払い戻す量と一致する
 
             return true;
         }

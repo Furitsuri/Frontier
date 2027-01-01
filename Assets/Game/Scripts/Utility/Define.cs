@@ -31,8 +31,8 @@ static public class Constants
     public const int EQUIPABLE_PASSIVE_SKILL_MAX_NUM = 2;
     // キャラクターレベルの最大値
     public const int MAX_LEVEL = 99;
-    // キャラクターの経験値(Status.Exp)の最大値(最小値は0)。到達するとレベルが上がり、経験値は0に戻る。必要量はレベルによらず一定
-    public const int EXP_MAX = 100;
+    // キャラクターが倒れた際に落とすアニマの、それまでに獲得したアニマの総量(Status.TotalAnima)に対する割合
+    public const float ANIMA_DROP_RATE = 0.5f;
     // Status.StatusPoint(未使用の成長ポイント)の最大値
     public const int STATUS_POINT_MAX = 999;
     // キャラクターのスキルゲージの最大数

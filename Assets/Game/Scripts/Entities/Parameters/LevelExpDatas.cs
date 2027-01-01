@@ -4,8 +4,7 @@ namespace Frontier.Entities
 {
     /// <summary>
     /// レベル毎の必要累計量のテーブルです。Resources/LevelExpData/LevelExpData.json から読み込みます。
-    /// MEMO : このテーブルは、アニマの割り振りによるレベルアップ(LevelUpContext)の消費量にのみ用います。
-    ///        キャラクターの経験値(Status.Exp)によるレベルアップの必要量は、レベルによらずConstants.EXP_MAXで一定です。
+    /// 戦闘中に吸収したアニマ(Status.Exp)によるレベルアップと、アニマの割り振りによるレベルアップ(LevelUpContext)の両方で用います。
     /// 現状のJSONの中身は仮のデータ(RequiredTotalExp = 50 × Level × (Level - 1)。
     /// レベルが上がるほど1レベルあたりの必要量も増えていく単純な二次式)です。今後バランス調整時に差し替えてください。
     /// </summary>
@@ -72,9 +71,20 @@ namespace Frontier.Entities
         }
 
         /// <summary>
+        /// 指定レベルから次のレベルへ上がるために必要な経験値を返します。
+        /// 既に最大レベルに到達している場合は0を返します。
+        /// </summary>
+        /// <param name="level">レベルアップ前のレベル</param>
+        static public int GetRequiredExp( int level )
+        {
+            if ( IsMaxLevel( level ) ) { return 0; }
+
+            return data[level + 1].RequiredTotalExp - data[level].RequiredTotalExp;
+        }
+
+        /// <summary>
         /// 現在のレベル・そのレベル内での取得経験値を基に、次のレベルまでに必要な残り経験値を返します。
         /// 既に最大レベルに到達している場合は0を返します。
-        /// 1レベル分の必要経験値は、レベルによらずConstants.EXP_MAXで一定です。
         /// </summary>
         /// <param name="level">現在のレベル</param>
         /// <param name="currentExp">現在のレベル内で取得済みの経験値(Status.Exp)</param>
@@ -82,7 +92,7 @@ namespace Frontier.Entities
         {
             if ( IsMaxLevel( level ) ) { return 0; }
 
-            return Mathf.Max( 0, Constants.EXP_MAX - currentExp );
+            return Mathf.Max( 0, GetRequiredExp( level ) - currentExp );
         }
     }
 }

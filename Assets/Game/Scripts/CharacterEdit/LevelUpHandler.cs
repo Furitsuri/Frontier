@@ -111,19 +111,12 @@ namespace Frontier.CharacterEdit
         /// 仮のレベルアップ結果をCharacter.Status/UserDomain.Animaへ反映します。
         /// 能力値(MaxHP/Atk/Def等)はステータス上昇画面の役割のためここでは変更せず、
         /// レベル到達で得られるStatusPointのみをCharacter.Status.StatusPointへ加算します。
-        /// レベルが実際に上がった場合は、Status.Exp(現在のレベル内での取得経験値)を0にリセットします。
+        /// Status.Exp(現在のレベル内での取得経験値)は、獲得したアニマの総量(Status.TotalAnima)が減らないよう、そのまま維持します。
         /// </summary>
         private void Commit()
         {
             ref var status = ref _context.Character.GetStatusRef;
             status.Level = _context.TentativeLevel;
-
-            // レベルが実際に上がった場合のみ、そのレベル内での取得経験値を0にリセットする
-            // (レベルを上げずにOKを押した場合、既存の取得経験値はそのまま維持する)
-            if ( _context.TentativeLevel != _context.OriginalLevel )
-            {
-                status.Exp = 0;
-            }
 
             status.AddStatusPoint( _context.TentativeStatusPoint - _context.OriginalStatusPoint );
 

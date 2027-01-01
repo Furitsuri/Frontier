@@ -52,7 +52,7 @@ namespace Frontier.Registries
         [SerializeField] private Material _skillReservationRimMaterial; // スキル攻撃を予約(連携予約)した味方キャラクターのモデルに重ねて、ふちを染めるマテリアル(Frontier/Character/RimLightOverlay)
 
         [Header( "アニマのドロップ関連" )]
-        [SerializeField] private GameObject _animaDropObject;           // 倒した敵のタイルに落ちるアニマのプレハブ(AnimaDropView)
+        [SerializeField] private GameObject _animaDropObject;           // 倒れたキャラクターのタイルに落ちるアニマのプレハブ(AnimaDropView)
 
         [Header( "布石関連" )]
         [SerializeField] private GameObject _groundworkHoldLineAreaObject;  // 防衛線の範囲を示すプレハブ
