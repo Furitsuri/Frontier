@@ -41,8 +41,16 @@ namespace Frontier.Entities
         {
             status = fdata.status;
             status.EnsureSkillSlots();
-            status.CurHP           = status.MaxHP;
-            status.CurSkillGauge  = status.EffectiveMaxSkillGauge;
+            status.RecoverFully();
+        }
+
+        /// <summary>
+        /// HPとスキルゲージを最大値まで回復します
+        /// </summary>
+        public void RecoverFully()
+        {
+            CurHP           = MaxHP;
+            CurSkillGauge   = EffectiveMaxSkillGauge;
         }
 
         /// <summary>

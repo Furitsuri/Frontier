@@ -34,6 +34,8 @@ namespace Frontier.Battle
         // NotifyCharacterDied() で死亡通知を受けたが、まだ実体(GameObject)を破棄していないキャラクターの一覧。
         // DisposePendingDeadCharacters() でまとめて破棄されるまでの間、シーケンス側からの参照に応え続けられるよう保持する。
         private List<Character> _pendingDisposalCharacters = new List<Character>();
+        // この戦闘で倒れた味方のcharacterIndex(UserDomain.Members内の位置)の一覧。部隊から除くために、戦闘の終了まで保持する。
+        private List<int> _diedAllyIndices = new List<int>();
         // NotifyCharacterDied() で確定したが、まだタイルに落としていない撃破報酬(アニマ)の一覧。
         // 攻撃・スキルシーケンス実行中は落とさず、DispensePendingAnimaRewards() でシーケンス完全終了直後にまとめて放出する。
         private List<( int tileIndex, int amount )> _pendingAnimaRewards = new List<( int, int )>();
@@ -57,6 +59,7 @@ namespace Frontier.Battle
             _battleBossCharacterKey     = new CharacterKey( CHARACTER_TAG.NONE, -1 );
             _escortTargetCharacterKey   = new CharacterKey( CHARACTER_TAG.NONE, -1 );
             _pendingDisposalCharacters.Clear();
+            _diedAllyIndices.Clear();
             _pendingAnimaRewards.Clear();
             _pendingDefeatMorale = CreateDefeatMoraleTally();
             _interceptGroupReg.Init();
@@ -183,6 +186,8 @@ namespace Frontier.Battle
                     _pendingAnimaRewards.Add( ( chara.BattleParams.TmpParam.CurrentTileIndex, anima ) );
                 }
             }
+
+            if( characterKey.CharacterTag == CHARACTER_TAG.ALLY ) { _diedAllyIndices.Add( characterKey.CharacterIndex ); }
 
             var lastAttacker = chara.BattleLogic.LastAttacker;
             _pendingDefeatMorale.Add( chara, lastAttacker.Tag, lastAttacker.Level );
@@ -437,6 +442,29 @@ namespace Frontier.Battle
             if ( !_characterDict.IsContains( key ) ) { return true; } // 死亡通知済みで既にリストから除去されている
 
             return _characterDict.Get( key ).GetStatusRef.IsDead();
+        }
+
+        /// <summary>
+        /// 戦闘の結果を部隊へ反映します。生き残った味方は、戦闘中の成長を反映した上でHPとスキルゲージを全回復させ、
+        /// 倒れた味方は部隊から除きます(出撃しなかった味方は変化しません)。
+        /// 部隊から除くと残りの味方のcharacterIndexが詰められ、戦闘中のキャラクターと対応しなくなるため、戦闘の終了時に一度だけ呼び出してください
+        /// </summary>
+        public void ApplyResultToTroop( UserDomain userDomain )
+        {
+            foreach( var ally in GetCharacterEnumerable( CHARACTER_TAG.ALLY ) )
+            {
+                var status = ally.GetStatusRef;
+                status.RecoverFully();
+                userDomain.UpdateMember( status );
+            }
+
+            // 除く度に後ろの味方の位置が詰められるため、後ろから順に除く
+            _diedAllyIndices.Sort();
+            for( int i = _diedAllyIndices.Count - 1; 0 <= i; --i )
+            {
+                userDomain.DismissMember( _diedAllyIndices[i] );
+            }
+            _diedAllyIndices.Clear();
         }
 
         /// <summary>

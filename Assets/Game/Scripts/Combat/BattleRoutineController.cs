@@ -29,6 +29,7 @@ namespace Frontier.Battle
         [Inject] private StatusEffectRegistry _statusEffectReg = null;
         [Inject] private AnimaDropRegistry _animaDropReg = null;
         [Inject] private MoraleHandler _moraleHdlr = null;
+        [Inject] private UserDomain _userDomain = null;
 
         // NPCの予兆を伴うスキルの予約の判断(AttackTelegraphPlanner)に、1フレームあたりに使う処理時間の予算(ミリ秒)
         private const double TELEGRAPH_PLAN_BUDGET_MS   = 4.0;
@@ -40,9 +41,11 @@ namespace Frontier.Battle
 
         public void SetSetupSource( IBattleSetupSource setupSource ) { _setupSource = setupSource; }
         private BattlePhaseType _currentPhase           = BattlePhaseType.Deployment;
-        // 戦闘開始後に敵を倒して得たアニマの累計値。戦闘開始前から所持していたUserDomain.Animaとは別に、
-        // 戦闘中のみ0からカウントする(戦闘開始時にInit()でリセットされる)。
+        // 戦闘中に拾い、「保存する」を選んだアニマの累計値。戦闘開始前から所持していたUserDomain.Animaとは別に、
+        // 戦闘中のみ0からカウントし(戦闘開始時にInit()でリセットされる)、ステージクリア時にUserDomain.Animaへ加算する。
         private int _battleAnima                        = 0;
+        // 戦闘の結果をUserDomainへ反映済みか(二重に反映しないようにするため)
+        private bool _isResultApplied                   = false;
         // クリアまでにかかったターン数。プレイヤーフェーズが1巡するごとに加算する
         // (Deployment→Playerへの最初の移行時点で1になる)。
         private int _turnCount                          = 0;
@@ -132,6 +135,7 @@ namespace Frontier.Battle
             _stgCtrl.Init( _btlCameraCtrl, _setupSource );          // キャラクターと同じ組み立て元からステージのマップを読み込む
 
             _battleAnima = 0;                           // 戦闘開始時に戦闘中アニマをリセット
+            _isResultApplied = false;
             _presenter.SetBattleAnimaDisplay( _battleAnima );
             _turnCount = 0;                             // 戦闘開始時にターン数をリセット
             _isPlanningTelegraphs = false;
@@ -262,7 +266,10 @@ namespace Frontier.Battle
             if( _stageClearState.IsActive )
             {
                 _stageClearState.Update();
-                return _stageClearState.IsFinished;
+                if( !_stageClearState.IsFinished ) { return false; }
+
+                ApplyResultToUserDomain();
+                return true;
             }
 
             if( _presenter.IsActiveGameOverAnimation() )    { return false; }  // ゲーム―オーバー時のUIアニメーションが再生中の場合は終了
@@ -387,6 +394,22 @@ namespace Frontier.Battle
         }
 
         #endregion // SubRoutineController Implementation
+
+        /// <summary>
+        /// ステージクリア時に、戦闘の結果(味方の成長・離脱、保存したアニマ)をUserDomainへ反映します。
+        /// 敗北した場合はゲームの最初からやり直すため、反映しません
+        /// </summary>
+        private void ApplyResultToUserDomain()
+        {
+            if( _isResultApplied ) { return; }
+            _isResultApplied = true;
+
+            // 組み立て元のデータが味方の配置まで決めている場合(戦闘デバッグ)、味方は部隊のメンバーではないため反映しない
+            if( _setupSource.PlacesAllies ) { return; }
+
+            _btlCharaCdr.ApplyResultToTroop( _userDomain );
+            _userDomain.AddAnima( _battleAnima );
+        }
 
         /// <summary>
         /// 配置フェーズのハンドラを作成します。

@@ -52,6 +52,15 @@ public class UserDomain
     }
 
     /// <summary>
+    /// 編成中の味方のデータを更新します(戦闘での成長の反映等)。
+    /// 更新対象は、status.characterIndex(Members内の位置。RecruitMember参照)から特定します。
+    /// </summary>
+    public void UpdateMember( Status status )
+    {
+        Members[status.characterIndex] = status;
+    }
+
+    /// <summary>
     /// 指定インデックスの味方を編成から除名します。
     /// characterIndexは「Members内の位置」を表す規約(RecruitMember参照)のため、
     /// 除名後は残ったメンバー全員のcharacterIndexを詰め直します。
