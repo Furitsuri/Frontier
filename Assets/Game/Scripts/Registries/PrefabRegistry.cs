@@ -51,6 +51,9 @@ namespace Frontier.Registries
         [SerializeField] private Material _attackTelegraphRimMaterial;  // 移動を伴う攻撃を予約したキャラクターのモデルに重ねて、ふちを染めるマテリアル(Frontier/Character/RimLightOverlay)
         [SerializeField] private Material _skillReservationRimMaterial; // スキル攻撃を予約(連携予約)した味方キャラクターのモデルに重ねて、ふちを染めるマテリアル(Frontier/Character/RimLightOverlay)
 
+        [Header( "アニマのドロップ関連" )]
+        [SerializeField] private GameObject _animaDropObject;           // 倒した敵のタイルに落ちるアニマのプレハブ(AnimaDropView)
+
         [Header( "布石関連" )]
         [SerializeField] private GameObject _groundworkHoldLineAreaObject;  // 防衛線の範囲を示すプレハブ
         [SerializeField] private GameObject _groundworkBlockedAreaObject;   // 防衛線が重なり、敵が進入出来ない範囲を示すプレハブ
@@ -122,6 +125,7 @@ namespace Frontier.Registries
         public GameObject GroundworkTauntAreaPrefab => _groundworkTauntAreaObject;
         public GameObject GroundworkTrapAreaPrefab => _groundworkTrapAreaObject;
         public GameObject GroundworkTrapPrefab => _groundworkTrapObject;
+        public GameObject AnimaDropPrefab => _animaDropObject;
         public GameObject AttackForecastLinePrefab => _attackForecastLineObject;
         public GameObject TauntedAttackForecastLinePrefab => _tauntedAttackForecastLineObject;
         public GameObject SkillReservationLinePrefab => _skillReservationLineObject;

@@ -37,7 +37,7 @@ namespace Frontier.Battle
         // NotifyCharacterDied() で確定したが、まだ演出・加算を行っていない撃破報酬(アニマ)の一覧。
         // 攻撃・スキルシーケンス実行中は加算せず、DispensePendingAnimaRewards() でシーケンス完全終了直後に
         // まとめて演出付きで放出する(実際の加算は演出がUIへ到達した時点で行われる)。
-        private List<( Vector3 position, int amount )> _pendingAnimaRewards = new List<( Vector3, int )>();
+        private List<( int tileIndex, int amount )> _pendingAnimaRewards = new List<( int, int )>();
         // NotifyCharacterDied() で確定したが、まだ反映していない、撃破による士気の変動の集計。
         // アニマと同様、DispensePendingDefeatMorale() でシーケンス完全終了直後に反映する。
         private DefeatMoraleTally _pendingDefeatMorale = null;
@@ -180,9 +180,8 @@ namespace Frontier.Battle
                 {
                     // MEMO : chara.transform.positionは攻撃シーケンス演出用にステージ中央付近へ寄せられた
                     // クローズアップ位置(TransitBattleField参照)であり、演出再生時(シーケンス完全終了後、
-                    // カメラが通常視点に戻った後)の座標変換には使えない。タイル上の元の立ち位置を使う。
-                    Vector3 diedPosition = _stgCtrl.GetTileStaticData( chara.BattleParams.TmpParam.CurrentTileIndex ).CharaStandPos;
-                    _pendingAnimaRewards.Add( ( diedPosition, anima ) );
+                    // カメラが通常視点に戻った後)の座標変換には使えない。元々立っていたタイルを保持しておく。
+                    _pendingAnimaRewards.Add( ( chara.BattleParams.TmpParam.CurrentTileIndex, anima ) );
                 }
             }
 
@@ -224,14 +223,14 @@ namespace Frontier.Battle
         /// DisposePendingDeadCharacters()と同様、シーケンス(攻撃・スキル等)が完全に終了したタイミングで
         /// 呼び出すことを想定しています。実際のアニマ加算は演出側のコールバック(onEachReward)に委ねます。
         /// </summary>
-        /// <param name="onEachReward">保留されていた報酬1件毎に呼ばれるコールバック(倒した位置, 獲得量)</param>
-        public void DispensePendingAnimaRewards( Action<Vector3, int> onEachReward )
+        /// <param name="onEachReward">保留されていた報酬1件毎に呼ばれるコールバック(倒した敵が立っていたタイルのインデックス, 獲得量)</param>
+        public void DispensePendingAnimaRewards( Action<int, int> onEachReward )
         {
             if( _pendingAnimaRewards.Count <= 0 ) { return; }
 
             foreach( var reward in _pendingAnimaRewards )
             {
-                onEachReward( reward.position, reward.amount );
+                onEachReward( reward.tileIndex, reward.amount );
             }
             _pendingAnimaRewards.Clear();
         }

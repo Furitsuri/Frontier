@@ -27,6 +27,7 @@ namespace Frontier.Battle
         [Inject] private Frontier.Entities.Ai.AttackTelegraphRegistry _telegraphRegistry = null;
         [Inject] private GroundworkRegistry _groundworkReg = null;
         [Inject] private StatusEffectRegistry _statusEffectReg = null;
+        [Inject] private AnimaDropRegistry _animaDropReg = null;
         [Inject] private MoraleHandler _moraleHdlr = null;
 
         // NPCの予兆を伴うスキルの予約の判断(AttackTelegraphPlanner)に、1フレームあたりに使う処理時間の予算(ミリ秒)
@@ -137,6 +138,7 @@ namespace Frontier.Battle
             _telegraphRegistry.Clear();                 // 前の戦闘の予約(予兆)が残らないようにする
             _groundworkReg.Clear();                     // 前の戦闘の布石が残らないようにする
             _statusEffectReg.Clear();                   // 前の戦闘の状態異常が残らないようにする
+            _animaDropReg.Clear();                      // 前の戦闘で落ちたアニマが残らないようにする
             _moraleHdlr.Reset();                        // 戦闘開始時に両陣営の士気を初期値に戻す
 
             // FileReaderManagerからjsonファイルを読込み、各味方、敵に設定する ※デバッグシーンは除外
@@ -249,8 +251,12 @@ namespace Frontier.Battle
             // 保留していた撃破報酬(アニマ)を、演出付きで放出する。上記と同じ理由でシーケンス完全終了後にのみ
             // 呼ばれるため、演出開始タイミングが攻撃・スキルシーケンスの最中と重なることはない。
             // 実際のアニマ加算は演出がUIへ到達した時点(コールバック)で行われる。
-            _btlCharaCdr.DispensePendingAnimaRewards( ( position, amount ) =>
+            // また、倒した敵が立っていたタイルに、キャラクターの成長に使うアニマを落とす。
+            _btlCharaCdr.DispensePendingAnimaRewards( ( tileIndex, amount ) =>
             {
+                _animaDropReg.Drop( tileIndex, amount );
+
+                Vector3 position = _stgCtrl.GetTileStaticData( tileIndex ).CharaStandPos;
                 _presenter.PlayAnimaRewardEffect( position, () => AddBattleAnima( amount ) );
             } );
 
