@@ -91,6 +91,7 @@ namespace Frontier.Registries
         [SerializeField] private SoundEffectData _enemyPhaseStartSe;    // エネミーフェーズ開始演出の効果音(帯のはためき・低い軍太鼓2打)
         [SerializeField] private SoundEffectData[] _cooperativeVortexSes;   // 連携演出で、各キャラクターの渦巻きエフェクトの表示開始時の効果音。連携の何人目かの順に並べる(末尾の収束音だけを段々高くした音)。人数が要素数を超えた場合は最後の要素を使う
         [SerializeField] private SoundEffectData _attackTelegraphSe;    // 予兆を伴う攻撃を予約した際の合図の効果音(全キャラクター共通。予約するキャラクターが何体いても1回のみ鳴らす)
+        [SerializeField] private SoundEffectData _animaStoreSe;         // 拾ったアニマを保存した際、獲得アニマの表示へ飛んでいく演出の効果音。末尾の音が、到達するタイミング(Constants.ANIMA_EFFECT_DURATION)に重なる
         [SerializeField] private SoundEffectData _uiCursorSe;           // メニュー等で選択項目を移動した際の操作音
         [SerializeField] private SoundEffectData _uiGridCursorSe;       // ステージ上のグリッドカーソル(タイル)を移動した際の操作音。頻繁に鳴るため控えめな音にする
         [SerializeField] private SoundEffectData _uiConfirmSe;          // 決定入力を受け付けた際の操作音
@@ -157,6 +158,7 @@ namespace Frontier.Registries
 
             return _cooperativeVortexSes[Mathf.Clamp( order, 0, _cooperativeVortexSes.Length - 1 )];
         }
+        public SoundEffectData AnimaStoreSe => _animaStoreSe;
         public SoundEffectData UiCursorSe => _uiCursorSe;
         public SoundEffectData UiGridCursorSe => _uiGridCursorSe;
         public SoundEffectData UiConfirmSe => _uiConfirmSe;

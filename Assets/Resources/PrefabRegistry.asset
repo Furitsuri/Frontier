@@ -90,6 +90,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8569f175c857b384f8e33631f135828e, type: 2}
   - {fileID: 11400000, guid: d6306facd6a84cd429b5c3c96ac786d1, type: 2}
   _attackTelegraphSe: {fileID: 11400000, guid: 396f5989d665c5b4eadf93f45eb39c3d, type: 2}
+  _animaStoreSe: {fileID: 11400000, guid: 44cce9e22430b304d8558480fd006e3c, type: 2}
   _uiCursorSe: {fileID: 11400000, guid: 22a8bd2c53166bf4495a36f4091b3632, type: 2}
   _uiGridCursorSe: {fileID: 11400000, guid: b843245130049414a92705857ee5b6cd, type: 2}
   _uiConfirmSe: {fileID: 11400000, guid: 89abaa1acb977434cad34bd55110d998, type: 2}

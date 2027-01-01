@@ -20,6 +20,8 @@ namespace Frontier
         private MenuSelectMarkerHandle _selectMarker = null;    // 選択中の項目を示すマーク
         private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
+        private string[] _defaultOptionTexts = null;    // 選択肢の既定の文字列(Inspectorでの設定値)。変更する際に控える
+
         private bool _isFitToMessage = false;   // 選択肢を表示せず、ウィンドウの高さをメッセージに合わせている状態か
 
         // 選択肢を表示する場合の配置(Inspectorでの設定値)。選択肢を隠す際に控え、再び表示する際に戻す
@@ -48,8 +50,20 @@ namespace Frontier
         /// </summary>
         public void SetOptionTexts( string yesText, string noText )
         {
+            _defaultOptionTexts ??= new string[] { _confirmTMPTexts[0].text, _confirmTMPTexts[1].text };
+
             _confirmTMPTexts[0].text = yesText;
             _confirmTMPTexts[1].text = noText;
+        }
+
+        /// <summary>
+        /// SetOptionTexts()で変更した選択肢の文字列を、既定(Inspectorでの設定値)へ戻します
+        /// </summary>
+        public void ResetOptionTexts()
+        {
+            if( null == _defaultOptionTexts ) { return; }
+
+            SetOptionTexts( _defaultOptionTexts[0], _defaultOptionTexts[1] );
         }
 
         /// <summary>

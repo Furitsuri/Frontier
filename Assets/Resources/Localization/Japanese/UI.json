@@ -47,5 +47,8 @@
     "UI_CONFIRM_CANCEL_RESERVATION_MESSAGE": "このスキルを使うと士気が下がり、連携できる人数が減ります。\n{0}の連携予約は取り消され、行動終了となります。\nよろしいですか？",
     "UI_SKILL_EQUIP_WARNING_BECOME_UNUSABLE": "装備すると、スキルゲージが足りず次のスキルが使用できなくなります: {0}",
     "UI_SKILL_EQUIP_WARNING_UNUSABLE": "スキルゲージが足りないため、次のスキルは使用できません: {0}",
-    "UI_NOTICE_NO_SKILL_EQUIPPED": "スキルを装備していません。"
+    "UI_NOTICE_NO_SKILL_EQUIPPED": "スキルを装備していません。",
+    "UI_ANIMA_PICK_UP_MESSAGE": "アニマ({0})を拾いました。\nどうしますか？",
+    "UI_ANIMA_PICK_UP_ABSORB": "吸収する",
+    "UI_ANIMA_PICK_UP_STORE": "保存する"
 }

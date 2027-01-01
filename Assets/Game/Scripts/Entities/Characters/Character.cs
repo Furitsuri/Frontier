@@ -171,6 +171,19 @@ namespace Frontier.Entities
             _btlParams.RefreshModifiedParam( _status );
         }
 
+        /// <summary>
+        /// 経験値を獲得します。レベルが上がった場合は、上昇した能力値を基に補正値も算出し直します
+        /// </summary>
+        /// <param name="amount">獲得量</param>
+        /// <returns>レベルが上がったか</returns>
+        public bool GainExp( int amount )
+        {
+            bool isLevelUp = _status.AddExp( amount );
+            if( isLevelUp ) { RefreshModifiedParam(); }
+
+            return isLevelUp;
+        }
+
         public void RegistParameterPresenter( CharacterParameterPresenter presenter )
         {
             _parameterPresenter = presenter;

@@ -248,17 +248,10 @@ namespace Frontier.Battle
             // そのため、ここに到達した時点でシーケンス側のキャラクター参照の使用は必ず完了しており安全に破棄できる。
             _btlCharaCdr.DisposePendingDeadCharacters();
 
-            // 保留していた撃破報酬(アニマ)を、演出付きで放出する。上記と同じ理由でシーケンス完全終了後にのみ
-            // 呼ばれるため、演出開始タイミングが攻撃・スキルシーケンスの最中と重なることはない。
-            // 実際のアニマ加算は演出がUIへ到達した時点(コールバック)で行われる。
-            // また、倒した敵が立っていたタイルに、キャラクターの成長に使うアニマを落とす。
-            _btlCharaCdr.DispensePendingAnimaRewards( ( tileIndex, amount ) =>
-            {
-                _animaDropReg.Drop( tileIndex, amount );
-
-                Vector3 position = _stgCtrl.GetTileStaticData( tileIndex ).CharaStandPos;
-                _presenter.PlayAnimaRewardEffect( position, () => AddBattleAnima( amount ) );
-            } );
+            // 保留していた撃破報酬(アニマ)を、倒した敵が立っていたタイルに落とす。上記と同じ理由でシーケンス完全終了後にのみ
+            // 呼ばれるため、攻撃・スキルシーケンスの最中に落ちることはない。
+            // 落ちたアニマは、味方キャラクターが拾った際(PlPickUpAnimaState)に、吸収するか保存するかを選ぶ。
+            _btlCharaCdr.DispensePendingAnimaRewards( _animaDropReg.Drop );
 
             // 保留していた、撃破による士気の変動を反映し、士気ゲージに表示する(表示の終了は待たない)
             _btlCharaCdr.DispensePendingDefeatMorale( ChangeMorale );

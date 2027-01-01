@@ -37,6 +37,21 @@ namespace Frontier.Battle
         }
 
         /// <summary>
+        /// 指定のタイルに落ちているアニマを取り除き、その獲得量を返します
+        /// </summary>
+        /// <param name="tileIndex">対象のタイルのインデックス</param>
+        /// <returns>獲得量(落ちていない場合は0)</returns>
+        public int Take( int tileIndex )
+        {
+            if( !_drops.TryGetValue( tileIndex, out int amount ) ) { return 0; }
+
+            _drops.Remove( tileIndex );
+            OnChanged?.Invoke();
+
+            return amount;
+        }
+
+        /// <summary>
         /// 落ちているアニマを全て取り除きます
         /// </summary>
         public void Clear()

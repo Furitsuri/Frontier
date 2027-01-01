@@ -16,6 +16,8 @@ namespace Frontier.Battle
     {
         [Inject] HierarchyBuilderBase _hierarchyBld = null;
         [Inject] private SkillActionReservationQueue _reservationQueue = null;
+        [Inject] private Frontier.Sound.SoundEffectPlayer _sePlayer = null;
+        [Inject] private Frontier.Registries.PrefabRegistry _prefabReg = null;
 
         private const float USE_SKILL_OPTION_MENU_MARGIN_X = 16.0f;  // スキル使用オプション選択時、縦一列に並んだSkillBoxUIとコマンドメニューの間隔
 
@@ -36,6 +38,7 @@ namespace Frontier.Battle
         public CharacterParameterPresenter CharaParamView( ParameterWindowType winType ) => _parameterPresenters[( int ) winType];
         public TileHeightPresenter TileHeightView => _tileHeightPresenter;
         public MoralePresenter MoraleView => _moralePresenter;
+        public AnimaDropPresenter AnimaDropView => _animaDropPresenter;
         public StageClearPresenter StageClearView => _stageClearPresenter;
         public PhaseAnimationPresenter PhaseAnimationView => _phaseAnimationPresenter;
 
@@ -174,11 +177,12 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 敵撃破位置からアニマ獲得エフェクトを再生します。演出がUIへ到達した時点でonArrivedが呼ばれます。
+        /// 指定の位置から獲得アニマUIへ、アニマが飛んでいく演出を効果音付きで再生します。演出がUIへ到達した時点でonArrivedが呼ばれます。
         /// </summary>
         public void PlayAnimaRewardEffect( Vector3 worldPosition, Action onArrived )
         {
             _uiSystem.BattleUi.AnimaRewardEffects.Play( worldPosition, _uiSystem.BattleUi.BattleAnima.RewardTargetLocalPosition, onArrived );
+            _sePlayer.Play( _prefabReg.AnimaStoreSe );
         }
 
         /// <summary>
@@ -514,6 +518,22 @@ namespace Frontier.Battle
         public void SetConfirmMessage( string message )
         {
             _uiSystem.BattleUi.ConfirmTurnEnd.SetMessageText( message );
+        }
+
+        /// <summary>
+        /// 確認ダイアログの選択肢の文字列を、既定(YES/NO)から変更します。SetConfirmMessage()より先に呼び出し、閉じる際にResetConfirmOptions()で戻してください
+        /// </summary>
+        public void SetConfirmOptions( string firstOption, string secondOption )
+        {
+            _uiSystem.BattleUi.ConfirmTurnEnd.SetOptionTexts( firstOption, secondOption );
+        }
+
+        /// <summary>
+        /// 確認ダイアログの選択肢の文字列を、既定(YES/NO)へ戻します
+        /// </summary>
+        public void ResetConfirmOptions()
+        {
+            _uiSystem.BattleUi.ConfirmTurnEnd.ResetOptionTexts();
         }
 
         /// <summary>

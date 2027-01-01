@@ -826,6 +826,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _amountText: {fileID: 1340999881058831202}
+  _body: {fileID: 1895503466654874691}
+  _floorGlow: {fileID: 6250220545830445718}
+  _liftHeight: 1.9
+  _liftDuration: 0.45
+  _absorbDuration: 0.35
+  _absorbedScale: 0.1
 --- !u!95 &6851412954417914319
 Animator:
   serializedVersion: 5

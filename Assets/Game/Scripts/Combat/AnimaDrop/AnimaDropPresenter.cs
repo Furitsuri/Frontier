@@ -1,4 +1,5 @@
-﻿using Frontier.Registries;
+﻿using Frontier.Entities;
+using Frontier.Registries;
 using Frontier.Stage;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,6 +27,41 @@ namespace Frontier.Battle
         }
 
         /// <summary>
+        /// 指定のタイルに落ちているアニマを、キャラクターの頭上へ移動させます(獲得量の数字は非表示になります)。
+        /// 移動の終了はIsMovingで確認してください
+        /// </summary>
+        public void LiftAbove( int tileIndex, Character character )
+        {
+            _views[tileIndex].LiftAbove( character.transform.position );
+        }
+
+        /// <summary>
+        /// 頭上へ移動させたアニマを、キャラクターの体へ吸い込ませます。終了はIsMovingで確認してください
+        /// </summary>
+        public void AbsorbInto( int tileIndex, Character character )
+        {
+            _views[tileIndex].AbsorbInto( character.GetModelCenterPosition() );
+        }
+
+        /// <summary>
+        /// 頭上へ移動させたアニマを、元のタイルへ戻します
+        /// </summary>
+        public void PutBack( int tileIndex )
+        {
+            ShowOnTile( tileIndex, _animaDropReg.Drops[tileIndex] );
+        }
+
+        /// <summary>
+        /// 指定のタイルのアニマが移動(LiftAbove・AbsorbInto)している途中かを取得します
+        /// </summary>
+        public bool IsMoving( int tileIndex ) => _views[tileIndex].IsMoving;
+
+        /// <summary>
+        /// 指定のタイルのアニマの、光の球の現在位置を取得します
+        /// </summary>
+        public Vector3 GetBodyPosition( int tileIndex ) => _views[tileIndex].BodyPosition;
+
+        /// <summary>
         /// 落ちているアニマの内容に合わせて、表示を更新します。
         /// 表示中のものは作り直さず数字のみを更新します(上下の動きが途中で最初に戻らないようにするため)
         /// </summary>
@@ -39,14 +75,19 @@ namespace Frontier.Battle
 
             foreach( var drop in _animaDropReg.Drops )
             {
-                if( !_views.TryGetValue( drop.Key, out var view ) )
+                if( !_views.ContainsKey( drop.Key ) )
                 {
-                    view = _hierarchyBld.CreateComponentAndOrganize<AnimaDropView>( _prefabReg.AnimaDropPrefab, false );
+                    var view = _hierarchyBld.CreateComponentAndOrganize<AnimaDropView>( _prefabReg.AnimaDropPrefab, false );
                     _views.Add( drop.Key, view );
                 }
 
-                view.Show( _stageDataProvider.CurrentData.GetTileStaticData( drop.Key ).CharaStandPos, drop.Value );
+                ShowOnTile( drop.Key, drop.Value );
             }
+        }
+
+        private void ShowOnTile( int tileIndex, int amount )
+        {
+            _views[tileIndex].Show( _stageDataProvider.CurrentData.GetTileStaticData( tileIndex ).CharaStandPos, amount );
         }
     }
 }

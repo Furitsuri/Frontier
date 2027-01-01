@@ -255,19 +255,56 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 経験値を加算します(値は0〜Constants.EXP_MAXに制限されます)。
-        /// MEMO : レベルアップは行いません。最大値に到達したかはIsExpMax()で判定してください。
+        /// 経験値を加算します。最大値(Constants.EXP_MAX)に到達する度にレベルを上げ、超えた分は次のレベルへ繰り越します。
+        /// 最大レベルに到達している場合、経験値は溜まりません(0のままとなります)。
+        /// MEMO : 戦闘中のキャラクターに対しては、能力値の補正値も更新されるCharacter.GainExp()を使用してください。
         /// </summary>
         /// <param name="amount">加算する量</param>
-        public void AddExp( int amount )
+        /// <returns>レベルが上がったか</returns>
+        public bool AddExp( int amount )
         {
-            Exp = Mathf.Clamp( Exp + amount, 0, Constants.EXP_MAX );
+            bool isLevelUp = false;
+
+            Exp = Mathf.Max( 0, Exp + amount );
+            while( Constants.EXP_MAX <= Exp && !LevelExpData.IsMaxLevel( Level ) )
+            {
+                Exp -= Constants.EXP_MAX;
+                LevelUp();
+                isLevelUp = true;
+            }
+
+            if( LevelExpData.IsMaxLevel( Level ) ) { Exp = 0; }
+
+            return isLevelUp;
         }
 
         /// <summary>
-        /// 経験値が最大値(レベルアップに必要な量)に到達しているかを取得します
+        /// レベルを1つ上げ、キャラクターの種別に応じて各ステータスを上昇させます(上昇量はLevelUpFormula、上限はStatusGrowthDataに従います)。
+        /// 最大HPが上昇した分は、現在HPにも加算します。
         /// </summary>
-        public bool IsExpMax() => Constants.EXP_MAX <= Exp;
+        private void LevelUp()
+        {
+            var gains       = CharacterTypesData.Get( this ).MaxLevelGains;
+            var ranges      = StatusGrowthData.data;
+            int prevMaxHP   = MaxHP;
+
+            MaxHP               = CalcGrownValue( MaxHP, gains.MaxHP, ranges.MaxHP );
+            Atk                 = CalcGrownValue( Atk, gains.Atk, ranges.Atk );
+            Def                 = CalcGrownValue( Def, gains.Def, ranges.Def );
+            maxSkillGauge       = CalcGrownValue( maxSkillGauge, gains.MaxSkillGauge, ranges.maxSkillGauge );
+            recoverySkillGauge  = CalcGrownValue( recoverySkillGauge, gains.RecoverySkillGauge, ranges.recoverySkillGauge );
+            CurHP              += MaxHP - prevMaxHP;
+
+            ++Level;    // 上昇量はレベルアップ前のレベルから求めるため、最後に上げる
+        }
+
+        /// <summary>
+        /// レベルアップ後のステータスの値を求めます(既に上限を超えている場合は、現在の値のままとします)
+        /// </summary>
+        private int CalcGrownValue( int current, int totalGain, in StatusGrowthData.StatRange range )
+        {
+            return Mathf.Max( current, Mathf.Min( current + LevelUpFormula.CalcGain( totalGain, Level ), range.Max ) );
+        }
 
         /// <summary>
         /// 指定したキャラクタータグに合致するかを取得します

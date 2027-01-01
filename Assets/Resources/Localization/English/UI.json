@@ -47,5 +47,8 @@
     "UI_CONFIRM_CANCEL_RESERVATION_MESSAGE": "Using this skill lowers morale and the cooperation limit.\n{0} will lose the reservation\nand end their action. Proceed?",
     "UI_SKILL_EQUIP_WARNING_BECOME_UNUSABLE": "Equipping this leaves too little skill gauge to use: {0}",
     "UI_SKILL_EQUIP_WARNING_UNUSABLE": "Not enough skill gauge to use: {0}",
-    "UI_NOTICE_NO_SKILL_EQUIPPED": "No skills are equipped."
+    "UI_NOTICE_NO_SKILL_EQUIPPED": "No skills are equipped.",
+    "UI_ANIMA_PICK_UP_MESSAGE": "Picked up Anima ({0}).\nWhat will you do?",
+    "UI_ANIMA_PICK_UP_ABSORB": "Absorb",
+    "UI_ANIMA_PICK_UP_STORE": "Store"
 }

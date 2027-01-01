@@ -112,6 +112,9 @@ namespace Frontier.Battle
              *          ｜       ｜       ｜       └─ [2] PlConfirmCounterCancelReservationState (反撃で倒れて士気が下がり、連携予約が取り消される旨の確認)
              *          ｜       ｜       ├─ [1] CharacterStatusViewState
              *          ｜       ｜       ├─ [2] PlConfirmBlockUndoMoveState (移動先が、暫定移動中の他キャラクターの移動前の位置である場合の確認)
+             *          ｜       ｜       ├─ [4] PlPickUpAnimaState (移動先にアニマが落ちている場合に、コマンド選択の前に挟む)
+             *          ｜       ｜       ｜       ├─ [0] PlConfirmAnimaUseState (拾ったアニマを吸収するか、保存するかの選択)
+             *          ｜       ｜       ｜       └─ [1] PlSelectCommandState (下記と同一インスタンス)
              *          ｜       ｜       └─ [3] PlSelectCommandState (移動先を決定すると開かれるコマンド選択。キャンセルすると移動の操作へ戻る)
              *          ｜       ｜               ｜
              *          ｜       ｜               ├─ [0] PlAttackState
@@ -161,6 +164,7 @@ namespace Frontier.Battle
             var groupMoveState              = _hierarchyBld.InstantiateWithDiContainer<PlGroupMoveState>( false );
             var confirmBlockUndoMoveState   = _hierarchyBld.InstantiateWithDiContainer<PlConfirmBlockUndoMoveState>( false );
 
+            var pickUpAnimaState            = _hierarchyBld.InstantiateWithDiContainer<PlPickUpAnimaState>( false );
             var selectReservedActionState   = _hierarchyBld.InstantiateWithDiContainer<PlSelectReservedActionState>( false );
             var confirmCancelReservationState = _hierarchyBld.InstantiateWithDiContainer<PlConfirmCancelReservationState>( false );
             var confirmCounterCancelState   = _hierarchyBld.InstantiateWithDiContainer<PlConfirmCounterCancelReservationState>( false );
@@ -184,6 +188,11 @@ namespace Frontier.Battle
             moveState.AddChild( characterStatusViewState );
             moveState.AddChild( confirmBlockUndoMoveState );
             moveState.AddChild( selectCommandState );
+            moveState.AddChild( pickUpAnimaState );
+
+            // アニマの獲得
+            pickUpAnimaState.AddChild( _hierarchyBld.InstantiateWithDiContainer<PlConfirmAnimaUseState>( false ) );
+            pickUpAnimaState.AddChild( selectCommandState );
 
             // 移動中の直接攻撃
             // (TransitTag.CONFIRM_KILL_RESERVED_TARGET(=1、PlAttackState側と共通)とインデックスを揃えるため、CharacterStatusViewStateを先に追加する)
