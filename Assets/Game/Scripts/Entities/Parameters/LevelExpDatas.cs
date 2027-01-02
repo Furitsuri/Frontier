@@ -4,7 +4,7 @@ namespace Frontier.Entities
 {
     /// <summary>
     /// レベル毎の必要累計量のテーブルです。Resources/LevelExpData/LevelExpData.json から読み込みます。
-    /// 戦闘中に吸収したアニマ(Status.Exp)によるレベルアップと、アニマの割り振りによるレベルアップ(LevelUpContext)の両方で用います。
+    /// ステージクリア時に配分される経験値によるレベルアップ(Status.AddExp)と、敵の撃破報酬の算出(Status.TotalAnima)で用います。
     /// 現状のJSONの中身は仮のデータ(RequiredTotalExp = 50 × Level × (Level - 1)。
     /// レベルが上がるほど1レベルあたりの必要量も増えていく単純な二次式)です。今後バランス調整時に差し替えてください。
     /// </summary>

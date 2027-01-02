@@ -6,8 +6,7 @@ namespace Frontier.UI
 {
     /// <summary>
     /// キャラクター編集画面から遷移するステータス上昇画面の見た目のみを担当するView。
-    /// LevelUpUIを踏襲しつつ、レベル・所持ポイント・次のレベルに必要なポイントの表示は
-    /// 現在/割り振り後のStatusPoint表示に置き換え、能力値もMaxHP/Atk/Defに加えて
+    /// 現在/割り振り後のStatusPointを表示し、能力値はMaxHP/Atk/Def/
     /// MoveRange/JumpForce/MaxSkillGaugeの6種を対象とする(各行に1ポイント上げるために
     /// 必要なStatusPointの表示を追加する)。
     /// 開閉・選択状態・割り振りの判断はStatusUpPresenterが行い、このクラスは表示指示を

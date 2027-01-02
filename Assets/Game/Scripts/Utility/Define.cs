@@ -31,8 +31,8 @@ static public class Constants
     public const int EQUIPABLE_PASSIVE_SKILL_MAX_NUM = 2;
     // キャラクターレベルの最大値
     public const int MAX_LEVEL = 99;
-    // キャラクターが倒れた際に落とすアニマの、それまでに獲得したアニマの総量(Status.TotalAnima)に対する割合
-    public const float ANIMA_DROP_RATE = 0.5f;
+    // 敵を撃破した際に獲得するアニマのうち、敵のレベルに応じた分の、そのレベルに至るまでのアニマの総量(Status.TotalAnima)に対する割合
+    public const float ENEMY_ANIMA_REWARD_RATE = 0.5f;
     // Status.StatusPoint(未使用の成長ポイント)の最大値
     public const int STATUS_POINT_MAX = 999;
     // キャラクターのスキルゲージの最大数

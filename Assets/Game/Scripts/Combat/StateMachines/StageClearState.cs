@@ -6,7 +6,7 @@ namespace Frontier.Battle
 {
     /// <summary>
     /// ステージクリア判定後、アニマ獲得エフェクトの再生完了・「STAGE CLEAR」演出の開始から、
-    /// 演出の終了・CONFIRM入力を経てリザルト画面(獲得アニマ)を表示するまでの一連の流れを担う専用ステートです。
+    /// 演出の終了・CONFIRM入力を経てリザルト画面を表示し、獲得したアニマを味方へ配分するまでの一連の流れを担う専用ステートです。
     /// 通常のフェーズ(Deployment/Player/Enemy/Other)の循環には含めず、BattleRoutineControllerが
     /// ステージクリア判定時にのみ、Treeへ登録せず単体で駆動します。
     /// </summary>
@@ -30,6 +30,7 @@ namespace Frontier.Battle
         // Begin()時点ではまだ最後の撃破報酬(アニマ獲得エフェクト)が到達しておらず加算前の値である
         // 可能性があるため、値そのものではなく取得用のFuncを保持し、実際に表示する直前(AcceptConfirm時)に読み出す。
         private Func<int> _getBattleAnima;
+        private Action<int> _distributeAnima;   // 獲得したアニマを味方へ配分する関数
         private int _turnCount;
 
         /// <summary>
@@ -54,12 +55,14 @@ namespace Frontier.Battle
         /// その再生が終わるまで「STAGE CLEAR」演出の開始(戦闘中HUDの非表示を含む)を待ちます。
         /// </summary>
         /// <param name="getBattleAnima">リザルト画面表示直前に呼び出す、現在の戦闘中アニマ取得用の関数</param>
+        /// <param name="distributeAnima">リザルト画面の表示時に呼び出す、獲得したアニマの総量を味方へ配分する関数</param>
         /// <param name="turnCount">リザルト画面に表示する、クリアまでにかかったターン数</param>
-        public void Begin( Func<int> getBattleAnima, int turnCount )
+        public void Begin( Func<int> getBattleAnima, Action<int> distributeAnima, int turnCount )
         {
-            _getBattleAnima = getBattleAnima;
-            _turnCount      = turnCount;
-            _phase          = Phase.WAIT_ANIMA_REWARD;
+            _getBattleAnima     = getBattleAnima;
+            _distributeAnima    = distributeAnima;
+            _turnCount          = turnCount;
+            _phase              = Phase.WAIT_ANIMA_REWARD;
 
             // クリア演出中はステージ上のキャラクターを静止させ、頭上のHPゲージも非表示にする
             _presenter.SetHpGaugesActive( false );
@@ -124,7 +127,9 @@ namespace Frontier.Battle
             switch( _phase )
             {
                 case Phase.WAIT_CONFIRM:
-                    _presenter.StageClearView.ShowStageResult( _getBattleAnima(), _turnCount );
+                    int anima = _getBattleAnima();
+                    _distributeAnima( anima );
+                    _presenter.StageClearView.ShowStageResult( anima, _turnCount );
                     _phase = Phase.WAIT_RESULT_CONFIRM;
                     break;
 

@@ -6,7 +6,7 @@ namespace Frontier.CharacterEdit
     /// ステータス上昇画面における「仮の割り振り」状態を保持します。
     /// 実際のCharacter.Statusはここでは一切書き換えず、決定(OK)操作が行われた際に
     /// StatusUpHandlerが本データへ反映します。
-    /// LevelUpContextと違い、能力値毎に1ポイント上げるための必要StatusPointが異なり
+    /// 能力値毎に1ポイント上げるための必要StatusPointが異なり
     /// (StatusGrowthData参照)、レベルという概念も介さず直接そのStatusPointを消費します。
     /// また各能力値にはStatusGrowthData側で最小値・最大値が定義されており、範囲外への
     /// 割り振り/取り消しはできません。

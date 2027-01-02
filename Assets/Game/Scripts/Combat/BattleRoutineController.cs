@@ -27,7 +27,6 @@ namespace Frontier.Battle
         [Inject] private Frontier.Entities.Ai.AttackTelegraphRegistry _telegraphRegistry = null;
         [Inject] private GroundworkRegistry _groundworkReg = null;
         [Inject] private StatusEffectRegistry _statusEffectReg = null;
-        [Inject] private AnimaDropRegistry _animaDropReg = null;
         [Inject] private MoraleHandler _moraleHdlr = null;
         [Inject] private UserDomain _userDomain = null;
 
@@ -142,7 +141,6 @@ namespace Frontier.Battle
             _telegraphRegistry.Clear();                 // 前の戦闘の予約(予兆)が残らないようにする
             _groundworkReg.Clear();                     // 前の戦闘の布石が残らないようにする
             _statusEffectReg.Clear();                   // 前の戦闘の状態異常が残らないようにする
-            _animaDropReg.Clear();                      // 前の戦闘で落ちたアニマが残らないようにする
             _moraleHdlr.Reset();                        // 戦闘開始時に両陣営の士気を初期値に戻す
 
             // FileReaderManagerからjsonファイルを読込み、各味方、敵に設定する ※デバッグシーンは除外
@@ -252,10 +250,13 @@ namespace Frontier.Battle
             // そのため、ここに到達した時点でシーケンス側のキャラクター参照の使用は必ず完了しており安全に破棄できる。
             _btlCharaCdr.DisposePendingDeadCharacters();
 
-            // 保留していたアニマを、倒れたキャラクターが立っていたタイルに落とす。上記と同じ理由でシーケンス完全終了後にのみ
-            // 呼ばれるため、攻撃・スキルシーケンスの最中に落ちることはない。
-            // 落ちたアニマは、味方キャラクターが拾った際(PlPickUpAnimaState)に、吸収するか保存するかを選ぶ。
-            _btlCharaCdr.DispensePendingAnimaRewards( _animaDropReg.Drop );
+            // 保留していた撃破報酬(アニマ)を、演出付きで放出する。上記と同じ理由でシーケンス完全終了後にのみ
+            // 呼ばれるため、演出開始タイミングが攻撃・スキルシーケンスの最中と重なることはない。
+            // 実際のアニマ加算は演出がUIへ到達した時点(コールバック)で行われる。
+            _btlCharaCdr.DispensePendingAnimaRewards( ( position, amount ) =>
+            {
+                _presenter.PlayAnimaRewardEffect( position, () => AddBattleAnima( amount ) );
+            } );
 
             // 保留していた、撃破による士気の変動を反映し、士気ゲージに表示する(表示の終了は待たない)
             _btlCharaCdr.DispensePendingDefeatMorale( ChangeMorale );
@@ -281,7 +282,7 @@ namespace Frontier.Battle
                     // StageClearStateの入力コードを登録しないと、アイコンの重複登録エラーが発生する
                     _phaseHandlers[_currentPhase].Pause();
 
-                    _stageClearState.Begin( () => _battleAnima, _turnCount );
+                    _stageClearState.Begin( () => _battleAnima, _btlCharaCdr.DistributeAnimaToAllies, _turnCount );
                 },
                 _presenter.StartGameOverAnim ) )
             {
@@ -396,7 +397,7 @@ namespace Frontier.Battle
         #endregion // SubRoutineController Implementation
 
         /// <summary>
-        /// ステージクリア時に、戦闘の結果(味方の成長・離脱、保存したアニマ)をUserDomainへ反映します。
+        /// ステージクリア時に、戦闘の結果(味方の成長・離脱)をUserDomainへ反映します。
         /// 敗北した場合はゲームの最初からやり直すため、反映しません
         /// </summary>
         private void ApplyResultToUserDomain()
@@ -408,7 +409,7 @@ namespace Frontier.Battle
             if( _setupSource.PlacesAllies ) { return; }
 
             _btlCharaCdr.ApplyResultToTroop( _userDomain );
-            _userDomain.AddAnima( _battleAnima );
+            // MEMO : 戦闘中に獲得したアニマは、リザルト画面で味方へ経験値として配分するため、所持アニマには加算しない(所持アニマの扱いは未定)
         }
 
         /// <summary>

@@ -3,17 +3,17 @@
 namespace Frontier.Entities
 {
     /// <summary>
-    /// 敵種別ごとの、倒れた際に必ず落とす固定のアニマ量のテーブルです。Resources/EnemyRewardData/EnemyRewardData.json から読み込みます。
+    /// 敵種別ごとの、撃破した際に獲得するアニマのテーブルです。Resources/EnemyRewardData/EnemyRewardData.json から読み込みます。
     /// 配列のインデックスは PrefabRegistry.EnemyPrefabs の並びと対応する敵種別を表します
     /// (Status.PrefabIndexは CHARACTER_TAG.ENEMY の場合にこの敵種別を指します)。
-    /// 実際に落とす量は、獲得したアニマの総量に応じた分を加えて、AnimaDropFormulaが求めます。
+    /// 実際の獲得量は、敵のレベルに応じた分を加えて、CalcAnima()で求めます。
     /// </summary>
     static public class EnemyRewardData
     {
         [System.Serializable]
         public struct Data
         {
-            public int BaseAnima;        // レベルによらず必ず落とす固定のアニマ量
+            public int BaseAnima;        // レベルによらず必ず獲得する固定のアニマ量
         }
 
         // JsonUtility.FromJson()によるJSONデシリアライズでのみ値が設定されるフィールドのため、
@@ -58,14 +58,15 @@ namespace Frontier.Entities
         }
 
         /// <summary>
-        /// 指定した敵種別の、レベルによらず必ず落とす固定のアニマ量を取得します。
+        /// 指定した敵を撃破した際に獲得するアニマ量を求めます(端数は切り捨て)。
+        /// 種別ごとの固定量 + アニマの総量(Status.TotalAnima) × Constants.ENEMY_ANIMA_REWARD_RATE
         /// </summary>
-        /// <param name="enemyPrefabIndex">敵のプレハブインデックス(Status.PrefabIndex)</param>
-        static public int GetBaseAnima( int enemyPrefabIndex )
+        /// <param name="enemyStatus">撃破した敵のステータス</param>
+        static public int CalcAnima( in Status enemyStatus )
         {
-            if ( !IsValidIndex( enemyPrefabIndex ) ) { return 0; }
+            if ( !IsValidIndex( enemyStatus.PrefabIndex ) ) { return 0; }
 
-            return data[enemyPrefabIndex].BaseAnima;
+            return data[enemyStatus.PrefabIndex].BaseAnima + Mathf.FloorToInt( enemyStatus.TotalAnima * Constants.ENEMY_ANIMA_REWARD_RATE );
         }
 
         static private bool IsValidIndex( int enemyPrefabIndex )

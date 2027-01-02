@@ -36,9 +36,10 @@ namespace Frontier.Battle
         private List<Character> _pendingDisposalCharacters = new List<Character>();
         // この戦闘で倒れた味方のcharacterIndex(UserDomain.Members内の位置)の一覧。部隊から除くために、戦闘の終了まで保持する。
         private List<int> _diedAllyIndices = new List<int>();
-        // NotifyCharacterDied() で確定したが、まだタイルに落としていない、倒れたキャラクターのアニマの一覧。
-        // 攻撃・スキルシーケンス実行中は落とさず、DispensePendingAnimaRewards() でシーケンス完全終了直後にまとめて放出する。
-        private List<( int tileIndex, int amount )> _pendingAnimaRewards = new List<( int, int )>();
+        // NotifyCharacterDied() で確定したが、まだ演出・加算を行っていない撃破報酬(アニマ)の一覧。
+        // 攻撃・スキルシーケンス実行中は加算せず、DispensePendingAnimaRewards() でシーケンス完全終了直後に
+        // まとめて演出付きで放出する(実際の加算は演出がUIへ到達した時点で行われる)。
+        private List<( Vector3 position, int amount )> _pendingAnimaRewards = new List<( Vector3, int )>();
         // NotifyCharacterDied() で確定したが、まだ反映していない、撃破による士気の変動の集計。
         // アニマと同様、DispensePendingDefeatMorale() でシーケンス完全終了直後に反映する。
         private DefeatMoraleTally _pendingDefeatMorale = null;
@@ -173,13 +174,18 @@ namespace Frontier.Battle
             var chara = _characterDict.Get( characterKey );
             if( chara == null ) { return; } // 既に処理済みなどで多重通知になった場合はここで防止
 
-            // 倒れたキャラクターが落とすアニマを、陣営を問わず保留する(この時点ではまだタイルに落とさない)
-            int anima = AnimaDropFormula.CalcAmount( chara.GetStatusRef );
-            if( 0 < anima )
+            // 敵を撃破した際のアニマを保留する(この時点ではまだ加算しない)
+            if( characterKey.CharacterTag == CHARACTER_TAG.ENEMY )
             {
-                // MEMO : chara.transform.positionは攻撃シーケンス演出用にステージ中央付近へ寄せられた
-                // クローズアップ位置(TransitBattleField参照)の場合があるため使えない。元々立っていたタイルを保持しておく。
-                _pendingAnimaRewards.Add( ( chara.BattleParams.TmpParam.CurrentTileIndex, anima ) );
+                int anima = EnemyRewardData.CalcAnima( chara.GetStatusRef );
+                if( 0 < anima )
+                {
+                    // MEMO : chara.transform.positionは攻撃シーケンス演出用にステージ中央付近へ寄せられた
+                    // クローズアップ位置(TransitBattleField参照)の場合があり、演出再生時(シーケンス完全終了後、
+                    // カメラが通常視点に戻った後)の座標変換には使えない。タイル上の元の立ち位置を使う。
+                    Vector3 diedPosition = _stgCtrl.GetTileStaticData( chara.BattleParams.TmpParam.CurrentTileIndex ).CharaStandPos;
+                    _pendingAnimaRewards.Add( ( diedPosition, anima ) );
+                }
             }
 
             if( characterKey.CharacterTag == CHARACTER_TAG.ALLY ) { _diedAllyIndices.Add( characterKey.CharacterIndex ); }
@@ -218,18 +224,18 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// NotifyCharacterDied() で保留された、倒れたキャラクターのアニマを、まとめて放出します。
+        /// NotifyCharacterDied() で保留された撃破報酬(アニマ)を、演出のトリガーとしてまとめて放出します。
         /// DisposePendingDeadCharacters()と同様、シーケンス(攻撃・スキル等)が完全に終了したタイミングで
-        /// 呼び出すことを想定しています。放出したアニマの扱いはコールバック(onEachReward)に委ねます。
+        /// 呼び出すことを想定しています。実際のアニマ加算は演出側のコールバック(onEachReward)に委ねます。
         /// </summary>
-        /// <param name="onEachReward">保留されていたアニマ1件毎に呼ばれるコールバック(倒れたキャラクターが立っていたタイルのインデックス, 獲得量)</param>
-        public void DispensePendingAnimaRewards( Action<int, int> onEachReward )
+        /// <param name="onEachReward">保留されていた報酬1件毎に呼ばれるコールバック(倒した位置, 獲得量)</param>
+        public void DispensePendingAnimaRewards( Action<Vector3, int> onEachReward )
         {
             if( _pendingAnimaRewards.Count <= 0 ) { return; }
 
             foreach( var reward in _pendingAnimaRewards )
             {
-                onEachReward( reward.tileIndex, reward.amount );
+                onEachReward( reward.position, reward.amount );
             }
             _pendingAnimaRewards.Clear();
         }
@@ -440,7 +446,24 @@ namespace Frontier.Battle
         }
 
         /// <summary>
-        /// 戦闘の結果を部隊へ反映します。生き残った味方は、戦闘中の成長を反映した上でHPとスキルゲージを全回復させ、
+        /// 戦闘中に獲得したアニマを、生き残っている味方全員に経験値として等分します(端数は切り捨て)。
+        /// 倒れた味方は既に一覧から除かれているため、等分する人数には含まれません
+        /// </summary>
+        /// <param name="totalAnima">戦闘中に獲得したアニマの総量</param>
+        public void DistributeAnimaToAllies( int totalAnima )
+        {
+            int allyCount = GetCharacterCount( CHARACTER_TAG.ALLY );
+            if( allyCount <= 0 ) { return; }
+
+            int share = totalAnima / allyCount;
+            foreach( var ally in GetCharacterEnumerable( CHARACTER_TAG.ALLY ) )
+            {
+                ally.GainExp( share );
+            }
+        }
+
+        /// <summary>
+        /// 戦闘の結果を部隊へ反映します。生き残った味方は、経験値の配分(DistributeAnimaToAllies)による成長を反映した上でHPとスキルゲージを全回復させ、
         /// 倒れた味方は部隊から除きます(出撃しなかった味方は変化しません)。
         /// 部隊から除くと残りの味方のcharacterIndexが詰められ、戦闘中のキャラクターと対応しなくなるため、戦闘の終了時に一度だけ呼び出してください
         /// </summary>

@@ -34,14 +34,11 @@ namespace Frontier.Battle
             CHARACTER_STATUS,
             CONFIRM_BLOCK_UNDO_MOVE,
             SELECT_COMMAND,
-            PICK_UP_ANIMA,
         }
 
         [Inject] private ProvisionalMoveOriginDisplay _provisionalOriginDisplay = null;
         [Inject] private AttackForecastLineDisplay _attackForecastDisplay = null;
         [Inject] private OperatingCharacterArrowDisplay _operatingArrowDisplay = null;
-
-        [Inject] private AnimaDropRegistry _animaDropReg = null;
 
         private PlMovePhase _phase          = PlMovePhase.PL_MOVE;
         private int _departTileIndex        = -1;
@@ -78,16 +75,6 @@ namespace Frontier.Battle
             TransitStateWithExit( ( int ) TransitTag.SELECT_COMMAND );
             // コマンドを開くことをチュートリアルへ通知
             TutorialFacade.Notify( TriggerType.OpenBattleCommand );
-        }
-
-        /// <summary>
-        /// 立っているタイルに落ちているアニマを拾います。拾ったアニマの使い道を選ぶと、そのままコマンド選択が開かれます
-        /// (その後の戻り方は、TransitSelectCommandStateでコマンド選択を開いた場合と同じです)。
-        /// </summary>
-        private void TransitPickUpAnimaState()
-        {
-            _lastExitTransitIndex = ( int ) TransitTag.PICK_UP_ANIMA;
-            TransitStateWithExit( ( int ) TransitTag.PICK_UP_ANIMA );
         }
 
         /// <summary>
@@ -180,8 +167,7 @@ namespace Frontier.Battle
             // 現時点の状態を移動前の状態として保存し直す(コマンド選択中に自己強化スキルを使用した場合等、タイル選択で保存した時点から状態が変わっている場合があるため)。
             // 移動している状態で戻ってきた場合は保存し直さないため、キャンセルした際はタイル選択で決定した時点の位置へ戻る。
             // MEMO : 移動中攻撃をキャンセルして戻ってきた場合は、移動の途中の位置を移動前の状態として保存してしまうことになるため、保存し直してはならない
-            bool isReturnedFromCommand = ( ( int ) TransitTag.SELECT_COMMAND == lastExitTransitIndex || ( int ) TransitTag.PICK_UP_ANIMA == lastExitTransitIndex );
-            if( isReturnedFromCommand && !_plOwner.IsProvisionallyMoved() )
+            if( ( int ) TransitTag.SELECT_COMMAND == lastExitTransitIndex && !_plOwner.IsProvisionallyMoved() )
             {
                 _moveOperation.Prepare();
             }
@@ -239,9 +225,7 @@ namespace Frontier.Battle
                 case PlMovePhase.PL_MOVE_END:
                     // 現在の位置で移動操作を終え(移動の完了として扱うか等は、状況に応じて移動操作側で判断される)、コマンド選択を開く
                     _moveOperation.Complete();
-                    // 立っているタイルにアニマが落ちている場合は、コマンド選択を開く前に拾う
-                    if( _animaDropReg.Drops.ContainsKey( _plOwner.BattleParams.TmpParam.CurrentTileIndex ) ) { TransitPickUpAnimaState(); }
-                    else { TransitSelectCommandState(); }
+                    TransitSelectCommandState();
 
                     return true;
 

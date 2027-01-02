@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Frontier.UI
 {
     /// <summary>
-    /// 拾ったアニマを保存した際に、キャラクターの頭上から戦闘中アニマ表示(BattleAnimaUI)へ向けて、白い球エフェクト(大小3つ)が
+    /// 敵撃破位置から戦闘中アニマ表示(BattleAnimaUI)へ向けて、白い球エフェクト(大小3つ)が
     /// 吸い込まれるように移動する演出です。Play()で開始し、全ての球が到達した際にonArrivedを呼びます。
     /// 到達までは実際のアニマ加算を行わないため、呼び出し側はonArrived内で加算処理を行ってください。
     /// 球のスプライトはAssets/Game/Textures/UI/AnimaOrb.pngをInspector経由で参照しています
@@ -51,7 +51,7 @@ namespace Frontier.UI
         /// <summary>
         /// エフェクトを再生します。
         /// </summary>
-        /// <param name="startWorldPos">出発位置(ワールド座標)</param>
+        /// <param name="startWorldPos">出発位置(倒した敵のワールド座標)</param>
         /// <param name="targetLocalPos">到達位置(BattleUIのRectTransformを基準としたローカル座標)</param>
         /// <param name="onArrived">全ての球が到達した際に呼ばれるコールバック(実際のアニマ加算はここで行うこと)</param>
         public void Play( Vector3 startWorldPos, Vector2 targetLocalPos, Action onArrived )

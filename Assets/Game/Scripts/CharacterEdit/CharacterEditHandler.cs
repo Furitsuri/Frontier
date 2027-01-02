@@ -7,11 +7,11 @@ using static Constants;
 namespace Frontier.CharacterEdit
 {
     /// <summary>
-    /// 1体のキャラクターに対する編集画面(レベルアップ/装備スキル設定)の入力受付・
+    /// 1体のキャラクターに対する編集画面(ステータス上昇/装備スキル設定)の入力受付・
     /// ライフサイクルを担当するハンドラ。SaveLoadHandler/TroopEditHandlerと同様、
     /// 特定のシーンに紐づかない独立したクラスとしている(TroopEdit以外からも呼び出せる)。
     /// 編集対象のキャラクター一覧・現在のindexはCharacterEditContext(参照型)で管理する。
-    /// レベルアップ/ステータス上昇/装備スキル設定画面を開いている間は、割り振り状態が特定の1体に
+    /// ステータス上昇/装備スキル設定画面を開いている間は、割り振り状態が特定の1体に
     /// 紐づくため、L1/R1によるキャラクター切り替えを一時的に無効化する。
     /// </summary>
     public class CharacterEditHandler : MonoBehaviour
@@ -20,7 +20,6 @@ namespace Frontier.CharacterEdit
 
         private CharacterEditPresenter _presenter = null;
         private CharacterParameterPresenter _paramPresenter = null;
-        private LevelUpHandler _levelUpHandler = null;
         private StatusUpHandler _statusUpHandler = null;
         private SkillEquipHandler _skillEquipHandler = null;
         private CharacterEditContext _context = null;
@@ -64,36 +63,26 @@ namespace Frontier.CharacterEdit
 
         /// <summary>
         /// 現在カーソルが当たっているメニュー項目に応じて、右側のプレビュー表示を切り替えます
-        /// (LEVEL UPならレベルアップ画面、STATUS UPならステータス上昇画面、EQUIP SKILLSなら
+        /// (STATUS UPならステータス上昇画面、EQUIP SKILLSなら
         /// 装備スキル設定画面を表示する)。まだ確定操作は行っていない、カーソル移動だけの状態で呼ばれる想定。
         /// </summary>
         private void UpdatePreview()
         {
             switch ( _presenter.SelectedOption )
             {
-                case CHARACTER_EDIT_MENU_OPTION_TAG.LEVEL_UP:
-                    EnsureLevelUpHandler();
-                    _statusUpHandler?.HidePreview();
-                    _skillEquipHandler?.HidePreview();
-                    _levelUpHandler.ShowPreview( _context.CurrentCharacter );
-                    break;
-
                 case CHARACTER_EDIT_MENU_OPTION_TAG.STATUS_UP:
                     EnsureStatusUpHandler();
-                    _levelUpHandler?.HidePreview();
                     _skillEquipHandler?.HidePreview();
                     _statusUpHandler.ShowPreview( _context.CurrentCharacter );
                     break;
 
                 case CHARACTER_EDIT_MENU_OPTION_TAG.SKILL_EQUIP:
                     EnsureSkillEquipHandler();
-                    _levelUpHandler?.HidePreview();
                     _statusUpHandler?.HidePreview();
                     _skillEquipHandler.ShowPreview( _context.CurrentCharacter );
                     break;
 
                 default:
-                    _levelUpHandler?.HidePreview();
                     _statusUpHandler?.HidePreview();
                     _skillEquipHandler?.HidePreview();
                     break;
@@ -126,7 +115,7 @@ namespace Frontier.CharacterEdit
         }
 
         /// <summary>
-        /// L1/R1によるキャラクター切り替えは、配下のレベルアップ/装備スキル設定画面が
+        /// L1/R1によるキャラクター切り替えは、配下のステータス上昇/装備スキル設定画面が
         /// 開いている間も有効であるべきなので、メニューのナビゲーション入力とは別に登録し、
         /// この画面全体を閉じるまで解除しない。
         /// </summary>
@@ -166,8 +155,8 @@ namespace Frontier.CharacterEdit
         }
 
         /// <summary>
-        /// メニュー(レベルアップ/装備スキル設定)のカーソル移動・決定・キャンセルに対応する
-        /// 入力コードを登録します。サブ画面(レベルアップ等)を開いている間は一時的に解除される想定。
+        /// メニュー(ステータス上昇/装備スキル設定)のカーソル移動・決定・キャンセルに対応する
+        /// 入力コードを登録します。サブ画面(ステータス上昇等)を開いている間は一時的に解除される想定。
         /// </summary>
         private void RegisterNavInputCodes()
         {
@@ -194,10 +183,6 @@ namespace Frontier.CharacterEdit
 
             switch ( _presenter.ConfirmSelection() )
             {
-                case CharacterEditConfirmResult.RequestLevelUpScreen:
-                    OpenLevelUpScreen();
-                    break;
-
                 case CharacterEditConfirmResult.RequestStatusUpScreen:
                     OpenStatusUpScreen();
                     break;
@@ -208,46 +193,6 @@ namespace Frontier.CharacterEdit
             }
 
             return true;
-        }
-
-        /// <summary>
-        /// レベルアップ画面を開きます。メニューのナビゲーション入力に加え、L1/R1による
-        /// キャラクター切り替えも一時的に無効化します(レベルアップ画面の仮の割り振り状態は
-        /// 特定の1体に紐づくため、割り振り中に対象キャラクターが切り替わる事態を避けるため)。
-        /// </summary>
-        private void OpenLevelUpScreen()
-        {
-            EnsureLevelUpHandler();
-
-            InputFacade.Instance.UnregisterInputCodes( _navHashCode );
-            InputFacade.Instance.UnregisterInputCodes( _switchHashCode );
-            _presenter.LockMenu();
-
-            _levelUpHandler.Show( _context.CurrentCharacter, OnLevelUpClosed );
-        }
-
-        private void EnsureLevelUpHandler()
-        {
-            if ( _levelUpHandler != null ) return;
-
-            _levelUpHandler = _hierarchyBld.CreateComponentAndOrganizeWithDiContainer<LevelUpHandler>( true, false, nameof( LevelUpHandler ) );
-            _levelUpHandler.Setup( _presenter.LevelUpView );
-        }
-
-        /// <summary>
-        /// レベルアップ画面が閉じた際に呼ばれます。決定・キャンセルいずれの場合も、
-        /// レベルやステータス・所持ポイントが変化した可能性があるため表示を更新した上で、
-        /// メニューのナビゲーション入力・L1/R1切り替えを復帰させます。
-        /// </summary>
-        private void OnLevelUpClosed()
-        {
-            _presenter.RefreshCharacterInfo( _context.CurrentCharacter );
-            RefreshCharacterParamDisplay();
-            _presenter.UnlockMenu();
-            UpdatePreview();
-
-            RegisterCharacterSwitchInputCodes();
-            RegisterNavInputCodes();
         }
 
         /// <summary>
@@ -343,7 +288,6 @@ namespace Frontier.CharacterEdit
         {
             _presenter.Hide();
             _paramPresenter.ClearCharacter();
-            _levelUpHandler?.HidePreview();
             _statusUpHandler?.HidePreview();
             _skillEquipHandler?.HidePreview();
 

@@ -342,9 +342,9 @@ MonoBehaviour:
     m_IsLocked: 0
   m_FolderTreeState:
     scrollPos: {x: 0, y: 189}
-    m_SelectedIDs: 2e8d0000
-    m_LastClickedID: 36142
-    m_ExpandedIDs: 000000002c8d00002e8d0000308d0000328d000000ca9a3bffffff7f
+    m_SelectedIDs: 308d0000
+    m_LastClickedID: 36144
+    m_ExpandedIDs: 000000002e8d0000308d0000328d0000348d000000ca9a3bffffff7f
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -372,7 +372,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 0}
     m_SelectedIDs: 
     m_LastClickedID: 0
-    m_ExpandedIDs: 000000002c8d00002e8d0000308d0000328d0000
+    m_ExpandedIDs: 000000002e8d0000308d0000328d0000348d0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -577,7 +577,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 228}
     m_SelectedIDs: 7e930000
     m_LastClickedID: 37758
-    m_ExpandedIDs: 000000002c8d00002e8d0000308d0000328d0000
+    m_ExpandedIDs: 000000002e8d0000308d0000328d0000348d0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -605,7 +605,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 0}
     m_SelectedIDs: 
     m_LastClickedID: 0
-    m_ExpandedIDs: 000000002c8d00002e8d0000308d0000328d0000
+    m_ExpandedIDs: 000000002e8d0000308d0000328d0000348d0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -723,7 +723,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 131}
     m_SelectedIDs: f8930000
     m_LastClickedID: 37880
-    m_ExpandedIDs: 000000002c8d00002e8d0000308d0000328d0000
+    m_ExpandedIDs: 000000002e8d0000308d0000328d0000348d0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -751,7 +751,7 @@ MonoBehaviour:
     scrollPos: {x: 0, y: 0}
     m_SelectedIDs: 
     m_LastClickedID: 0
-    m_ExpandedIDs: 000000002c8d00002e8d0000308d0000328d0000
+    m_ExpandedIDs: 000000002e8d0000308d0000328d0000348d0000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -893,7 +893,7 @@ MonoBehaviour:
       scrollPos: {x: 0, y: 0}
       m_SelectedIDs: 
       m_LastClickedID: 0
-      m_ExpandedIDs: e8f9ffff
+      m_ExpandedIDs: 02e9fbff80c1fcffe8f9ffff
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 

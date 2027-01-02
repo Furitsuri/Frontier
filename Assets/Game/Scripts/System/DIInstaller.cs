@@ -41,7 +41,6 @@ namespace Frontier
             Container.Bind<Frontier.Entities.Ai.AttackTelegraphPlanner>().AsSingle();
             Container.Bind<Frontier.Battle.GroundworkRegistry>().AsSingle();
             Container.Bind<Frontier.Battle.StatusEffectRegistry>().AsSingle();
-            Container.Bind<Frontier.Battle.AnimaDropRegistry>().AsSingle();
             Container.Bind<Frontier.Battle.MoraleHandler>().AsSingle();
             Container.Bind<Frontier.Battle.MoraleCooperativeLimiter>().AsSingle();
             Container.Bind<Frontier.Battle.EnemyDefenceSkillPlanner>().AsSingle();

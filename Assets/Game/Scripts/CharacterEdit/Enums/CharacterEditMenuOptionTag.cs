@@ -5,8 +5,7 @@
     /// </summary>
     public enum CHARACTER_EDIT_MENU_OPTION_TAG
     {
-        LEVEL_UP = 0,
-        STATUS_UP,
+        STATUS_UP = 0,
         SKILL_EQUIP,
 
         NUM,

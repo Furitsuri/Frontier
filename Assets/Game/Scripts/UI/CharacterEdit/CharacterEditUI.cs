@@ -6,10 +6,9 @@ using Zenject;
 namespace Frontier.UI
 {
     /// <summary>
-    /// キャラクター編集画面の見た目のみを担当するView。左側にメニュー(レベルアップ/装備スキル設定)、
+    /// キャラクター編集画面の見た目のみを担当するView。左側にメニュー(ステータス上昇/装備スキル設定)、
     /// 上部に編集対象キャラクターのパラメータ表示(Lv.名前・HP/ATK/DEF/MOV/JMP/ACT/スキル)を表示する。
-    /// レベルアップ/装備スキル設定の実際の内容は、右側に重ねて表示される別パネル(LevelUpUI/SkillEquipUI、
-    /// 未実装)が担う想定で、このメニュー自体は画面遷移後も表示したままにする(選択中項目のハイライトは維持される)。
+    /// ステータス上昇/装備スキル設定の実際の内容は、右側に重ねて表示される別パネル(StatusUpUI/SkillEquipUI)が担う想定で、このメニュー自体は画面遷移後も表示したままにする(選択中項目のハイライトは維持される)。
     /// 開閉や選択状態の管理はCharacterEditPresenterが行い、このクラスは表示指示を受けて
     /// 反映するだけに留める。
     /// </summary>
@@ -17,7 +16,6 @@ namespace Frontier.UI
     {
         private static readonly LocKey[] MenuItemLocalizationKeys =
         {
-            LocKey.UI_CMD_LEVEL_UP,     // LEVEL_UP
             LocKey.UI_CMD_STATUS_UP,    // STATUS_UP
             LocKey.UI_CMD_SKILL_EQUIP,  // SKILL_EQUIP
         };
@@ -30,9 +28,6 @@ namespace Frontier.UI
 
         [Header( "左メニュー項目テキスト(CHARACTER_EDIT_MENU_OPTION_TAGの並び順と一致させること)" )]
         [SerializeField] private TextMeshProUGUI[] _menuItemTexts;
-
-        [Header( "レベルアップ項目選択時に右側へ表示するレベルアップ画面" )]
-        [SerializeField] private LevelUpUI _levelUpView;
 
         [Header( "ステータス上昇項目選択時に右側へ表示するステータス上昇画面" )]
         [SerializeField] private StatusUpUI _statusUpView;
@@ -50,7 +45,6 @@ namespace Frontier.UI
         private MenuSelectMarkerHandle SelectMarker => LazyInject.GetOrCreate( ref _selectMarker, () => _hierarchyBld.InstantiateWithDiContainer<MenuSelectMarkerHandle>( false ) );
 
         public CharacterParameterUI CharacterParamUI => _characterParamUI;
-        public LevelUpUI LevelUpView => _levelUpView;
         public StatusUpUI StatusUpView => _statusUpView;
         public SkillEquipUI SkillEquipView => _skillEquipView;
 
@@ -60,7 +54,6 @@ namespace Frontier.UI
 
             RefreshMenuTexts();
             _characterParamUI?.Setup();
-            _levelUpView?.Setup();
             _statusUpView?.Setup();
             _skillEquipView?.Setup();
 

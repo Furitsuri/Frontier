@@ -9,7 +9,7 @@ namespace Frontier.CharacterEdit
 {
     /// <summary>
     /// キャラクター編集画面の「装備スキル設定」項目から遷移する装備スキル設定画面の入力受付・
-    /// ライフサイクルを担当するハンドラ。LevelUpHandler/StatusUpHandlerと同様、特定のシーンに
+    /// ライフサイクルを担当するハンドラ。StatusUpHandlerと同様、特定のシーンに
     /// 紐づかない独立したクラスとしている。割り振りの実データ(SkillEquipContext)はここが保持し、
     /// 左側ウィンドウでOKが確定された際にのみCharacter.Status.EquipSkills/UserDomain.SkillInventoryへ
     /// 反映する(それまでは全て仮の値であり、キャンセルすれば破棄される)。

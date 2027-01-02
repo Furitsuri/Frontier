@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Frontier.CharacterEdit
 {
     /// <summary>
-    /// CharacterEditHandler及びその配下(LevelUpHandler/SkillEquipHandler等)で共有される、
+    /// CharacterEditHandler及びその配下(StatusUpHandler/SkillEquipHandler等)で共有される、
     /// 「今どのキャラクターを編集対象としているか」を表す文脈。
     /// 参照型として各階層にそのまま渡すことで、どの階層でL1/R1によりキャラクターが
     /// 切り替わっても、全階層が同じ状態を参照できます。

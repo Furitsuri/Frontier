@@ -9,9 +9,6 @@
         /// <summary>何も起きない。</summary>
         None = 0,
 
-        /// <summary>レベルアップが選択された。レベルアップ画面を表示する。</summary>
-        RequestLevelUpScreen,
-
         /// <summary>ステータス上昇が選択された。ステータス上昇画面を表示する。</summary>
         RequestStatusUpScreen,
 

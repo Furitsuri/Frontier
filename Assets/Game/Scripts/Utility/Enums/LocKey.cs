@@ -153,9 +153,4 @@ public enum LocKey
 
     // 直線状に貫通する攻撃スキル説明文
     EXPL_SKILL_TACHIKAZE,
-
-    // 戦闘中にアニマを拾った際の、使い道の選択ダイアログ({0}に獲得量が入る書式文字列です)
-    UI_ANIMA_PICK_UP_MESSAGE,
-    UI_ANIMA_PICK_UP_ABSORB,
-    UI_ANIMA_PICK_UP_STORE,
 }

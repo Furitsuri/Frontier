@@ -7,7 +7,7 @@ namespace Frontier.CharacterEdit
 {
     /// <summary>
     /// キャラクター編集画面(左メニュー+上部キャラ情報)のViewへの窓口となるPresenter。
-    /// メニュー項目(レベルアップ/装備スキル設定)は固定2件でその場限りの添字にすぎないため、
+    /// メニュー項目(ステータス上昇/装備スキル設定)は固定2件でその場限りの添字にすぎないため、
     /// FieldMenuPresenterと同様にPresenter自身がCommandListで管理する
     /// (編集対象のCharacterやその一覧・現在indexといった実データはCharacterEditHandlerが持つ)。
     /// </summary>
@@ -50,12 +50,6 @@ namespace Frontier.CharacterEdit
         /// CharacterEditHandlerがCharacterParameterPresenterを構築する際に一度だけ取得します。
         /// </summary>
         public CharacterParameterUI CharacterParamUI => _view.CharacterParamUI;
-
-        /// <summary>
-        /// レベルアップ項目選択時に表示するLevelUpUIへの参照。
-        /// CharacterEditHandlerがLevelUpHandlerを構築する際に一度だけ取得します。
-        /// </summary>
-        public LevelUpUI LevelUpView => _view.LevelUpView;
 
         /// <summary>
         /// ステータス上昇項目選択時に表示するStatusUpUIへの参照。
@@ -111,9 +105,6 @@ namespace Frontier.CharacterEdit
             var option = ( CHARACTER_EDIT_MENU_OPTION_TAG ) _cmdIdxVal.value;
             switch ( option )
             {
-                case CHARACTER_EDIT_MENU_OPTION_TAG.LEVEL_UP:
-                    return CharacterEditConfirmResult.RequestLevelUpScreen;
-
                 case CHARACTER_EDIT_MENU_OPTION_TAG.STATUS_UP:
                     return CharacterEditConfirmResult.RequestStatusUpScreen;
 
